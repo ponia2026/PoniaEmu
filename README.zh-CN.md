@@ -4,7 +4,7 @@
 
 **全能模拟器：Android 与 Linux 上的复古游戏模拟器，不需要 RetroArch。**
 
-![PoniaEmu 机种画面](etc/promo/screenshot_systemview_zh-CN.jpg)
+![PoniaEmu 游戏机选择界面](etc/promo/screenshot_systemview_zh-CN.jpg)
 
 PoniaEmu 是一个全能模拟器，由两部分组成：**PoniaFE**（模拟器前端，修改自 [Pegasus Frontend](https://github.com/mmatyas/pegasus-frontend)（天马前端），已移植到 Qt 6）与
 **PoniaPlay**（核心调度器，从零写起）。PoniaPlay 在背后加载并调度一整批 Libretro 核心（`.so` 文件），就像模拟器的 API 管理器。
@@ -18,9 +18,9 @@ PoniaEmu 是一个全能模拟器，由两部分组成：**PoniaFE**（模拟器
 
 界面支持九种语言：English、简体中文、繁體中文、Español、Português、Русский、日本語、Français、Deutsch。
 
-## 支持的机种
+## 支持的游戏机
 
-| 机种 | 核心 | Android 64 位 | Android 32 位 | Linux ARM 64 位 | Linux ARM 32 位 | Linux x86_64 |
+| 游戏机 | 核心 | Android 64 位 | Android 32 位 | Linux ARM 64 位 | Linux ARM 32 位 | Linux x86_64 |
 | --- | --- | :---: | :---: | :---: | :---: | :---: |
 | 任天堂 FC / Famicom | FCEUmm | ✔ | ✔ | ✔ | ✔ | ✔ |
 | Game Boy / Game Boy Color | Gambatte | ✔ | ✔ | ✔ | ✔ | ✔ |
@@ -48,16 +48,16 @@ PoniaEmu 是一个全能模拟器，由两部分组成：**PoniaFE**（模拟器
 
 注意事项：
 
-- **不附带任何游戏或 BIOS 文件。** 请使用你自己合法获得的 ROM。部分机种（例如 Sega Saturn）需要 BIOS 文件，
+- **不附带任何游戏或 BIOS 文件。** 请使用你自己合法获得的 ROM。部分游戏机（例如 Sega Saturn）需要 BIOS 文件，
   放在 ROM 旁边的 `BIOS` 文件夹即可。
 - 授权为非商用的核心（Snes9x、Genesis Plus GX、FBNeo、MAME 2003-Plus）不会放进安装包，
   第一次使用时 PoniaEmu 会询问是否下载。
-- 热键、按键配置和暂停菜单由 PoniaPlay 统一处理，所以每个机种的操作方式都一样。
-- **Linux 32 位 ARM** 只提供在 RK3288 级别开发板上能流畅运行的机种。Nintendo 64、Dreamcast、PSP、Saturn 和 GameCube 都会隐藏，完整版 MAME 也一样（它装不进 32 位地址空间）。
+- 热键、按键配置和暂停菜单由 PoniaPlay 统一处理，所以每个游戏机的操作方式都一样。
+- **Linux 32 位 ARM** 只提供在 RK3288 级别开发板上能流畅运行的游戏机。Nintendo 64、Dreamcast、PSP、Saturn 和 GameCube 都会隐藏，完整版 MAME 也一样（它装不进 32 位地址空间）。
 - **Android 32 位：** 隐藏 GameCube，因为 Dolphin 没有 32 位 ARM 的 JIT。
 - **所有平台都不支持：** Ports（用各自命令启动的 PC/Linux 游戏）、PS2、PS3、PS Vita、Wii、Wii U、3DS、Switch、Xbox 和 Xbox 360。
-- 在 Linux 上，Nintendo 64、Saturn、PSP、GameCube 和 PICO-8（以及 32 位 ARM 上的少数机种）使用 [PoniaCore](https://github.com/ponia2026/PoniaCore) 项目编译的核心：OpenGL ES 版本，在 Mali GPU 上也能用（x86_64 的 PSP 核心是桌面 OpenGL 版本，通过 EGL 访问 GPU，所以没有桌面环境也能运行）。目前的实机测试涵盖一块 64 位 ARM 开发板和一台 x86_64 电脑。
-- 核心会在第一次启动该机种的游戏时下载。
+- 在 Linux 上，Nintendo 64、Saturn、PSP、GameCube 和 PICO-8（以及 32 位 ARM 上的少数游戏机）使用 [PoniaCore](https://github.com/ponia2026/PoniaCore) 项目编译的核心：OpenGL ES 版本，在 Mali GPU 上也能用（x86_64 的 PSP 核心是桌面 OpenGL 版本，通过 EGL 访问 GPU，所以没有桌面环境也能运行）。目前的实机测试涵盖一块 64 位 ARM 开发板和一台 x86_64 电脑。
+- 核心会在第一次启动该游戏机的游戏时下载。
 
 ## 支持的平台
 
@@ -69,7 +69,7 @@ PoniaEmu 是一个全能模拟器，由两部分组成：**PoniaFE**（模拟器
 ## 手柄操作
 
 PoniaEmu 一律把手柄当成 [Xbox 式手柄](doc/img/pad-xbox-style.png)，不管按键上印的是什么字：
-下面的键是 **A**，右边是 **B**，左边是 **X**，上面是 **Y**。
+下方的键是 **A**，右边是 **B**，左边是 **X**，上方是 **Y**。
 
 **热键**是 **SELECT** 键，按住它再按其他键：
 
