@@ -2,18 +2,19 @@
 
 # PoniaEmu
 
-**Un lanzador de juegos con su propio reproductor de emuladores integrado. No necesitas RetroArch.**
+**Un emulador retro todo en uno para Android y Linux. No necesitas RetroArch.**
 
 ![Vista de sistemas de PoniaEmu](etc/promo/screenshot_systemview_es.jpg)
 
-PoniaEmu es una versión modificada de [Pegasus Frontend](https://github.com/mmatyas/pegasus-frontend), portada a Qt 6 y
-combinada con **PoniaPlay**, un pequeño reproductor Libretro escrito desde cero. Pegasus aporta la biblioteca de juegos y la
-interfaz (**PoniaFE**); PoniaPlay carga directamente los núcleos Libretro (archivos `.so`). Juntos forman una única aplicación
-independiente que puede ejecutar más de una docena de sistemas retro sin instalar RetroArch ni ninguna otra aplicación de emulador.
+PoniaEmu es un emulador todo en uno formado por dos partes: **PoniaFE**, el frontend del emulador (una versión modificada de
+[Pegasus Frontend](https://github.com/mmatyas/pegasus-frontend), portada a Qt 6), y **PoniaPlay**, el hub de emulación, escrito desde cero.
+PoniaPlay carga y dirige en segundo plano un conjunto de núcleos Libretro (archivos `.so`), como un gestor de API para
+emuladores. Juntos forman una única aplicación independiente que puede ejecutar más de una docena de sistemas retro
+sin instalar RetroArch ni ninguna otra aplicación de emulador.
 
-- **PoniaFE**: el frontend. Pegasus Frontend portado a Qt 6, con la marca Ponia, el tema Macaron y una interfaz en nueve idiomas.
-- **PoniaPlay**: el reproductor integrado. Un host Libretro (`src/libretro-host`) que ejecuta los núcleos como bibliotecas compartidas,
-  con renderizado OpenGL ES, salida de vídeo sin copias, atajos de mando, guardado de estado y soporte de ROM en ZIP/7z.
+- **PoniaFE**: el frontend del emulador. Pegasus Frontend portado a Qt 6, con la marca Ponia, el tema Macaron y una interfaz en nueve idiomas.
+- **PoniaPlay**: el hub de emulación (planificador de núcleos). Un host Libretro (`src/libretro-host`) que carga los núcleos como bibliotecas compartidas
+  y les asigna los juegos, con renderizado OpenGL ES, salida de vídeo sin copias, atajos de mando, guardado de estado y soporte de ROM en ZIP/7z.
 - **Núcleos**: archivos `.so` de Libretro normales. Se incluyen los núcleos pequeños y de licencia permisiva; el resto se descargan
   la primera vez que inicias un juego que los necesita.
 
@@ -64,7 +65,7 @@ Notas:
 
 | Plataforma | Arquitecturas | Notas |
 | --- | --- | --- |
-| Android | ARM de 64 bits (`arm64-v8a`), ARM de 32 bits (`armeabi-v7a`) | Android 6.0 (API 23) o posterior. Funciona con pantalla táctil, mando o mando a distancia de TV. |
+| Android | ARM de 64 bits (`arm64-v8a`), ARM de 32 bits (`armeabi-v7a`) | Android 6.0 (API 23) o posterior. Funciona con pantalla táctil o mando. |
 | Linux | x86_64 (PC de 64 bits), ARM de 64 bits (`arm64`), ARM de 32 bits (`armhf`) | Funciona en X11, Wayland o directamente sobre el framebuffer (KMS/DRM). El ejecutable `poniaplay` se instala junto al frontend. |
 
 ## Controles

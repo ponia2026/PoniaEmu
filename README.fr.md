@@ -2,18 +2,19 @@
 
 # PoniaEmu
 
-**Un lanceur de jeux avec son propre lecteur d'émulateurs intégré. RetroArch n'est pas nécessaire.**
+**Un émulateur rétro tout-en-un pour Android et Linux. RetroArch n'est pas nécessaire.**
 
 ![Vue des systèmes de PoniaEmu](etc/promo/screenshot_systemview_fr.jpg)
 
-PoniaEmu est une version modifiée de [Pegasus Frontend](https://github.com/mmatyas/pegasus-frontend), portée vers Qt 6 et
-associée à **PoniaPlay**, un petit lecteur Libretro écrit de zéro. Pegasus fournit la bibliothèque de jeux et l'interface
-(**PoniaFE**) ; PoniaPlay charge directement les cœurs Libretro (fichiers `.so`). Ensemble, ils forment une seule application
-autonome capable de faire tourner plus d'une douzaine de systèmes rétro, sans installer RetroArch ni aucune autre application d'émulation.
+PoniaEmu est un émulateur tout-en-un composé de deux parties : **PoniaFE**, le frontend de l'émulateur (une version modifiée de
+[Pegasus Frontend](https://github.com/mmatyas/pegasus-frontend), portée vers Qt 6), et **PoniaPlay**, le hub d'émulation, écrit de zéro.
+PoniaPlay charge et pilote en coulisses un ensemble de cœurs Libretro (fichiers `.so`), un peu comme un gestionnaire d'API
+pour émulateurs. Ensemble, ils forment une seule application autonome capable de faire tourner plus d'une douzaine de
+systèmes rétro, sans installer RetroArch ni aucune autre application d'émulation.
 
-- **PoniaFE** : le frontend. Pegasus Frontend porté vers Qt 6, avec l'habillage Ponia, le thème Macaron et une interface en neuf langues.
-- **PoniaPlay** : le lecteur intégré. Un hôte Libretro (`src/libretro-host`) qui exécute les cœurs comme bibliothèques partagées,
-  avec rendu OpenGL ES, sortie vidéo sans copie, raccourcis de manette, sauvegardes d'état et prise en charge des ROM ZIP/7z.
+- **PoniaFE** : le frontend de l'émulateur. Pegasus Frontend porté vers Qt 6, avec l'habillage Ponia, le thème Macaron et une interface en neuf langues.
+- **PoniaPlay** : le hub d'émulation (ordonnanceur de cœurs). Un hôte Libretro (`src/libretro-host`) qui charge les cœurs comme bibliothèques partagées
+  et leur confie les jeux, avec rendu OpenGL ES, sortie vidéo sans copie, raccourcis de manette, sauvegardes d'état et prise en charge des ROM ZIP/7z.
 - **Cœurs** : de simples fichiers `.so` Libretro. Les petits cœurs sous licence permissive sont inclus ; les autres sont téléchargés
   au premier lancement d'un jeu qui en a besoin.
 
@@ -64,7 +65,7 @@ Remarques :
 
 | Plateforme | Architectures | Remarques |
 | --- | --- | --- |
-| Android | ARM 64 bits (`arm64-v8a`), ARM 32 bits (`armeabi-v7a`) | Android 6.0 (API 23) ou plus récent. Fonctionne avec un écran tactile, une manette ou une télécommande de TV. |
+| Android | ARM 64 bits (`arm64-v8a`), ARM 32 bits (`armeabi-v7a`) | Android 6.0 (API 23) ou plus récent. Fonctionne avec un écran tactile ou une manette. |
 | Linux | x86_64 (PC 64 bits), ARM 64 bits (`arm64`), ARM 32 bits (`armhf`) | Fonctionne sous X11, Wayland ou directement sur le framebuffer (KMS/DRM). L'exécutable `poniaplay` est installé à côté du frontend. |
 
 ## Commandes

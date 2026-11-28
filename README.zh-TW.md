@@ -2,17 +2,16 @@
 
 # PoniaEmu
 
-**內建模擬器播放功能的遊戲啟動器，不需要 RetroArch。**
+**全能模擬器：Android 與 Linux 上的復古遊戲模擬器，不需要 RetroArch。**
 
 ![PoniaEmu 機種畫面](etc/promo/screenshot_systemview_zh-TW.jpg)
 
-PoniaEmu 是 [Pegasus Frontend](https://github.com/mmatyas/pegasus-frontend)（天馬前端）的修改版，已移植到 Qt 6，
-並加上從零寫起的小型 Libretro 播放器 **PoniaPlay**。Pegasus 負責遊戲庫和介面（**PoniaFE**），PoniaPlay 則直接載入
-Libretro 核心（`.so` 檔）。兩者合在一起就是一個獨立的應用程式，不必安裝 RetroArch 或其他模擬器 App，
-就能玩十幾種復古主機。
+PoniaEmu 是一個全能模擬器，由兩部分組成：**PoniaFE**（模擬器前端，修改自 [Pegasus Frontend](https://github.com/mmatyas/pegasus-frontend)（天馬前端），已移植到 Qt 6）與
+**PoniaPlay**（核心調度器，從零寫起）。PoniaPlay 在背後載入並調度一整批 Libretro 核心（`.so` 檔），就像模擬器的 API 管理器。
+兩者合在一起就是一個獨立的應用程式，不必安裝 RetroArch 或其他模擬器 App，就能玩十幾種復古主機。
 
-- **PoniaFE**：前端。移植到 Qt 6 的 Pegasus Frontend，換上 Ponia 品牌、Macaron 主題，介面支援九種語言。
-- **PoniaPlay**：內建播放器。這是一個 Libretro 宿主（`src/libretro-host`），以共用函式庫的方式執行核心，
+- **PoniaFE**：模擬器前端。移植到 Qt 6 的 Pegasus Frontend，換上 Ponia 品牌、Macaron 主題，介面支援九種語言。
+- **PoniaPlay**：核心調度器（emulator hub）。這是一個 Libretro 宿主（`src/libretro-host`），以共用函式庫的方式載入核心，並把遊戲交給它們執行，
   支援 OpenGL ES 繪圖、零拷貝影像輸出、手把熱鍵、即時存檔，以及 ZIP/7z 壓縮的 ROM。
 - **核心**：一般的 Libretro `.so` 檔。體積小、授權寬鬆的核心直接附在安裝包裡，其餘的核心會在你第一次啟動
   需要它的遊戲時才下載。
@@ -64,7 +63,7 @@ Libretro 核心（`.so` 檔）。兩者合在一起就是一個獨立的應用�
 
 | 平台 | 架構 | 備註 |
 | --- | --- | --- |
-| Android | ARM 64 位元（`arm64-v8a`）、ARM 32 位元（`armeabi-v7a`） | Android 6.0（API 23）以上。可用觸控螢幕、手把或電視遙控器操作。 |
+| Android | ARM 64 位元（`arm64-v8a`）、ARM 32 位元（`armeabi-v7a`） | Android 6.0（API 23）以上。可用觸控螢幕或手把操作。 |
 | Linux | x86_64（64 位元電腦）、ARM 64 位元（`arm64`）、ARM 32 位元（`armhf`） | 可在 X11、Wayland 下執行，也能直接跑在 framebuffer（KMS/DRM）上。`poniaplay` 執行檔會安裝在前端旁邊。 |
 
 ## 手把操作
