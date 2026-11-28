@@ -2,17 +2,17 @@
 
 # PoniaEmu
 
-**エミュレーター再生機能を内蔵したゲームランチャー。RetroArch は不要です。**
+**Android と Linux 向けのオールインワンのレトロエミュレーター。RetroArch は不要です。**
 
 ![PoniaEmu システムビュー](etc/promo/screenshot_systemview_ja.jpg)
 
-PoniaEmu は [Pegasus Frontend](https://github.com/mmatyas/pegasus-frontend) を Qt 6 に移植して改造したもので、
-ゼロから書き起こした小型の Libretro プレーヤー **PoniaPlay** と組み合わせています。Pegasus がゲームライブラリと
-画面 (**PoniaFE**) を担当し、PoniaPlay が Libretro コア (`.so` ファイル) を直接読み込みます。この 2 つで 1 つの独立した
+PoniaEmu は 2 つの部分からなるオールインワンエミュレーターです。**PoniaFE**（エミュレーターのフロントエンド。[Pegasus Frontend](https://github.com/mmatyas/pegasus-frontend) を
+Qt 6 に移植して改造したもの）と、ゼロから書き起こしたエミュレーターハブ **PoniaPlay** です。PoniaPlay は裏側で複数の Libretro コア
+(`.so` ファイル) を読み込んで動かします。エミュレーター向けの API マネージャーのような役割です。この 2 つで 1 つの独立した
 アプリになり、RetroArch などのエミュレーターアプリを入れなくても、十数種類のレトロ機種を遊べます。
 
-- **PoniaFE**: フロントエンド。Qt 6 に移植した Pegasus Frontend に、Ponia のブランド、Macaron テーマ、9 言語の画面を加えたものです。
-- **PoniaPlay**: 内蔵プレーヤー。Libretro ホスト (`src/libretro-host`) で、コアを共有ライブラリとして実行します。
+- **PoniaFE**: エミュレーターのフロントエンド。Qt 6 に移植した Pegasus Frontend に、Ponia のブランド、Macaron テーマ、9 言語の画面を加えたものです。
+- **PoniaPlay**: エミュレーターハブ（コアのスケジューラー）。Libretro ホスト (`src/libretro-host`) で、コアを共有ライブラリとして読み込み、ゲームを割り当てて実行します。
   OpenGL ES 描画、ゼロコピーの映像出力、ゲームパッドのホットキー、ステートセーブ、ZIP/7z の ROM に対応しています。
 - **コア**: 通常の Libretro `.so` ファイルです。小さくて寛容なライセンスのコアは同梱し、それ以外は、必要なゲームを
   初めて起動したときにダウンロードします。
@@ -64,7 +64,7 @@ PoniaEmu は [Pegasus Frontend](https://github.com/mmatyas/pegasus-frontend) を
 
 | プラットフォーム | アーキテクチャ | 備考 |
 | --- | --- | --- |
-| Android | ARM 64 ビット (`arm64-v8a`)、ARM 32 ビット (`armeabi-v7a`) | Android 6.0 (API 23) 以降。タッチ画面、ゲームパッド、テレビのリモコンで操作できます。 |
+| Android | ARM 64 ビット (`arm64-v8a`)、ARM 32 ビット (`armeabi-v7a`) | Android 6.0 (API 23) 以降。タッチ画面またはゲームパッドで操作できます。 |
 | Linux | x86_64 (64 ビット PC)、ARM 64 ビット (`arm64`)、ARM 32 ビット (`armhf`) | X11、Wayland、またはフレームバッファ (KMS/DRM) 上で直接動作します。`poniaplay` 実行ファイルはフロントエンドと同じ場所にインストールされます。 |
 
 ## 操作
