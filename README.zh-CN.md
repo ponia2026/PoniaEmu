@@ -7,20 +7,20 @@
 ![PoniaEmu 游戏机选择界面](etc/promo/screenshot_systemview_zh-CN.jpg)
 
 PoniaEmu 是一个全能模拟器，由两部分组成：**PoniaFE**（模拟器前端，修改自 [Pegasus Frontend](https://github.com/mmatyas/pegasus-frontend)（天马前端），已移植到 Qt 6）与
-**PoniaPlay**（内核调度器，从零写起）。PoniaPlay 在背后加载并调度一整批 Libretro 核心（`.so` 文件），就像模拟器的 API 管理器。
+**PoniaPlay**（内核调度器，从零写起）。PoniaPlay 在背后加载并调度一整批 Libretro 内核（`.so` 文件），就像模拟器的 API 管理器。
 两者合在一起就是一个独立的应用程序，不必安装 RetroArch 或其他模拟器 App，就能玩十几种复古主机。
 
 - **PoniaFE**：模拟器前端。移植到 Qt 6 的 Pegasus Frontend，换上 Ponia 品牌、Macaron 主题，界面支持九种语言。
-- **PoniaPlay**：内核调度器（emulator hub）。这是一个 Libretro 宿主（`src/libretro-host`），以共享库的方式加载核心，并把游戏交给它们运行，
+- **PoniaPlay**：内核调度器（emulator hub）。这是一个 Libretro 宿主（`src/libretro-host`），以共享库的方式加载内核，并把游戏交给它们运行，
   支持 OpenGL ES 绘制、零拷贝视频输出、手柄热键、即时存档，以及 ZIP/7z 压缩的 ROM。
-- **核心**：普通的 Libretro `.so` 文件。体积小、授权宽松的核心直接附在安装包里，其余的核心会在你第一次启动
+- **内核**：普通的 Libretro `.so` 文件。体积小、授权宽松的内核直接附在安装包里，其余的内核会在你第一次启动
   需要它的游戏时才下载。
 
 界面支持九种语言：English、简体中文、繁體中文、Español、Português、Русский、日本語、Français、Deutsch。
 
 ## 支持的游戏机
 
-| 游戏机 | 核心 | Android 64 位 | Android 32 位 | Linux ARM 64 位 | Linux ARM 32 位 | Linux x86_64 |
+| 游戏机 | 内核 | Android 64 位 | Android 32 位 | Linux ARM 64 位 | Linux ARM 32 位 | Linux x86_64 |
 | --- | --- | :---: | :---: | :---: | :---: | :---: |
 | 任天堂 FC / Famicom | FCEUmm | ✔ | ✔ | ✔ | ✔ | ✔ |
 | Game Boy / Game Boy Color | Gambatte | ✔ | ✔ | ✔ | ✔ | ✔ |
@@ -44,20 +44,20 @@ PoniaEmu 是一个全能模拟器，由两部分组成：**PoniaFE**（模拟器
 | Apple II | AppleWin | ✔ | ✔ | ✔ | ✔ | ✔ |
 | DOS | DOSBox Pure | ✔ | ✔ | ✔ | ✔ | ✔ |
 
-✔ = 提供，使用第二列的核心。写出核心名称 = 改用该核心。— = 该平台隐藏。
+✔ = 提供，使用第二列的内核。写出内核名称 = 改用该内核。— = 该平台隐藏。
 
 注意事项：
 
 - **不附带任何游戏或 BIOS 文件。** 请使用你自己合法获得的 ROM。部分游戏机（例如 Sega Saturn）需要 BIOS 文件，
   放在 ROM 旁边的 `BIOS` 文件夹即可。
-- 授权为非商用的核心（Snes9x、Genesis Plus GX、FBNeo、MAME 2003-Plus）不会放进安装包，
+- 授权为非商用的内核（Snes9x、Genesis Plus GX、FBNeo、MAME 2003-Plus）不会放进安装包，
   第一次使用时 PoniaEmu 会询问是否下载。
 - 热键、按键配置和暂停菜单由 PoniaPlay 统一处理，所以每个游戏机的操作方式都一样。
 - **Linux 32 位 ARM** 只提供在 RK3288 级别开发板上能流畅运行的游戏机。Nintendo 64、Dreamcast、PSP、Saturn 和 GameCube 都会隐藏，完整版 MAME 也一样（它装不进 32 位地址空间）。
 - **Android 32 位：** 隐藏 GameCube，因为 Dolphin 没有 32 位 ARM 的 JIT。
 - **所有平台都不支持：** Ports（用各自命令启动的 PC/Linux 游戏）、PS2、PS3、PS Vita、Wii、Wii U、3DS、Switch、Xbox 和 Xbox 360。
-- 在 Linux 上，Nintendo 64、Saturn、PSP、GameCube 和 PICO-8（以及 32 位 ARM 上的少数游戏机）使用 [PoniaCore](https://github.com/ponia2026/PoniaCore) 项目编译的核心：OpenGL ES 版本，在 Mali GPU 上也能用（x86_64 的 PSP 核心是桌面 OpenGL 版本，通过 EGL 访问 GPU，所以没有桌面环境也能运行）。目前的实机测试涵盖一块 64 位 ARM 开发板和一台 x86_64 电脑。
-- 核心会在第一次启动该游戏机的游戏时下载。
+- 在 Linux 上，Nintendo 64、Saturn、PSP、GameCube 和 PICO-8（以及 32 位 ARM 上的少数游戏机）使用 [PoniaCore](https://github.com/ponia2026/PoniaCore) 项目编译的内核：OpenGL ES 版本，在 Mali GPU 上也能用（x86_64 的 PSP 内核是桌面 OpenGL 版本，通过 EGL 访问 GPU，所以没有桌面环境也能运行）。目前的实机测试涵盖一块 64 位 ARM 开发板和一台 x86_64 电脑。
+- 内核会在第一次启动该游戏机的游戏时下载。
 
 ## 支持的平台
 
@@ -119,7 +119,7 @@ Android SDK platform 33 加 build-tools 33.0.2、JDK 17，以及为同一个 ABI
 export JAVA_HOME=/path/to/jdk17 ANDROID_HOME=/path/to/android-sdk
 QT=/path/to/Qt/6.4.2/android_arm64_v8a      # 32 位请改用 android_armv7
 
-# 1. 获取随包附带的 Libretro 核心（32 位请设 ABI=armeabi-v7a，并指定对应的输出文件夹）
+# 1. 获取随包附带的 Libretro 内核（32 位请设 ABI=armeabi-v7a，并指定对应的输出文件夹）
 etc/android/fetch-bundled-cores.sh
 
 # 2. 配置并编出 APK
@@ -136,7 +136,7 @@ etc/android/repack-apk.sh <in.apk> <out.apk>
 ```
 
 `etc/android/apk-name.sh` 会打印这次编译的文件名，格式是 `PoniaEmu_v<版本>-<日期>(<提交号>).apk`。
-PICO-8 核心 `fake-08` 没有现成的 Android 可执行文件，编译方式写在 `fetch-bundled-cores.sh` 的注释里。
+PICO-8 内核 `fake-08` 没有现成的 Android 可执行文件，编译方式写在 `fetch-bundled-cores.sh` 的注释里。
 
 ## 授权与版权
 
@@ -146,9 +146,9 @@ Copyright (C) 2026 Equuleus Works.
   依 **GNU General Public License v3.0 或更新版本**发布，补充条款见 [`LICENSE.md`](LICENSE.md)。
   依授权要求，源代码文件中的原作者版权声明一律保留。
 - **PoniaPlay**（`src/libretro-host`）从零写成，采用 **GPL-2.0-or-later**，因此能同时加载仅限 GPLv2 与 GPLv3 的
-  Libretro 核心。它与前端之间只通过命令行参数和 Android Intent 沟通。`libretro.h` 为 MIT 授权，
+  Libretro 内核。它与前端之间只通过命令行参数和 Android Intent 沟通。`libretro.h` 为 MIT 授权，
   Copyright (C) 2010-2020 The RetroArch team。
-- **Libretro 核心**是各自独立的作品，有自己的授权。安装包只内置授权允许商业发布的核心。
+- **Libretro 内核**是各自独立的作品，有自己的授权。安装包只内置授权允许商业发布的内核。
 - “Ponia”名称与 Ponia 标志为 Equuleus Works 所有，商标条款见 `LICENSE.md`。
 - 其他商标、产品名称和标志属于各自的所有人，仅用于识别。本项目为独立项目，
   与 Pegasus Frontend 作者无关，也未获其背书。
@@ -161,8 +161,8 @@ PoniaEmu 站在许多开源项目的肩膀上，特别感谢：
 
 - [Pegasus Frontend](https://github.com/mmatyas/pegasus-frontend)，Mátyás Mustoha 与所有贡献者，是前端的基础。
 - [Libretro](https://github.com/libretro) 与 [RetroArch](https://github.com/libretro/RetroArch)，提供 Libretro API
-  与核心生态。
-- 各核心的作者与维护者：
+  与内核生态。
+- 各内核的作者与维护者：
   [FCEUmm](https://github.com/libretro/libretro-fceumm)、
   [Gambatte](https://github.com/libretro/gambatte-libretro)、
   [mGBA](https://github.com/mgba-emu/mgba)、
