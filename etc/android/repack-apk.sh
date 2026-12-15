@@ -26,7 +26,9 @@ trap 'rm -rf "$TMP"' EXIT
 mkdir "$TMP/x"
 (cd "$TMP/x" && unzip -q "$IN" && rm -rf META-INF)
 # Only the real top-level entries, so that nothing stale is carried over.
-(cd "$TMP/x" && zip -q -r -X "$TMP/unsigned.apk" AndroidManifest.xml classes*.dex resources.arsc res assets lib)
+# resources.arsc must be stored uncompressed (Android 11+ requires it, and zipalign can only align stored entries).
+(cd "$TMP/x" && zip -q -X -0 "$TMP/unsigned.apk" resources.arsc \
+    && zip -q -r -X "$TMP/unsigned.apk" AndroidManifest.xml classes*.dex res assets lib)
 "$BT/zipalign" -f -p 4 "$TMP/unsigned.apk" "$TMP/aligned.apk"
 if [ -n "$KEY_ALIAS" ]; then
     "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out "$OUT" "$TMP/aligned.apk"
