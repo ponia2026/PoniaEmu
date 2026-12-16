@@ -84,10 +84,14 @@ Window {
             enabled: focus
 
             readonly property url apiThemePath: Internal.settings.themes.currentQmlPath
+            // The theme that is up, if any (not a message page). It stays loaded while the game list is reloaded: the
+            // splash covers it and the new list replaces the old one when the scan is done. Unloading it would destroy
+            // its media players, which hangs on Android (Qt 6.4), and would also close the menu the reload came from.
+            property url shownTheme: ""
 
             function getThemeFile() {
                 if (Internal.scanner.running)
-                    return "";
+                    return shownTheme;   // empty at the first scan: nothing to keep yet
                 if (api.collections.count === 0)
                     return "messages/NoGamesError.qml";
 
@@ -105,6 +109,7 @@ Window {
                 if (event.key === Qt.Key_F5) {
                     event.accepted = true;
 
+                    shownTheme = "";
                     theme.source = "";
                     Internal.meta.clearQMLCache();
                     theme.source = Qt.binding(getThemeFile);
@@ -117,6 +122,7 @@ Window {
                 if (status == Loader.Error)
                     source = "messages/ThemeError.qml";
             }
+            onSourceChanged: shownTheme = (String(source) === String(apiThemePath)) ? source : ""
             onLoaded: item.focus = focus
             onFocusChanged: if (item) item.focus = focus
         }
