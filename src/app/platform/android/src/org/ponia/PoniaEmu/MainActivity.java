@@ -166,18 +166,28 @@ public class MainActivity extends org.qtproject.qt.android.bindings.QtActivity {
 
 
     // Qt 6.4 on Android: destroying a QML item that holds a QMediaPlayer (for example the video/music of a Grid theme) hangs forever in ~QAndroidMediaPlayer,
-    // so the UI is not destroyed when the theme is switched; the whole app is restarted instead (relaunched by an alarm after 0.3 s, and this process ends at once).
+    // so the UI is not destroyed when the theme is switched or the game list is reloaded; the whole app is restarted instead.
+    // RestartActivity, in its own process, is opened while this app is still in front (so Android 10+ allows it), waits for this
+    // process to end and opens MainActivity again. An alarm is only the fallback: Android 10+ may refuse to start an activity from it.
     public static void restartApp() {
+        final Context c = m_app_context;
         try {
-            Context c = m_app_context;
-            Intent i = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
-            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            android.app.PendingIntent pi = android.app.PendingIntent.getActivity(
-                c, 0, i, android.app.PendingIntent.FLAG_CANCEL_CURRENT);
-            android.app.AlarmManager am = (android.app.AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
-            am.set(android.app.AlarmManager.RTC, System.currentTimeMillis() + 300, pi);
+            final Intent r = new Intent(c, RestartActivity.class);
+            r.putExtra(RestartActivity.EXTRA_PID, android.os.Process.myPid());
+            r.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            c.startActivity(r);
         } catch (Exception e) {
-            android.util.Log.w("PoniaEmu", "restartApp failed: " + e);
+            android.util.Log.w("PoniaEmu", "restartApp: RestartActivity failed: " + e);
+            try {
+                final Intent i = new Intent(c, MainActivity.class);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                final android.app.PendingIntent pi = android.app.PendingIntent.getActivity(c, 0, i,
+                    android.app.PendingIntent.FLAG_CANCEL_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
+                final android.app.AlarmManager am = (android.app.AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+                am.set(android.app.AlarmManager.RTC, System.currentTimeMillis() + 300, pi);
+            } catch (Exception e2) {
+                android.util.Log.w("PoniaEmu", "restartApp: alarm failed: " + e2);
+            }
         }
         android.os.Process.killProcess(android.os.Process.myPid());
     }

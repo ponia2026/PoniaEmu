@@ -48,6 +48,15 @@
             android:launchMode="singleTask"
             android:exported="false" />
 
+        <!-- Restarts the app (MainActivity.restartApp): own process, transparent, not in the recent apps -->
+        <activity
+            android:name=".RestartActivity"
+            android:process=":restart"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:exported="false" />
+
         <provider
             android:name="org.ponia.PoniaEmu.LaunchFileProvider"
             android:authorities="org.ponia.PoniaEmu.files"
