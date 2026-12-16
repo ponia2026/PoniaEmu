@@ -36,6 +36,10 @@ Item {
     property string storedStill: ""     // image:// URL of this video's stored still ("" = this video has none yet)
     property int polls: 0                // how often the still was looked for while this game was selected
     readonly property string stillUrl: storedStill !== "" ? storedStill : shotUrl
+    // What is on the screen while the video is not running yet: the still/screenshot, and when a system has neither,
+    // the cover instead of the system icon (many older systems only ship box art).
+    readonly property string artUrl: stillUrl !== "" ? stillUrl : boxUrl
+    readonly property bool artIsCover: stillUrl === ""
 
     clip: true
 
@@ -162,18 +166,19 @@ Item {
     Image {
         anchors.centerIn: parent
         width: parent.width * 0.4; height: parent.height * 0.5
-        visible: pane.stillUrl === ""
+        visible: pane.artUrl === ""
         source: pane.fallbackIcon
         fillMode: Image.PreserveAspectFit
         opacity: 0.9
         mipmap: true
     }
-    // still: the video's own first frame when one is kept, otherwise the screenshot; the video fades in over it
+    // still: the video's own first frame when one is kept, otherwise the screenshot, otherwise the cover;
+    // the video fades in over it. The cover keeps its own ratio, the in-game pictures fill the frame.
     Image {
         anchors.fill: parent
-        visible: pane.stillUrl !== ""
-        source: pane.stillUrl
-        fillMode: pane.letterbox ? Image.PreserveAspectFit : Image.Stretch
+        visible: pane.artUrl !== ""
+        source: pane.artUrl
+        fillMode: (pane.artIsCover || pane.letterbox) ? Image.PreserveAspectFit : Image.Stretch
         asynchronous: true
         opacity: pane.live ? 0 : 1
         Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutQuad } }

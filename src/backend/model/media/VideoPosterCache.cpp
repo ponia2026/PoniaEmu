@@ -82,9 +82,10 @@ void prefetch_loop()
         if (QFileInfo::exists(target))
             continue;
 
-        // The very first frame is often still fading in from black, so a second moment is tried when it is flat
+        // Many clips open on a black or fading frame (a dark title, a starfield), and the very first one is often
+        // not the picture the game is recognised by: a few later moments are tried until one is not flat.
         const QString part = target % QLatin1String(".part");
-        for (const qint64 at : { qint64(0), qint64(1500000) }) {
+        for (const qint64 at : { qint64(0), qint64(1500000), qint64(3000000), qint64(6000000), qint64(10000000) }) {
             if (!android::grab_video_still(local_path(path), part, POSTER_WIDTH, at).isEmpty())
                 continue;
             const QImage image(part);
