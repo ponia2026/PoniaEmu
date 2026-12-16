@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Equuleus Works
 #
-# Add the armhf Linux package, built on the build machine, to a release the workflow has already published.
+# Fallback, normally not needed (the workflow builds armhf too): add an armhf Linux package built on a build machine to a
+# release the workflow has already published, for example when the cloud armhf build is broken.
 # Safe to run again: the file is replaced and its line in SHA256SUMS.txt is written once.
 #
 #   sh etc/release/add_armhf.sh <tag> <path to PoniaEmu_v..._linux-armhf.tar.gz>
