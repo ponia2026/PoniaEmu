@@ -563,14 +563,18 @@ public class MainActivity extends org.qtproject.qt.android.bindings.QtActivity {
     }
 
     // One frame of a video file, written as a JPEG of the given width to outPath. Used for the still that the game page
-    // puts on the screen before the preview video itself runs. Returns an empty string on success, otherwise the error.
-    public static String grabVideoStill(String path, String outPath, int width, long timeUs) {
+    // puts on the screen before the preview video itself runs. `exact` asks for the frame at that very moment instead of
+    // the nearest key frame, which is what looking for the first picture of a clip needs (a clip can be black for a while
+    // and its key frames are up to two seconds apart). Returns an empty string on success, otherwise the error.
+    public static String grabVideoStill(String path, String outPath, int width, long timeUs, boolean exact) {
         android.media.MediaMetadataRetriever retriever = new android.media.MediaMetadataRetriever();
         Bitmap bmp = null;
         Bitmap scaled = null;
         try {
             retriever.setDataSource(path);
-            bmp = retriever.getFrameAtTime(timeUs, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+            bmp = retriever.getFrameAtTime(timeUs, exact
+                ? android.media.MediaMetadataRetriever.OPTION_CLOSEST
+                : android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
             if (bmp == null)
                 return "no frame";
             final int w = (width > 0 && bmp.getWidth() > width) ? width : bmp.getWidth();

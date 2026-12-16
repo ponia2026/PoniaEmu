@@ -51,7 +51,8 @@ QString install_apk(const QString& path);
 QString to_content_uri(const QString&);
 QString to_document_uri(const QString&);
 // Write one frame of a video file (at time_us) as a JPEG of at most `width` pixels wide to out_path.
+// `exact` takes the frame of that moment; otherwise the nearest key frame (much cheaper) is taken.
 // Returns an empty string on success, otherwise the error.
-QString grab_video_still(const QString& path, const QString& out_path, int width, qint64 time_us);
+QString grab_video_still(const QString& path, const QString& out_path, int width, qint64 time_us, bool exact = false);
 
 } // namespace android

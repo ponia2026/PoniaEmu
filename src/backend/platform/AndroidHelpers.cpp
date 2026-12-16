@@ -283,10 +283,10 @@ QString to_document_uri(const QString& path)
     return uri_str;
 }
 
-QString grab_video_still(const QString& path, const QString& out_path, int width, qint64 time_us)
+QString grab_video_still(const QString& path, const QString& out_path, int width, qint64 time_us, bool exact)
 {
     static constexpr auto JNI_METHOD = "grabVideoStill";
-    static constexpr auto JNI_SIGNATURE = "(Ljava/lang/String;Ljava/lang/String;IJ)Ljava/lang/String;";
+    static constexpr auto JNI_SIGNATURE = "(Ljava/lang/String;Ljava/lang/String;IJZ)Ljava/lang/String;";
 
     const QJniObject jni_path = QJniObject::fromString(path);
     const QJniObject jni_out = QJniObject::fromString(out_path);
@@ -297,7 +297,8 @@ QString grab_video_still(const QString& path, const QString& out_path, int width
         jni_path.object<jstring>(),
         jni_out.object<jstring>(),
         jint(width),
-        jlong(time_us));
+        jlong(time_us),
+        jboolean(exact));
     return result_obj.toString();
 }
 
