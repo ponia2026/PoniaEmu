@@ -5,6 +5,8 @@
 
 #include "Log.h"
 #include "model/gaming/Collection.h"
+#include "model/gaming/Game.h"
+#include "model/gaming/GameFile.h"
 #include "ponia_cores.h"
 #include "ponia_systems.h"
 #include "GameSystem.h"
@@ -225,6 +227,48 @@ void CoreInstaller::scan(const std::vector<model::Collection*>& collections)
     emit changed();
 }
 
+void CoreInstaller::setPromptSupported(bool supported)
+{
+    if (m_prompt_supported == supported)
+        return;
+    m_prompt_supported = supported;
+    emit changed();
+}
+
+bool CoreInstaller::requestForGame(const model::GameFile& file)
+{
+    if (!m_prompt_supported)   // a theme without the dialog: launch as before (the player reports the missing core)
+        return false;
+    const model::Game* game = file.parentGame();
+    if (!game || !game->launchCmd().trimmed().isEmpty())   // the game names its own program
+        return false;
+    const std::string key = ponia::system_key_for_game(*game, &file.fileinfo());
+    if (key.empty() || key == "ports")
+        return false;
+    const std::string cid = ponia::core_id_for_system(key);
+    if (cid.empty() || !ponia::core_info(cid) || core_installed(cid))
+        return false;
+
+    // The core is missing: ask again, even if the dialog was answered with "Later" before
+    if (m_state != QLatin1String("downloading")) {
+        const QString id = QString::fromStdString(cid);
+        if (std::find(m_missing.cbegin(), m_missing.cend(), id) == m_missing.cend()) {
+            m_missing.push_back(id);
+            std::sort(m_missing.begin(), m_missing.end());
+        }
+        QFile::remove(cores_dir() + QStringLiteral("/.declined"));
+        m_declined = false;
+        if (m_state != QLatin1String("idle")) {   // a finished or failed earlier round: start over
+            m_state = QStringLiteral("idle");
+            m_error.clear();
+        }
+    }
+    m_requested = true;
+    Log::info(LOGMSG("Core %1 is missing for `%2`, asking to download it").arg(QString::fromStdString(cid), game->title()));
+    emit changed();
+    return true;
+}
+
 void CoreInstaller::dismiss()
 {
     QDir().mkpath(cores_dir());
@@ -232,6 +276,7 @@ void CoreInstaller::dismiss()
     if (marker.open(QIODevice::WriteOnly | QIODevice::Truncate))
         marker.write(signature().toUtf8());
     m_declined = true;
+    m_requested = false;
     emit changed();
 }
 
@@ -242,6 +287,7 @@ void CoreInstaller::acknowledge()
     const bool failed = m_state == QLatin1String("error");
     m_state = QStringLiteral("idle");
     m_error.clear();
+    m_requested = false;
     // After a failure the cores are still missing: do not nag again until the set of missing cores changes.
     if (failed) {
         QDir().mkpath(cores_dir());

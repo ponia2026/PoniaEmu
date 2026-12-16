@@ -4,6 +4,7 @@
 
 #### Correcciones
 - El ajuste «Fuentes de datos» ahora muestra solo las fuentes que realmente funcionan.
+- Corregido: tras elegir «Más tarde» en la descarga de núcleos del emulador, el juego solo parpadeaba y se cerraba; ahora vuelve a preguntar si se descarga el núcleo que falta.
 - Corregido: en Android 11 y posteriores la aplicación podía no instalarse.
 - Corregido: en Android 10 y posteriores la aplicación se cerraba en lugar de reiniciarse al cambiar de tema.
 - Corregido: en algunos TV box con Linux, a veces no había sonido por HDMI.

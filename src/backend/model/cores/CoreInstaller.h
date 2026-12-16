@@ -16,6 +16,7 @@ class QTimer;
 
 namespace model {
 class Collection;
+class GameFile;
 
 class CoreInstaller : public QObject {
     Q_OBJECT
@@ -28,6 +29,9 @@ class CoreInstaller : public QObject {
     Q_PROPERTY(qreal progress READ progress NOTIFY progressChanged)  // 0..1 over all cores
     Q_PROPERTY(QString current READ current NOTIFY progressChanged)  // core being downloaded
     Q_PROPERTY(QString errorText READ errorText NOTIFY changed)
+    Q_PROPERTY(bool requested READ requested NOTIFY changed)         // the dialog was asked for by a game whose core is missing
+    // Set by a theme that shows the download dialog; only then is a game with a missing core held back to ask again
+    Q_PROPERTY(bool promptSupported READ promptSupported WRITE setPromptSupported NOTIFY changed)
 
 public:
     explicit CoreInstaller(QObject* parent = nullptr);
@@ -40,9 +44,15 @@ public:
     qreal progress() const { return m_progress; }
     QString current() const { return m_current; }
     QString errorText() const { return m_error; }
+    bool requested() const { return m_requested; }
+    bool promptSupported() const { return m_prompt_supported; }
+    void setPromptSupported(bool);
 
     // Called when the game data is ready.
     void scan(const std::vector<model::Collection*>& collections);
+    // Called before a game is launched. When it would start the built-in player with a core that is not installed,
+    // the download dialog is shown again (even after an earlier "Later") and true is returned: do not launch.
+    bool requestForGame(const model::GameFile& file);
 
     Q_INVOKABLE void start();     // user agreed: download everything that is missing
     Q_INVOKABLE void dismiss();   // user declined: do not ask again until the set of missing cores changes
@@ -69,6 +79,8 @@ private:
     qreal m_progress = 0;
     int m_index = 0;
     bool m_declined = false;
+    bool m_requested = false;
+    bool m_prompt_supported = false;
     std::vector<QString> m_queue;
     QTimer* m_poll = nullptr;          // Android: polls the Java downloader
     QString m_zip_path;

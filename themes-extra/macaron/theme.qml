@@ -75,7 +75,8 @@ FocusScope {
     // ---- first download of game cores (api.cores is Ponia-only; treated as absent when missing) ----
     readonly property var cores: (typeof api.cores !== "undefined") ? api.cores : null
     property bool coreDlgClosed: false
-    readonly property bool coreDlgOpen: cores !== null && !inGames && !osk.visible
+    // In the game list only when a game asked for its missing core (cores.requested); otherwise on the system list
+    readonly property bool coreDlgOpen: cores !== null && (!inGames || cores.requested === true) && !osk.visible
         && (cores.needed || cores.state === "downloading"
             || ((cores.state === "done" || cores.state === "error") && !coreDlgClosed))
     readonly property string tCoreTitle: !cores ? "" :
@@ -146,12 +147,17 @@ FocusScope {
     }
 
     Component.onCompleted: {
+        // This theme shows the core download dialog: a game whose core is missing asks for it instead of failing silently
+        if (cores !== null && typeof cores.promptSupported !== "undefined") cores.promptSupported = true;
         buildFavs(); rebuild(); loadOverrides();
         // Coming back from a game (the frontend was rebuilt): open the game list of the last system, not the system list
         if (api.memory.get("macaron.resume") === "games") {
             api.memory.set("macaron.resume", "");
             if (shown.length > 0) enterGames();
         }
+    }
+    Component.onDestruction: {
+        if (cores !== null && typeof cores.promptSupported !== "undefined") cores.promptSupported = false;
     }
 
     function buildFavs() {

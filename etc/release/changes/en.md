@@ -4,6 +4,7 @@
 
 #### Fixes
 - The "Data sources" setting now lists only the sources that actually work.
+- Fixed: after choosing "Later" for the emulator core download, a game only flashed and closed; now it asks again whether to download the missing core.
 - Fixed: the app could fail to install on Android 11 and newer.
 - Fixed: on Android 10 and newer the app closed instead of restarting when the theme was changed.
 - Fixed: HDMI sometimes had no sound on some Linux TV boxes.
