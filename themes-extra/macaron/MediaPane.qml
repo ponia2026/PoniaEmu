@@ -34,6 +34,7 @@ Item {
 
     // ---- what is on the screen before the video runs ----
     property string storedStill: ""     // image:// URL of this video's stored still ("" = this video has none yet)
+    property int polls: 0                // how often the still was looked for while this game was selected
     property string grabbedUrl: ""      // video whose still was already taken in this run
     readonly property string stillUrl: storedStill !== "" ? storedStill : shotUrl
 
@@ -67,6 +68,7 @@ Item {
     function reselect() {
         video.pause();
         want("");
+        polls = 0;
         storedStill = (cache && videoUrl !== "") ? cache.posterSource(videoUrl) : "";
         delay.restart();
     }
@@ -74,6 +76,17 @@ Item {
     onGameChanged: reselect()
     Component.onCompleted: reselect()
     Timer { id: delay; interval: 180; onTriggered: pane.want(pane.suspended ? "" : pane.videoUrl) }
+    // The still may be taken in the background while this game is already selected: pick it up as soon as it is there
+    Timer {
+        id: poll
+        interval: 800; repeat: true
+        running: pane.cache !== null && pane.videoUrl !== "" && pane.storedStill === ""
+        onTriggered: {
+            var found = pane.cache.posterSource(pane.videoUrl);
+            if (found !== "") { pane.storedStill = found; poll.stop(); }
+            else if (++pane.polls > 30) poll.stop();
+        }
+    }
     onSuspendedChanged: { if (suspended) { delay.stop(); want(""); } else delay.restart(); }
 
     function want(url) {
