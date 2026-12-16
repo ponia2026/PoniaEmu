@@ -14,6 +14,8 @@
 #include <QStringBuilder>
 #include <QUrl>
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <mutex>
 #include <thread>
 #include <utility>
@@ -72,6 +74,11 @@ std::mutex g_queue_mutex;
 QStringList g_queue;
 bool g_worker_running = false;
 
+// The whole list is queued at scan time, but nothing of it is taken before the frontend is on the screen: a still per
+// game costs a lot of decoding, and the start of the app must not wait for it (a still is only needed from the first
+// visit to a game on, and focusing a game still asks for its own still right away - see prefetchOne).
+std::atomic<bool> g_bulk_allowed(false);
+
 void prefetch_loop()
 {
     for (;;) {
@@ -127,6 +134,16 @@ void prefetch_loop()
                 QFile::rename(part, target);
         }
         QFile::remove(part);
+
+        // One still at a time, and never at full speed: the frontend stays usable while the rest is collected
+        std::this_thread::sleep_for(std::chrono::milliseconds(120));
+
+        if (!g_bulk_allowed) {
+            // The rest waits until the frontend is up (allow_prefetch); this item was asked for by name
+            std::lock_guard<std::mutex> lock(g_queue_mutex);
+            g_worker_running = false;
+            break;
+        }
     }
 
     model::VideoPosterCache::trimToLimit();
@@ -196,7 +213,8 @@ void VideoPosterCache::prefetch(const QStringList& video_paths)
             if (!path.isEmpty() && !g_queue.contains(path))
                 g_queue.append(path);
         }
-        if (!g_worker_running && !g_queue.isEmpty()) {
+        // Not before the frontend is up (allow_prefetch): the start of the app comes first
+        if (g_bulk_allowed && !g_worker_running && !g_queue.isEmpty()) {
             g_worker_running = true;
             start = true;
         }
@@ -205,6 +223,24 @@ void VideoPosterCache::prefetch(const QStringList& video_paths)
         std::thread(prefetch_loop).detach();
 #else
     Q_UNUSED(video_paths);
+#endif
+}
+
+void VideoPosterCache::allow_prefetch()
+{
+#ifdef Q_OS_ANDROID
+    g_bulk_allowed = true;
+
+    bool start = false;
+    {
+        std::lock_guard<std::mutex> lock(g_queue_mutex);
+        if (!g_worker_running && !g_queue.isEmpty()) {
+            g_worker_running = true;
+            start = true;
+        }
+    }
+    if (start)
+        std::thread(prefetch_loop).detach();
 #endif
 }
 

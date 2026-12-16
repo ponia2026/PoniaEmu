@@ -104,6 +104,8 @@ void FrontendLayer::rebuild(bool after_game)
                 // Until this point Qt only has white frames on the screen, so Android keeps its own splash screen in front
                 android::frontend_ready();
 #endif
+                // The stills of the whole game list are collected only now, so that they do not hold up the start
+                model::VideoPosterCache::allow_prefetch();
             });
         }
     }
