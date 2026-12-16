@@ -20,7 +20,7 @@ on:
 
 permissions:
   contents: write
-  actions: read
+  actions: write   # rerun the failed jobs of the build when one of them was unlucky
 
 concurrency:
   group: publish-${{ github.ref }}
@@ -56,10 +56,20 @@ jobs:
             gh run watch "$RUN" --repo "$GITHUB_REPOSITORY" --interval 20 --exit-status || true
           fi
           CONCLUSION=$(gh run view "$RUN" --repo "$GITHUB_REPOSITORY" --json conclusion --jq '.conclusion')
-          if [ "$CONCLUSION" != success ]; then
-            echo "::error::The build of $SHA did not succeed ($CONCLUSION). Rerun its failed job, then publish the tag again."
+          # A build job fails now and then for no reason in the code (an emulated armhf run, a download). Its failed
+          # jobs are started again here instead of sending the tag away: twice at most, then it is reported.
+          ROUND=0
+          while [ "$CONCLUSION" != success ] && [ "$ROUND" -lt 2 ]; do
+            ROUND=$((ROUND + 1))
+            echo "::warning::The build of $SHA did not succeed ($CONCLUSION); rerunning its failed jobs (round $ROUND)."
             gh run view "$RUN" --repo "$GITHUB_REPOSITORY" --json jobs \
               --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | "  \(.name): \(.conclusion)"'
+            gh run rerun "$RUN" --failed --repo "$GITHUB_REPOSITORY"
+            gh run watch "$RUN" --repo "$GITHUB_REPOSITORY" --interval 20 --exit-status || true
+            CONCLUSION=$(gh run view "$RUN" --repo "$GITHUB_REPOSITORY" --json conclusion --jq '.conclusion')
+          done
+          if [ "$CONCLUSION" != success ]; then
+            echo "::error::The build of $SHA did not succeed ($CONCLUSION) after $ROUND rerun(s). Fix it, then publish the tag again."
             exit 1
           fi
           mkdir -p dist raw
