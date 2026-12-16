@@ -303,9 +303,14 @@ jobs:
           PRE=""
           case "$TAG" in *-*) PRE="--prerelease" ;; esac
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            # Built again for an existing release: replaces these files
+            # Built again for an existing release: replaces these files. A release whose tag was deleted and pushed again
+            # comes back as a draft, which the app does not see, so it is published (or marked a pre-release) here as well.
             gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
-            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file notes.md
+            if [ -n "$PRE" ]; then
+              gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease --notes-file notes.md
+            else
+              gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease=false --notes-file notes.md
+            fi
           else
             gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" $PRE \
               --target "$GITHUB_SHA" --title "PoniaEmu ${TAG#v}" --notes-file notes.md
