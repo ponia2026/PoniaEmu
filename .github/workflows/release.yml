@@ -171,9 +171,21 @@ jobs:
             -DPEGASUS_ENABLE_LTO=OFF
 
       - name: Build
+        shell: bash
         run: |
-          cmake --build build --target ponia_player
-          cmake --build build --target poniaemu_make_apk
+          set -o pipefail
+          : > build.log
+          cmake --build build --target ponia_player 2>&1 | tee -a build.log || FAILED=1
+          if [ -z "$FAILED" ]; then
+            cmake --build build --target poniaemu_make_apk 2>&1 | tee -a build.log || FAILED=1
+          fi
+          if [ -n "$FAILED" ]; then
+            # The full log needs a signed-in account to open, so the first errors are repeated as annotations.
+            grep -E "(error:|Error:|FAILED:|error has occurred)" build.log | head -8 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+            exit 1
+          fi
 
       # Guard: an APK without the player library installs fine but cannot start any game.
       - name: Check that the player library is in the APK
