@@ -8,6 +8,7 @@
 
 #include <QColor>
 #include <QCryptographicHash>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -100,6 +101,15 @@ void prefetch_loop()
         if (QFileInfo::exists(target))
             continue;
 
+        // A clip that showed no picture anywhere in the parts that were tried is not tried again for a month: some
+        // clips (a few of the Atari ones) never show anything, and decoding twenty frames of them at every start is
+        // exactly what makes the start slow.
+        const QString none_marker = target % QLatin1String(".none");
+        const QFileInfo marker_info(none_marker);
+        if (marker_info.exists() && marker_info.lastModified().daysTo(QDateTime::currentDateTime()) < 30)
+            continue;
+        QFile::remove(none_marker);
+
         // Clips often open on black, or fade in from it, and a still taken during that fade is a grey smear instead of
         // the game. The clip is walked into in half-second steps and the first moment that shows a picture is taken; if
         // the moment half a second later shows one too, that one is taken instead (the first can be the very end of the
@@ -134,6 +144,12 @@ void prefetch_loop()
                 QFile::rename(part, target);
         }
         QFile::remove(part);
+
+        // Nothing anywhere: leave a marker so that this clip is skipped for a while (see above)
+        if (!QFileInfo::exists(target)) {
+            QFile marker(none_marker);
+            marker.open(QIODevice::WriteOnly);
+        }
 
         // One still at a time, and never at full speed: the frontend stays usable while the rest is collected
         std::this_thread::sleep_for(std::chrono::milliseconds(120));
