@@ -6,9 +6,9 @@ name: Build and release
 #   - Push a tag like v1.1.0: publish the release. A tag with a dash (v1.1.0-rc1) becomes a pre-release, which the
 #     in-app updater does not see (it only looks at the latest full release), so it can be used for testing.
 #   - Run the workflow by hand ("Run workflow"): fill in "tag" to publish, or leave it empty to only build.
-# Every Linux package is built by etc/release/build_linux.sh in a Debian 12 container; armhf runs natively on the arm64
-# machine (its CPU still runs 32-bit ARM code). If that ever stops working, build armhf on a build machine with the
-# same script and add it with etc/release/add_armhf.sh.
+# Every Linux package is built by etc/release/build_linux.sh in a Debian 12 container. armhf runs on an arm64 machine:
+# natively where its CPU still runs 32-bit ARM code, otherwise (not every arm64 runner does) under QEMU, which is slower.
+# If that ever stops working, build armhf on a build machine with the same script and add it with etc/release/add_armhf.sh.
 on:
   push:
     branches: [dev]
@@ -210,21 +210,36 @@ jobs:
   linux:
     name: Linux ${{ matrix.arch }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 120
+    timeout-minutes: ${{ matrix.arch == 'armhf' && 300 || 120 }}   # armhf may have to run under QEMU
     strategy:
       fail-fast: false
       matrix:
         include:
           - { arch: x86_64, runner: ubuntu-24.04, platform: linux/amd64 }
           - { arch: arm64, runner: ubuntu-24.04-arm, platform: linux/arm64 }
-          - { arch: armhf, runner: ubuntu-24.04-arm, platform: linux/arm/v7 }   # 32-bit container on the arm64 machine, no emulation
+          - { arch: armhf, runner: ubuntu-24.04-arm, platform: linux/arm/v7 }   # 32-bit container on the arm64 machine
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0   # the version header counts the commits
 
       - name: Check that the container runs here
+        id: native
+        continue-on-error: ${{ matrix.arch == 'armhf' }}
         run: docker run --rm --platform ${{ matrix.platform }} debian:bookworm sh -c 'uname -m; cat /etc/debian_version'
+
+      # Some arm64 runners cannot run 32-bit ARM code ("exec format error"): emulate it there
+      - name: Set up QEMU for 32-bit ARM
+        if: steps.native.outcome == 'failure'
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm
+
+      - name: Check that the container runs under QEMU
+        if: steps.native.outcome == 'failure'
+        run: |
+          echo "::notice::This runner cannot run 32-bit ARM code natively; building armhf under QEMU (slower)."
+          docker run --rm --platform ${{ matrix.platform }} debian:bookworm sh -c 'uname -m; cat /etc/debian_version'
 
       # The same script builds the armhf package on the build machine; Debian 12 sets the oldest supported system.
       - name: Build, test and package
@@ -271,6 +286,8 @@ jobs:
           # (version-date.commit), which differ from a pre-release tag; every name the notes mention must be in dist.
           FILEID=$(basename dist/*_v8a.apk | sed -e 's/^PoniaEmu_//' -e 's/_v8a\.apk$//')
           sh etc/release/make_notes.sh "$TAG" "$FILEID" dist > notes.md
+          # "What's new" in every language, keyed by the app's locale tags (en, zh, zh-TW, ...); the update dialog picks one
+          python3 -c 'import json, pathlib, sys; d = {p.stem: p.read_text(encoding="utf-8").strip() for p in sorted(pathlib.Path("etc/release/changes").glob("*.md"))}; json.dump(d, open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False, indent=1); print(sorted(d))' dist/whats-new.json
           PRE=""
           case "$TAG" in *-*) PRE="--prerelease" ;; esac
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
