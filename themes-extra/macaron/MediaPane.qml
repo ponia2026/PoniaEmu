@@ -35,7 +35,6 @@ Item {
     // ---- what is on the screen before the video runs ----
     property string storedStill: ""     // image:// URL of this video's stored still ("" = this video has none yet)
     property int polls: 0                // how often the still was looked for while this game was selected
-    property string grabbedUrl: ""      // video whose still was already taken in this run
     readonly property string stillUrl: storedStill !== "" ? storedStill : shotUrl
 
     clip: true
@@ -66,7 +65,7 @@ Item {
             pane.live = pane.playUrl !== "" && pane.playUrl === pane.videoUrl;
             kick.restart();
             watchdog.stop();
-            if (pane.playUrl !== "" && pane.playUrl !== pane.grabbedUrl && pane.storedStill === "")
+            if (pane.playUrl !== "" && pane.storedStill === "")
                 grab.restart();
         }
     }
@@ -134,18 +133,15 @@ Item {
     onFailedChanged: if (failed && playUrl !== "") recover()
     Timer { id: watchdog; interval: 2500; onTriggered: if (pane.playUrl !== "" && video.playbackState !== 1) pane.recover() }
 
-    // Keep the first frame of a running video as this game's still. The video is already decoding at that point, so this
-    // costs nothing; from the next selection on the pane can open on that frame instead of an empty or unrelated image.
+    // Keep the first frame of a running video as this game's still, so the pane can open on that frame from the next
+    // selection on. The frame is decoded by the system retriever in the background, not read back from the screen:
+    // grabbing the video item (grabToImage) crashes inside Qt's own scene graph readback on Android.
     Timer {
         id: grab
         interval: 300
         onTriggered: {
-            if (!pane.cache || pane.playUrl === "" || video.playbackState !== 1) return;
-            var url = pane.playUrl;
-            pane.grabbedUrl = url;
-            video.grabToImage(function (result) {
-                if (pane.cache && result && result.image) pane.cache.savePoster(url, result.image);
-            });
+            if (!pane.cache || pane.playUrl === "" || !pane.live || pane.storedStill !== "") return;
+            if (pane.cache.prefetchOne) pane.cache.prefetchOne(pane.playUrl);
         }
     }
 

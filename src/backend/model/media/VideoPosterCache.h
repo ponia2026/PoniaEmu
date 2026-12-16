@@ -37,6 +37,8 @@ public:
     // Take the stills of the videos that have none yet, one after the other in the background. Videos added by later
     // calls are picked up as well. Only used where the system can decode a single frame cheaply (Android).
     void prefetch(const QStringList& video_paths);
+    // The same for one video, taken next instead of at the end of the queue (the game on the screen right now)
+    Q_INVOKABLE void prefetchOne(const QString& video_path);
 
     static QString cacheDir();
     static QString keyFor(const QString& video_path);
