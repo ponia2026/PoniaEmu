@@ -92,45 +92,81 @@ public class MainActivity extends org.qtproject.qt.android.bindings.QtActivity {
         });
     }
 
-    // Android 12 shows its own splash screen (dark, taken from the theme) in front of the app until the app window has
-    // drawn its first frame. From that moment Qt still needs about a second until the frontend is really on the screen,
-    // and until then it paints plain white, which is the white flash at every start. So the system splash screen is
-    // kept in front until the frontend reports its first frame (frontendReady), for at most SPLASH_MAX_MS.
-    private static final long SPLASH_MAX_MS = 8000;
-    private static volatile boolean m_frontend_ready = false;
-    private static long m_splash_deadline = 0;
+    // Qt puts plain white frames on the screen for about a second after its window is up, before any of the QML exists,
+    // and that is the white flash at every start (the system splash screen in front of it is dark, so the screen went
+    // white, then black, then into the frontend). The platform API that keeps the system splash screen on screen longer
+    // is not available to apps, so the Qt surface is kept invisible instead, behind a plain dark view, until the
+    // frontend reports its first frame (frontendReady).
+    private static final long COVER_MAX_MS = 10000;
+    private static volatile android.view.SurfaceView m_surface;
+    private static volatile android.view.View m_cover;
 
     // Called from the frontend (FrontendLayer) once its first frame has been swapped in
     public static void frontendReady() {
-        m_frontend_ready = true;
+        final android.view.SurfaceView surface = m_surface;
+        final android.view.View cover = m_cover;
+        if (surface == null && cover == null)
+            return;
+
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
+            @Override
+            public void run() {
+                if (surface != null)
+                    surface.setAlpha(1f);
+                if (cover != null && cover.getParent() instanceof android.view.ViewGroup)
+                    ((android.view.ViewGroup) cover.getParent()).removeView(cover);
+                m_cover = null;
+            }
+        });
     }
 
-    private void keepSplashUntilFrontendReady() {
-        if (Build.VERSION.SDK_INT < 31)
-            return;
-        try {
-            final Object splash = Activity.class.getMethod("getSplashScreen").invoke(this);
-            if (splash == null)
-                return;
-
-            final Class<?> condition_class = Class.forName("android.window.SplashScreen$KeepOnScreenCondition");
-            final Object condition = java.lang.reflect.Proxy.newProxyInstance(
-                    condition_class.getClassLoader(),
-                    new Class<?>[]{ condition_class },
-                    new java.lang.reflect.InvocationHandler() {
-                        @Override
-                        public Object invoke(Object proxy, Method method, Object[] args) {
-                            if (!"shouldKeepOnScreen".equals(method.getName()))
-                                return null;
-                            return !m_frontend_ready && System.currentTimeMillis() < m_splash_deadline;
-                        }
-                    });
-            Class.forName("android.window.SplashScreen")
-                    .getMethod("setKeepOnScreenCondition", condition_class)
-                    .invoke(splash, condition);
-        } catch (Throwable t) {
-            android.util.Log.w("PoniaEmu", "splash screen keep-alive unavailable: " + t);
+    private static android.view.SurfaceView findSurfaceView(android.view.View view) {
+        if (view instanceof android.view.SurfaceView)
+            return (android.view.SurfaceView) view;
+        if (view instanceof android.view.ViewGroup) {
+            final android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                final android.view.SurfaceView found = findSurfaceView(group.getChildAt(i));
+                if (found != null)
+                    return found;
+            }
         }
+        return null;
+    }
+
+    private void hideFrontendUntilReady() {
+        final android.view.View decor = getWindow().getDecorView();
+        decor.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    m_surface = findSurfaceView(decor);
+                    if (m_surface != null)
+                        m_surface.setAlpha(0f);
+
+                    if (decor instanceof android.view.ViewGroup) {
+                        final android.view.View cover = new android.view.View(MainActivity.this);
+                        cover.setBackgroundColor(0xFF1C1B20);
+                        cover.setFocusable(false);
+                        cover.setClickable(false);
+                        ((android.view.ViewGroup) decor).addView(cover, new android.view.ViewGroup.LayoutParams(
+                                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                                android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+                        m_cover = cover;
+
+                        // Should the frontend never report a frame, the cover still goes away
+                        cover.postDelayed(new Runnable() {
+                            @Override
+                            public void run() {
+                                frontendReady();
+                            }
+                        }, COVER_MAX_MS);
+                    }
+                } catch (Throwable t) {
+                    android.util.Log.w("PoniaEmu", "startup cover failed: " + t);
+                }
+            }
+        });
     }
 
     @Override
@@ -148,8 +184,7 @@ public class MainActivity extends org.qtproject.qt.android.bindings.QtActivity {
             android.util.Log.w("PoniaEmu", "SDL init failed: " + t);
         }
         super.onCreate(savedInstanceState);
-        m_splash_deadline = System.currentTimeMillis() + SPLASH_MAX_MS;
-        keepSplashUntilFrontendReady();
+        hideFrontendUntilReady();
         if (m_sdl_ready)
             org.libsdl.app.SDL.setContext(this);
     }
