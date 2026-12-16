@@ -22,36 +22,10 @@
 #include "parsers/SettingsFile.h"
 
 #include "providers/pegasus_favorites/Favorites.h"
+#include "providers/pegasus_import/PegasusImportProvider.h"
 #include "providers/pegasus_media/MediaProvider.h"
 #include "providers/pegasus_metadata/PegasusProvider.h"
 #include "providers/pegasus_playtime/PlaytimeStats.h"
-#ifdef WITH_COMPAT_ES2
-  #include "providers/es2/Es2Provider.h"
-#endif
-#ifdef WITH_COMPAT_STEAM
-  #include "providers/steam/SteamProvider.h"
-#endif
-#ifdef WITH_COMPAT_GOG
-  #include "providers/gog/GogProvider.h"
-#endif
-#ifdef WITH_COMPAT_ANDROIDAPPS
-  #include "providers/android_apps/AndroidAppsProvider.h"
-#endif
-#ifdef WITH_COMPAT_SKRAPER
-  #include "providers/skraper/SkraperAssetsProvider.h"
-#endif
-#ifdef WITH_COMPAT_LAUNCHBOX
-  #include "providers/launchbox/LaunchBoxProvider.h"
-#endif
-#ifdef WITH_COMPAT_LOGIQX
-  #include "providers/logiqx/LogiqxProvider.h"
-#endif
-#ifdef WITH_COMPAT_LUTRIS
-  #include "providers/lutris/LutrisProvider.h"
-#endif
-#ifdef WITH_COMPAT_PLAYNITE
-  #include "providers/playnite/PlayniteProvider.h"
-#endif
 
 #include <QFile>
 
@@ -102,35 +76,10 @@ std::vector<std::unique_ptr<providers::Provider>> create_providers()
     std::vector<std::unique_ptr<providers::Provider>> out;
         MKENTRY(pegasus::PegasusProvider)
         MKENTRY(media::MediaProvider)
-#ifdef WITH_COMPAT_STEAM
-        MKENTRY(steam::SteamProvider)
-#endif
-#ifdef WITH_COMPAT_GOG
-        MKENTRY(gog::GogProvider)
-#endif
-#ifdef WITH_COMPAT_ES2
-        MKENTRY(es2::Es2Provider)
-#endif
-#ifdef WITH_COMPAT_ANDROIDAPPS
-        MKENTRY(android::AndroidAppsProvider)
-#endif
-#ifdef WITH_COMPAT_LAUNCHBOX
-        MKENTRY(launchbox::LaunchboxProvider)
-#endif
-#ifdef WITH_COMPAT_LOGIQX
-        MKENTRY(logiqx::LogiqxProvider)
-#endif
-#ifdef WITH_COMPAT_LUTRIS
-        MKENTRY(lutris::LutrisProvider)
-#endif
-#ifdef WITH_COMPAT_PLAYNITE
-        MKENTRY(playnite::PlayniteProvider)
-#endif
+        // Listed second in the data source settings; its work is done in prepare(), before any metadata file is read
+        MKENTRY(pegasus_import::PegasusImportProvider)
 
         // Make sure these come last as they never add new games
-#ifdef WITH_COMPAT_SKRAPER
-        MKENTRY(skraper::SkraperAssetsProvider)
-#endif
         MKENTRY(favorites::Favorites)
         MKENTRY(playtime::PlaytimeStats)
     out.shrink_to_fit();

@@ -68,6 +68,9 @@ void ProviderManager::run(const bool force_refresh)
 
         const std::vector<ProviderPtr> providers = enabled_providers();
 
+        for (const ProviderPtr& provider : providers)
+            provider->prepare(sctx);
+
         if (!force_refresh && GameDataCache::load(sctx, providers)) {
             Log::info(LOGMSG("Skipping full scan due to game index cache"));
 
