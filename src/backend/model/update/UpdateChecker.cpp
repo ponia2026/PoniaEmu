@@ -362,6 +362,13 @@ void UpdateChecker::installLinux()
         QFile::remove(m_package_path);
         Log::info(LOGMSG("Update: installed %1 into %2, restarting").arg(m_latest, prefix));
 
+        // Started by a systemd service (as on PoniaOS): a helper process would be stopped together with the service, and the
+        // service is expected to start the program again (Restart=always), so just quit.
+        if (qEnvironmentVariableIsSet("INVOCATION_ID")) {
+            setState(QStringLiteral("restarting"));
+            emit restartRequested();
+            return;
+        }
         // Start the new version once this process has ended (the display can only have one owner at a time)
         QStringList args { QStringLiteral("-c"),
             QStringLiteral("pid=$1; shift; while kill -0 \"$pid\" 2>/dev/null; do sleep 0.2; done; exec \"$@\""),
