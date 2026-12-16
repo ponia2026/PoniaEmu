@@ -1,6 +1,7 @@
 #### Nouveautés
 - Mises à jour automatiques : au démarrage, PoniaEmu vérifie s’il existe une nouvelle version, affiche les nouveautés, puis la télécharge et l’installe en une seule étape.
 - Les packs de jeux Pegasus fonctionnent directement : lorsque vous ajoutez un dossier de ROM, sa liste de jeux est convertie automatiquement au format PoniaEmu, sans passer d’abord par PoniaMDM.
+- Les aperçus s’affichent instantanément : dès la sélection, la première image de la vidéo apparaît, puis la vidéo s’affiche en fondu par-dessus. Chaque vidéo conserve cette image et la montre aussitôt la fois suivante.
 
 #### Corrections
 - Le réglage « Sources de données » n’affiche plus que les sources qui fonctionnent réellement.
