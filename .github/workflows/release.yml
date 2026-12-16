@@ -1,13 +1,14 @@
 name: Build and release
 
-# Builds the Android APKs (64-bit and 32-bit) and the Linux packages (x86_64, arm64), runs the unit tests on Linux,
-# and publishes a GitHub release for version tags.
+# Builds the Android APKs (64-bit and 32-bit) and the Linux packages (x86_64, arm64, armhf), runs the unit tests on
+# Linux, and publishes a GitHub release for version tags.
 #   - Push to dev, or open a pull request into qt6: build and test only; the files are kept as workflow artifacts.
 #   - Push a tag like v1.1.0: publish the release. A tag with a dash (v1.1.0-rc1) becomes a pre-release, which the
 #     in-app updater does not see (it only looks at the latest full release), so it can be used for testing.
 #   - Run the workflow by hand ("Run workflow"): fill in "tag" to publish, or leave it empty to only build.
-# The armhf Linux package is not built here yet: it is built on the build machine with the same script
-# (etc/release/build_linux.sh) and added with etc/release/add_armhf.sh. The two armhf jobs below are trials.
+# Every Linux package is built by etc/release/build_linux.sh in a Debian 12 container; armhf runs natively on the arm64
+# machine (its CPU still runs 32-bit ARM code). If that ever stops working, build armhf on a build machine with the
+# same script and add it with etc/release/add_armhf.sh.
 on:
   push:
     branches: [dev]
@@ -207,30 +208,20 @@ jobs:
           if-no-files-found: error
 
   linux:
-    name: Linux ${{ matrix.name }}
+    name: Linux ${{ matrix.arch }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: ${{ matrix.timeout }}
-    continue-on-error: ${{ matrix.trial }}
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: x86_64, arch: x86_64, runner: ubuntu-24.04, platform: linux/amd64, qemu: false, trial: false, timeout: 120 }
-          - { name: arm64, arch: arm64, runner: ubuntu-24.04-arm, platform: linux/arm64, qemu: false, trial: false, timeout: 120 }
-          # Trials (not published): 32-bit ARM natively on the arm64 machine (only if its CPU still runs 32-bit code),
-          # and under QEMU emulation on an x86_64 machine.
-          - { name: armhf-native, arch: armhf, runner: ubuntu-24.04-arm, platform: linux/arm/v7, qemu: false, trial: true, timeout: 120 }
-          - { name: armhf-qemu, arch: armhf, runner: ubuntu-24.04, platform: linux/arm/v7, qemu: true, trial: true, timeout: 330 }
+          - { arch: x86_64, runner: ubuntu-24.04, platform: linux/amd64 }
+          - { arch: arm64, runner: ubuntu-24.04-arm, platform: linux/arm64 }
+          - { arch: armhf, runner: ubuntu-24.04-arm, platform: linux/arm/v7 }   # 32-bit container on the arm64 machine, no emulation
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0   # the version header counts the commits
-
-      - name: Set up QEMU
-        if: matrix.qemu
-        uses: docker/setup-qemu-action@v3
-        with:
-          platforms: arm
 
       - name: Check that the container runs here
         run: docker run --rm --platform ${{ matrix.platform }} debian:bookworm sh -c 'uname -m; cat /etc/debian_version'
@@ -244,7 +235,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: linux-${{ matrix.name }}
+          name: linux-${{ matrix.arch }}
           path: dist/*.tar.gz
           if-no-files-found: error
 
@@ -265,21 +256,16 @@ jobs:
           pattern: apk-*
           merge-multiple: true
 
-      # Only the published Linux builds; the armhf trials are not part of a release
       - uses: actions/download-artifact@v4
         with:
-          name: linux-x86_64
           path: dist
-
-      - uses: actions/download-artifact@v4
-        with:
-          name: linux-arm64
-          path: dist
+          pattern: linux-*
+          merge-multiple: true
 
       - name: Create or update the release
         run: |
           ls -l dist
-          ls dist/*_v8a.apk dist/*_v7a.apk dist/*_linux-x86_64.tar.gz dist/*_linux-arm64.tar.gz >/dev/null
+          ls dist/*_v8a.apk dist/*_v7a.apk dist/*_linux-x86_64.tar.gz dist/*_linux-arm64.tar.gz dist/*_linux-armhf.tar.gz >/dev/null
           (cd dist && sha256sum *.apk *.tar.gz > SHA256SUMS.txt && cat SHA256SUMS.txt)
           # Notes from the template (etc/release/notes.md.in + changes.md). The stamp is the date.commit part of the file names.
           STAMP=$(basename dist/*_v8a.apk | sed -e 's/^PoniaEmu_[^-]*-//' -e 's/_v8a\.apk$//')
@@ -287,8 +273,7 @@ jobs:
           PRE=""
           case "$TAG" in *-*) PRE="--prerelease" ;; esac
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            # Built again for an existing release: replaces these files. An armhf package added later stays, but its line in
-            # SHA256SUMS.txt is lost: add it again with etc/release/add_armhf.sh.
+            # Built again for an existing release: replaces these files
             gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
             gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file notes.md
           else
