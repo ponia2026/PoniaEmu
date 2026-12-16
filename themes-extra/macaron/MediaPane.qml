@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Equuleus Works
-// Top right of the game page: play the video if there is one (it only starts after 0.7 s, to avoid decoding over and over while scrolling fast), otherwise show the screenshot / cover / system icon.
-// Videos and screenshots are always stretched to fill the frame (the layout ratio is decided by the system; any other ratio is stretched by force); the game logo is overlaid at the bottom right.
+// Top right of the game page: play the video if there is one, otherwise show the screenshot / cover / system icon.
+// A still of the video's first frame (kept by the app, see VideoPosterCache) is put on the screen the moment a game is
+// selected, and the video is faded in over it once it really runs; that way the pane is never empty while the player
+// starts. Videos and screenshots are always stretched to fill the frame (the layout ratio is decided by the system; any
+// other ratio is stretched by force); the game logo is overlaid at the bottom right.
 import QtQuick 2.15
 import QtMultimedia 5.15
 
@@ -25,53 +28,146 @@ Item {
     readonly property string boxUrl: assets && assets.boxFront ? assets.boxFront.toString() : ""
     readonly property string logoUrl: assets && assets.logo ? assets.logo.toString() : ""
 
+    // Not every theme host has the still cache (the same theme also runs on the original Pegasus)
+    readonly property var cache: { try { return api.videoPosters || null } catch (e) { return null } }
+
+    // ---- what is on the screen before the video runs ----
+    property string storedStill: ""     // image:// URL of this video's stored still ("" = this video has none yet)
+    property string grabbedUrl: ""      // video whose still was already taken in this run
+    readonly property string stillUrl: storedStill !== "" ? storedStill : shotUrl
+
     clip: true
 
+    // playUrl is what the player has; wantUrl is what should play. The player is only ever given a new source while it is idle:
+    // switching it while it is still loading the previous video puts the Android media player in an error state, after which
+    // it refuses every new source (Qt 6.4) and no video plays any more. A player cannot be recreated instead (destroying one
+    // that has played hangs on Android), so the same player is driven step by step and brought back when it fails.
     property string playUrl: ""
+    property string wantUrl: ""
+    property int retries: 0            // recoveries for the current wantUrl
     property real vol: 0.6
+    readonly property bool busy: video.status === 2   // Loading
+    readonly property bool failed: video.error !== 0 || video.status === 8   // InvalidMedia
+
     // Re-apply the volume: set 0.59 first and then 0.6 again, which forces the volume value to be sent to the player once more
     Timer { id: kick; interval: 400; onTriggered: { if (pane.playUrl !== "" && !pane.suspended) { pane.vol = 0.59; pane.vol = 0.6; } } }
-    Connections { target: video; function onPlaybackStateChanged() { if (video.playbackState === 1) kick.restart(); } }
-    onVideoUrlChanged: { video.pause(); playUrl = ""; delay.restart(); }
-    Timer { id: delay; interval: 500; onTriggered: { if (!pane.suspended) pane.playUrl = pane.videoUrl; } }
-    onSuspendedChanged: { if (suspended) { delay.stop(); video.pause(); playUrl = ""; } else delay.restart(); }
+    Connections {
+        target: video
+        function onPlaybackStateChanged() {
+            if (video.playbackState !== 1) return;
+            kick.restart();
+            watchdog.stop();
+            if (pane.playUrl !== "" && pane.playUrl !== pane.grabbedUrl && pane.storedStill === "")
+                grab.restart();
+        }
+    }
+
+    // A new game selected: stop what is playing, then wait until scrolling stops (0.25 s) and ask for the new video
+    function reselect() {
+        video.pause();
+        want("");
+        storedStill = (cache && videoUrl !== "") ? cache.posterSource(videoUrl) : "";
+        delay.restart();
+    }
+    onVideoUrlChanged: reselect()
+    onGameChanged: reselect()
+    Component.onCompleted: reselect()
+    Timer { id: delay; interval: 250; onTriggered: pane.want(pane.suspended ? "" : pane.videoUrl) }
+    onSuspendedChanged: { if (suspended) { delay.stop(); want(""); } else delay.restart(); }
+
+    function want(url) {
+        if (url !== wantUrl) retries = 0;
+        wantUrl = url;
+        step.restart();
+    }
+    // One step toward wantUrl: wait while the player is loading, clear the old source first, then set the new one
+    Timer {
+        id: step
+        interval: 80
+        onTriggered: {
+            if (pane.playUrl === pane.wantUrl) {
+                if (pane.failed) pane.recover();
+                return;
+            }
+            if (pane.busy) { step.restart(); return; }          // still loading the previous video: try again shortly
+            if (pane.playUrl !== "") {                          // stop and clear first, give the player a moment to go idle
+                video.stop();
+                pane.playUrl = "";
+                step.restart();
+                return;
+            }
+            pane.playUrl = pane.wantUrl;
+            if (pane.playUrl !== "") watchdog.restart();
+        }
+    }
+    // The player failed, or did not start playing in time: clear it and load the video once more (a few times at most)
+    function recover() {
+        if (retries >= 3 || wantUrl === "") return;
+        retries++;
+        video.stop();
+        playUrl = "";
+        settle.restart();
+    }
+    Timer { id: settle; interval: 400; onTriggered: step.restart() }   // a longer pause after a failure before loading again
+    onFailedChanged: if (failed && playUrl !== "") recover()
+    Timer { id: watchdog; interval: 2500; onTriggered: if (pane.playUrl !== "" && video.playbackState !== 1) pane.recover() }
+
+    // Keep the first frame of a running video as this game's still. The video is already decoding at that point, so this
+    // costs nothing; from the next selection on the pane can open on that frame instead of an empty or unrelated image.
+    Timer {
+        id: grab
+        interval: 300
+        onTriggered: {
+            if (!pane.cache || pane.playUrl === "" || video.playbackState !== 1) return;
+            var url = pane.playUrl;
+            pane.grabbedUrl = url;
+            video.grabToImage(function (result) {
+                if (pane.cache && result && result.image) pane.cache.savePoster(url, result.image);
+            });
+        }
+    }
 
     // Do not keep playing in the background while a game (another app) is in the foreground; start again when back
     Connections {
         target: Qt.application
         function onStateChanged() {
             if (Qt.application.state === Qt.ApplicationActive) { if (!pane.suspended) delay.restart(); }
-            else { delay.stop(); video.pause(); pane.playUrl = ""; }
+            else { delay.stop(); video.pause(); pane.want(""); }
         }
     }
 
-    // Widescreen systems (PSP/GC/DC) only use pure black (black bars inside the frame) when a video/screenshot is really shown; with no video and no screenshot (the system icon is shown),
+    // Widescreen systems (PSP/GC/DC) only use pure black (black bars inside the frame) when a picture is really shown; with no video and no screenshot (the system icon is shown),
     // use the same translucent background as the other systems, so that the system pages look consistent
-    Rectangle { anchors.fill: parent; color: (pane.letterbox && (pane.shotUrl !== "" || video.visible)) ? "#000000" : Qt.rgba(0, 0, 0, 0.18) }
+    Rectangle { anchors.fill: parent; color: (pane.letterbox && (pane.stillUrl !== "" || pane.playUrl !== "")) ? "#000000" : Qt.rgba(0, 0, 0, 0.18) }
 
     // fallback: system icon
     Image {
         anchors.centerIn: parent
         width: parent.width * 0.4; height: parent.height * 0.5
-        visible: pane.shotUrl === "" && !video.visible
+        visible: pane.stillUrl === "" && pane.playUrl === ""
         source: pane.fallbackIcon
         fillMode: Image.PreserveAspectFit
         opacity: 0.9
         mipmap: true
     }
-    // screenshot (shown before the video starts)
+    // still: the video's own first frame when one is kept, otherwise the screenshot; the video fades in over it
     Image {
         anchors.fill: parent
-        visible: pane.shotUrl !== ""
-        source: pane.shotUrl
+        visible: pane.stillUrl !== ""
+        source: pane.stillUrl
         fillMode: pane.letterbox ? Image.PreserveAspectFit : Image.Stretch
         asynchronous: true
+        opacity: video.playbackState === 1 ? 0 : 1
+        Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutQuad } }
     }
     // video
     Video {
         id: video
         anchors.fill: parent
-        visible: pane.playUrl !== "" && video.playbackState === 1
+        // Visible as soon as it has a source, even while it loads: the output surface is then set up early, and the still above covers it until the first frame runs
+        visible: pane.playUrl !== ""
+        opacity: video.playbackState === 1 ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutQuad } }
         source: pane.playUrl
         autoPlay: true
         loops: MediaPlayer.Infinite
