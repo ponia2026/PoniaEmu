@@ -92,6 +92,47 @@ public class MainActivity extends org.qtproject.qt.android.bindings.QtActivity {
         });
     }
 
+    // Android 12 shows its own splash screen (dark, taken from the theme) in front of the app until the app window has
+    // drawn its first frame. From that moment Qt still needs about a second until the frontend is really on the screen,
+    // and until then it paints plain white, which is the white flash at every start. So the system splash screen is
+    // kept in front until the frontend reports its first frame (frontendReady), for at most SPLASH_MAX_MS.
+    private static final long SPLASH_MAX_MS = 8000;
+    private static volatile boolean m_frontend_ready = false;
+    private static long m_splash_deadline = 0;
+
+    // Called from the frontend (FrontendLayer) once its first frame has been swapped in
+    public static void frontendReady() {
+        m_frontend_ready = true;
+    }
+
+    private void keepSplashUntilFrontendReady() {
+        if (Build.VERSION.SDK_INT < 31)
+            return;
+        try {
+            final Object splash = Activity.class.getMethod("getSplashScreen").invoke(this);
+            if (splash == null)
+                return;
+
+            final Class<?> condition_class = Class.forName("android.window.SplashScreen$KeepOnScreenCondition");
+            final Object condition = java.lang.reflect.Proxy.newProxyInstance(
+                    condition_class.getClassLoader(),
+                    new Class<?>[]{ condition_class },
+                    new java.lang.reflect.InvocationHandler() {
+                        @Override
+                        public Object invoke(Object proxy, Method method, Object[] args) {
+                            if (!"shouldKeepOnScreen".equals(method.getName()))
+                                return null;
+                            return !m_frontend_ready && System.currentTimeMillis() < m_splash_deadline;
+                        }
+                    });
+            Class.forName("android.window.SplashScreen")
+                    .getMethod("setKeepOnScreenCondition", condition_class)
+                    .invoke(splash, condition);
+        } catch (Throwable t) {
+            android.util.Log.w("PoniaEmu", "splash screen keep-alive unavailable: " + t);
+        }
+    }
+
     @Override
     public void onCreate(android.os.Bundle savedInstanceState) {
         m_app_context = getApplicationContext();
@@ -107,6 +148,8 @@ public class MainActivity extends org.qtproject.qt.android.bindings.QtActivity {
             android.util.Log.w("PoniaEmu", "SDL init failed: " + t);
         }
         super.onCreate(savedInstanceState);
+        m_splash_deadline = System.currentTimeMillis() + SPLASH_MAX_MS;
+        keepSplashUntilFrontendReady();
         if (m_sdl_ready)
             org.libsdl.app.SDL.setContext(this);
     }

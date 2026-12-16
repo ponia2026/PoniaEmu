@@ -55,4 +55,8 @@ QString to_document_uri(const QString&);
 // Returns an empty string on success, otherwise the error.
 QString grab_video_still(const QString& path, const QString& out_path, int width, qint64 time_us, bool exact = false);
 
+// Tell the system that the frontend has drawn its first frame, so that Android 12 may take its splash screen away
+// (MainActivity keeps it in front until then, because Qt paints white in the meantime).
+void frontend_ready();
+
 } // namespace android

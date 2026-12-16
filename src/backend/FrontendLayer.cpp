@@ -25,6 +25,7 @@
 
 #ifdef Q_OS_ANDROID
 #include "platform/AndroidAppIconProvider.h"
+#include "platform/AndroidHelpers.h"
 #endif
 
 #include <QLibraryInfo>
@@ -32,7 +33,6 @@
 #include <QQmlContext>
 #include <QQmlNetworkAccessManagerFactory>
 #include <QQuickWindow>
-#include <QTimer>
 #include <QWindow>
 #include <memory>
 
@@ -100,14 +100,10 @@ void FrontendLayer::rebuild(bool after_game)
                     return;
                 *logged = true;
                 startup::mark(QStringLiteral("first frame"));
-            });
-
-            // The window shows itself once its QML is complete (see main.qml: a window that is already visible while
-            // it is created puts a white frame on the screen first). Should that never happen, for example when the
-            // QML fails to load, it is shown from here anyway: an app that never appears is worse than a flash.
-            QTimer::singleShot(3000, window, [window]{
-                if (!window->isVisible())
-                    window->setVisible(true);
+#ifdef Q_OS_ANDROID
+                // Until this point Qt only has white frames on the screen, so Android keeps its own splash screen in front
+                android::frontend_ready();
+#endif
             });
         }
     }
