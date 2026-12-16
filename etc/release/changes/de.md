@@ -1,4 +1,5 @@
 #### Neu
+- Schnellerer Start: Die Spielsuche läuft jetzt parallel zum Aufbau des Fensters, und der Ladebildschirm zeigt die Ponia-Marke und den Fortschritt statt eines schwarzen Bildschirms.
 - Schnellerer Start: Die Spieleliste wird zwischen den Starts behalten und nur neu aufgebaut, wenn sich ein Spieleordner oder dessen Metadaten ändern – die Liste steht in ein bis zwei Sekunden statt nach einem kompletten Scan.
 - Beim Wechsel des Spiels ist nicht mehr kurz das Video des vorigen Spiels zu sehen: Die Fläche zeigt sofort das neue Bild, das Video blendet darüber ein.
 - Kein weißes Aufblitzen mehr beim Start, sondern ein dunkler Hintergrund.

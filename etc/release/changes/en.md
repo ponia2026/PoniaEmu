@@ -1,4 +1,5 @@
 #### New
+- Faster start: the game scan now runs while the window is being built, and the loading screen shows the Ponia mark and the progress instead of a black screen.
 - Faster start: the game list is kept between launches and is rebuilt only when a game folder or its metadata changes, so the list is up in a second or two instead of after a full scan.
 - Switching games no longer shows the previous game's video first: the panel takes the new game's frame at once, and the video fades in over it.
 - No white flash when the app opens any more, but a dark background.

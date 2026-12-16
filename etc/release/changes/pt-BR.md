@@ -1,4 +1,5 @@
 #### Novidades
+- Início mais rápido: a varredura de jogos agora roda enquanto a janela é montada, e a tela de carregamento mostra a marca Ponia e o progresso em vez de uma tela preta.
 - Início mais rápido: a lista de jogos é mantida entre as execuções e só é refeita quando uma pasta de jogos ou seus metadados mudam, então ela aparece em um ou dois segundos em vez de depois de uma varredura completa.
 - Ao trocar de jogo não aparece mais o vídeo do jogo anterior: o painel mostra na hora o quadro do novo jogo e o vídeo entra com fade.
 - Sem o clarão branco ao abrir o aplicativo: agora o fundo é escuro.

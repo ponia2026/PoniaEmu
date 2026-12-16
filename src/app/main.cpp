@@ -19,6 +19,7 @@
 #include "ponia_version.h"
 #include "backend/Paths.h"
 #include "backend/platform/TerminalKbd.h"
+#include "backend/utils/StartupTimer.h"
 
 #include <QCommandLineParser>
 #include <QDir>
@@ -238,6 +239,8 @@ bool portable_txt_present();
 
 int main(int argc, char *argv[])
 {
+    startup::ms();   // start the startup clock before anything else runs
+
     Q_INIT_RESOURCE(frontend);
     Q_INIT_RESOURCE(themes);
     Q_INIT_RESOURCE(qmlutils);
@@ -324,6 +327,7 @@ int main(int argc, char *argv[])
     cli_args.portable |= portable_txt_present();
 
     backend::Backend backend(cli_args);
+    startup::mark(QStringLiteral("backend ready"));
     backend.start();
 
     return app.exec();

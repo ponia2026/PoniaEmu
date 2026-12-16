@@ -1,4 +1,5 @@
 #### Novedades
+- Arranque más rápido: el escaneo de juegos se ejecuta mientras se construye la ventana, y la pantalla de carga muestra el logotipo de Ponia y el progreso en lugar de una pantalla negra.
 - Inicio más rápido: la lista de juegos se conserva entre arranques y solo se reconstruye cuando cambia una carpeta de juegos o sus metadatos, así que aparece en uno o dos segundos en vez de tras un escaneo completo.
 - Al cambiar de juego ya no se ve antes el vídeo del juego anterior: el panel muestra enseguida el fotograma del nuevo y el vídeo aparece con un fundido.
 - Ya no hay un destello blanco al abrir la aplicación, sino un fondo oscuro.
