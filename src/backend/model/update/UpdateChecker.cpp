@@ -53,6 +53,8 @@ QString update_dir()
 
 // For testing against a local copy of a release: the environment variable PONIA_UPDATE_API, or the first line of
 // update_api.txt in the config folder (~/.config/poniaemu/update_api.txt on Linux), replaces the GitHub API address.
+// For a pre-release: https://api.github.com/repos/ponia2026/PoniaEmu/releases/tags/v1.1.0-rc1
+// With such an address the checker is in test mode (see onReleaseJson).
 QString api_url()
 {
     QString url = qEnvironmentVariable("PONIA_UPDATE_API").trimmed();
@@ -231,7 +233,12 @@ void UpdateChecker::onReleaseJson(const QString& error)
         Log::info(LOGMSG("Update: no release information in the answer"));
         return;
     }
-    if (!is_newer(tag, currentVersion())) {
+    // Test mode (another release address was set, see api_url): pre-releases of the same version (v1.1.0-rc1, -rc2 ...)
+    // carry the same program version, so there a package built from another commit also counts as an update.
+    const bool testing = api_url() != QString(DEFAULT_API);
+    const bool newer = is_newer(tag, currentVersion());
+    const bool same_version = !newer && !is_newer(currentVersion(), tag);
+    if (!newer && !(testing && same_version)) {
         Log::info(LOGMSG("Update: %1 is up to date (latest release: %2)").arg(currentVersion(), tag));
         return;
     }
@@ -255,6 +262,13 @@ void UpdateChecker::onReleaseJson(const QString& error)
         Log::info(LOGMSG("Update: release %1 has no `*%2` package, not updating").arg(tag, suffix));
         return;
     }
+    // File names end in <date>.<commit><suffix>: the same commit as this program means the same build
+    if (!newer && m_asset_name.contains(QStringLiteral("." PONIA_GIT_SHORT) + suffix)) {
+        Log::info(LOGMSG("Update: test mode, %1 is this build already").arg(m_asset_name));
+        return;
+    }
+    if (!newer)
+        Log::info(LOGMSG("Update: test mode, %1 is another build of the same version").arg(m_asset_name));
 
     m_latest = tag.startsWith(QLatin1Char('v')) ? tag.mid(1) : tag;
     m_notes = whats_new(release.value(QStringLiteral("body")).toString());
