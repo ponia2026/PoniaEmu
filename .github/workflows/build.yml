@@ -257,9 +257,22 @@ jobs:
           if [ "$SKIP_TESTS" = 1 ]; then
             echo "::warning::32-bit ARM code runs under QEMU here: the unit tests are skipped (they run on x86_64 and arm64)."
           fi
-          docker run --rm --platform ${{ matrix.platform }} -v "$PWD:/src" -w /src -e INSTALL_DEPS=1 -e SKIP_TESTS \
-            debian:bookworm sh etc/release/build_linux.sh ${{ matrix.arch }}
-          sudo chown -R "$(id -u):$(id -g)" dist
+          # One attempt is not enough: a download of the cores or the emulated armhf run fails every now and then, and a
+          # package that is only built on the second try is worth more than a release that stops for it. Twice at most,
+          # then the failure is real.
+          for attempt in 1 2; do
+            echo "::group::Build attempt $attempt"
+            if docker run --rm --platform ${{ matrix.platform }} -v "$PWD:/src" -w /src -e INSTALL_DEPS=1 -e SKIP_TESTS \
+                 debian:bookworm sh etc/release/build_linux.sh ${{ matrix.arch }}; then
+              echo "::endgroup::"
+              sudo chown -R "$(id -u):$(id -g)" dist
+              exit 0
+            fi
+            echo "::endgroup::"
+            echo "::warning::The ${{ matrix.arch }} build did not get through (attempt $attempt)."
+            rm -rf dist
+          done
+          exit 1
 
       - uses: actions/upload-artifact@v4
         with:
