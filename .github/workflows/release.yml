@@ -267,9 +267,10 @@ jobs:
           ls -l dist
           ls dist/*_v8a.apk dist/*_v7a.apk dist/*_linux-x86_64.tar.gz dist/*_linux-arm64.tar.gz dist/*_linux-armhf.tar.gz >/dev/null
           (cd dist && sha256sum *.apk *.tar.gz > SHA256SUMS.txt && cat SHA256SUMS.txt)
-          # Notes from the template (etc/release/notes.md.in + changes.md). The stamp is the date.commit part of the file names.
-          STAMP=$(basename dist/*_v8a.apk | sed -e 's/^PoniaEmu_[^-]*-//' -e 's/_v8a\.apk$//')
-          sh etc/release/make_notes.sh "$TAG" "$STAMP" > notes.md
+          # Notes from the template (etc/release/notes.md.in + changes.md). File names come from the files themselves
+          # (version-date.commit), which differ from a pre-release tag; every name the notes mention must be in dist.
+          FILEID=$(basename dist/*_v8a.apk | sed -e 's/^PoniaEmu_//' -e 's/_v8a\.apk$//')
+          sh etc/release/make_notes.sh "$TAG" "$FILEID" dist > notes.md
           PRE=""
           case "$TAG" in *-*) PRE="--prerelease" ;; esac
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
