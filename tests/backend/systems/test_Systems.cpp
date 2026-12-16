@@ -55,16 +55,27 @@ void test_Systems::folder_and_collection_names()
     QCOMPARE(QString::fromStdString(ponia::resolve_system(name.toStdString())), key);
 }
 
+namespace {
+// The core tables differ per target; the checks name the target, so they give the same result on every build machine.
+QString core_on(ponia::Target t, const char* sys)
+{
+    return QString::fromStdString(ponia::core_for_system_on(t, sys));
+}
+} // namespace
+
 void test_Systems::core_for_system()
 {
-    QCOMPARE(QString::fromStdString(ponia::core_id_for_system("atari2600")), QStringLiteral("stella"));
-    QCOMPARE(QString::fromStdString(ponia::core_id_for_system("atari5200")), QStringLiteral("a5200"));
-    QCOMPARE(QString::fromStdString(ponia::core_id_for_system("atari7800")), QStringLiteral("prosystem"));
-    QCOMPARE(QString::fromStdString(ponia::core_id_for_system("fbneo")), QStringLiteral("fbneo"));
-    QCOMPARE(QString::fromStdString(ponia::core_id_for_system("mame")), QStringLiteral("mamearcade"));
+    constexpr auto T64 = ponia::Target::LinuxArm64;
+    QCOMPARE(core_on(T64, "atari2600"), QStringLiteral("stella"));
+    QCOMPARE(core_on(T64, "atari5200"), QStringLiteral("a5200"));
+    QCOMPARE(core_on(T64, "atari7800"), QStringLiteral("prosystem"));
+    QCOMPARE(core_on(T64, "fbneo"), QStringLiteral("fbneo"));
+    QCOMPARE(core_on(T64, "mame"), QStringLiteral("mamearcade"));
+    // 32-bit ARM: the full MAME core is replaced by the lighter mame2003_plus
+    QCOMPARE(core_on(ponia::Target::LinuxArm32, "mame"), QStringLiteral("mame2003_plus"));
     // every matching core must be registered in the core table so the first download can find it
     for (const char* sys : { "atari5200", "atari7800" }) {
-        const std::string cid = ponia::core_id_for_system(sys);
+        const std::string cid = ponia::core_for_system_on(T64, sys);
         QVERIFY2(ponia::core_info(cid) != nullptr, sys);
         QVERIFY(!ponia::core_info(cid)->noncommercial);
     }
@@ -73,13 +84,17 @@ void test_Systems::core_for_system()
 void test_Systems::standalone_systems_have_no_builtin_core()
 {
     // No system uses a standalone emulator app: PSP uses libretro ppsspp, GameCube uses dolphin, Saturn uses yabasanshiro
-    QCOMPARE(QString::fromStdString(ponia::core_id_for_system("psp")), QStringLiteral("ppsspp"));
+    constexpr auto T64 = ponia::Target::LinuxArm64;
+    QCOMPARE(core_on(T64, "psp"), QStringLiteral("ppsspp"));
     QVERIFY(ponia::standalone_launch_cmd("psp") == nullptr);
     QVERIFY(ponia::standalone_launch_cmd("gc") == nullptr);
-    QCOMPARE(QString::fromStdString(ponia::core_id_for_system("gc")), QStringLiteral("dolphin"));
+    QCOMPARE(core_on(T64, "gc"), QStringLiteral("dolphin"));
     QVERIFY(ponia::standalone_launch_cmd("fc") == nullptr);
     QVERIFY(ponia::standalone_launch_cmd("saturn") == nullptr);
-    QCOMPARE(QString::fromStdString(ponia::core_id_for_system("saturn")), QStringLiteral("yabasanshiro"));
+    QCOMPARE(core_on(T64, "saturn"), QStringLiteral("yabasanshiro"));
+    // 32-bit ARM offers neither PSP nor GameCube
+    QCOMPARE(core_on(ponia::Target::LinuxArm32, "psp"), QString());
+    QCOMPARE(core_on(ponia::Target::LinuxArm32, "gc"), QString());
 }
 
 QTEST_MAIN(test_Systems)
