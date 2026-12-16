@@ -1,6 +1,7 @@
 #### Neu
 - Automatische Updates: Beim Start prüft PoniaEmu, ob es eine neue Version gibt, zeigt die Neuerungen an und lädt sie in einem Schritt herunter und installiert sie.
 - Pegasus-Spielepakete funktionieren direkt: Wenn du einen ROM-Ordner hinzufügst, wird seine Spieleliste automatisch ins PoniaEmu-Format umgewandelt – PoniaMDM musst du vorher nicht mehr ausführen.
+- Spielevorschauen erscheinen sofort: Beim Auswählen wird das erste Bild des Videos gleich angezeigt, darüber blendet sich das laufende Video ein. Einmal abgespielte Videos behalten dieses Bild und zeigen es beim nächsten Mal sofort.
 
 #### Fehlerbehebungen
 - Die Einstellung „Datenquellen“ zeigt jetzt nur noch Quellen, die wirklich funktionieren.
