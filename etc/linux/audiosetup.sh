@@ -239,6 +239,7 @@ PULSE_DROPIN=/etc/systemd/system/pulseaudio-system.service.d/poniaemu-audio.conf
 CONF_DIR=/etc/poniaemu
 CONF=$CONF_DIR/audio.conf
 ROUTE_UNIT=/etc/systemd/system/poniaemu-audio.service
+PULSE_UDEV_RULE=/etc/udev/rules.d/90-poniaemu-pulse-ignore.rules
 
 # The choice is kept in $CONF (card NAME, not number: the number changes when a USB sound device is plugged in) and put back at every boot
 # by poniaemu-audio.service, which waits for the sound card, sets the mixer routing and only then lets PulseAudio start. Nothing depends on
@@ -294,6 +295,11 @@ reset() {
     if [ -f "$ROUTE_UNIT" ]; then
         $SUDO systemctl disable poniaemu-audio.service >/dev/null 2>&1 || true
         $SUDO rm -f "$ROUTE_UNIT"
+    fi
+    if [ -f "$PULSE_UDEV_RULE" ]; then
+        $SUDO rm -f "$PULSE_UDEV_RULE"
+        $SUDO udevadm control --reload 2>/dev/null || true
+        $SUDO udevadm trigger --action=change --subsystem-match=sound 2>/dev/null || true
     fi
     if [ -f "$PULSE_DROPIN" ]; then
         $SUDO rm -f "$PULSE_DROPIN"
@@ -354,6 +360,16 @@ EOF
     # PulseAudio (system mode on boards without a desktop): the output is created from system.pa; the drop-in orders it after the route
     # and adds a retry in case the output could not be created at start.
     if [ -f "$PULSE_SYSTEM" ]; then
+        # Some HDMI audio codecs allow only one open stream. PulseAudio's own hardware detection would open the same card
+        # (as a second, automatic output) and make ponia_hdmi fail to start, so the card is hidden from that detection.
+        {
+            printf '%s\n' "# Keep PulseAudio from auto-opening the HDMI card: the ponia_hdmi output owns it."
+            printf '%s\n' "SUBSYSTEM==\"sound\", KERNEL==\"card*\", ATTR{id}==\"$CARD_ID\", ENV{PULSE_IGNORE}=\"1\""
+        } | $SUDO tee "$PULSE_UDEV_RULE" >/dev/null
+        # Apply it to the card that is already there (otherwise only from the next boot); PulseAudio is restarted afterwards.
+        $SUDO udevadm control --reload 2>/dev/null || true
+        $SUDO udevadm trigger --action=change --subsystem-match=sound 2>/dev/null || true
+        $SUDO udevadm settle 2>/dev/null || true
         strip_block "$PULSE_SYSTEM"
         {
             printf '%s\n' "$MARK_BEGIN"
