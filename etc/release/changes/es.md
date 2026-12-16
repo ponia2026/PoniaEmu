@@ -1,4 +1,7 @@
 #### Novedades
+- Inicio más rápido: la lista de juegos se conserva entre arranques y solo se reconstruye cuando cambia una carpeta de juegos o sus metadatos, así que aparece en uno o dos segundos en vez de tras un escaneo completo.
+- Al cambiar de juego ya no se ve antes el vídeo del juego anterior: el panel muestra enseguida el fotograma del nuevo y el vídeo aparece con un fundido.
+- Ya no hay un destello blanco al abrir la aplicación, sino un fondo oscuro.
 - Actualizaciones automáticas: al iniciarse, PoniaEmu comprueba si hay una versión nueva, muestra las novedades y la descarga e instala en un solo paso.
 - Los paquetes de juegos de Pegasus funcionan tal cual: al añadir una carpeta de ROM, su lista de juegos se convierte automáticamente al formato de PoniaEmu, sin necesidad de usar antes PoniaMDM.
 - Las vistas previas aparecen al instante: al elegir un juego se muestra el primer fotograma del vídeo y el vídeo aparece fundido encima. Cada vídeo guarda ese fotograma y la próxima vez sale al momento.

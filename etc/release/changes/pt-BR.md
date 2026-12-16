@@ -1,4 +1,7 @@
 #### Novidades
+- Início mais rápido: a lista de jogos é mantida entre as execuções e só é refeita quando uma pasta de jogos ou seus metadados mudam, então ela aparece em um ou dois segundos em vez de depois de uma varredura completa.
+- Ao trocar de jogo não aparece mais o vídeo do jogo anterior: o painel mostra na hora o quadro do novo jogo e o vídeo entra com fade.
+- Sem o clarão branco ao abrir o aplicativo: agora o fundo é escuro.
 - Atualizações automáticas: ao iniciar, o PoniaEmu verifica se há uma nova versão, mostra as novidades e faz o download e a instalação em uma única etapa.
 - Pacotes de jogos do Pegasus funcionam direto: ao adicionar uma pasta de ROMs, a lista de jogos é convertida automaticamente para o formato do PoniaEmu, sem precisar rodar o PoniaMDM antes.
 - As prévias aparecem na hora: ao selecionar um jogo, o primeiro quadro do vídeo aparece imediatamente e o vídeo entra com fade por cima. Cada vídeo guarda esse quadro e, na próxima vez, ele surge na hora.
