@@ -764,4 +764,88 @@ in the following directories:</source>
         <translation>Не удалось создать папку для ядер.</translation>
     </message>
 </context>
+<context>
+    <name>UpdateDialog</name>
+    <message>
+        <source>Downloading the update…</source>
+        <translation>Загрузка обновления…</translation>
+    </message>
+    <message>
+        <source>Installing the update…</source>
+        <translation>Установка обновления…</translation>
+    </message>
+    <message>
+        <source>Restarting…</source>
+        <translation>Перезапуск…</translation>
+    </message>
+    <message>
+        <source>Update failed</source>
+        <translation>Не удалось обновить</translation>
+    </message>
+    <message>
+        <source>A new version is available</source>
+        <translation>Доступна новая версия</translation>
+    </message>
+    <message>
+        <source>PoniaEmu %1 will be updated to %2.</source>
+        <translation>PoniaEmu %1 будет обновлён до %2.</translation>
+    </message>
+    <message>
+        <source>Confirm the installation on the screen that opened. If you closed it, press the button below to open it again.</source>
+        <translation>Подтвердите установку на открывшемся экране. Если вы его закрыли, нажмите кнопку ниже, чтобы открыть снова.</translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <translation>Повторить</translation>
+    </message>
+    <message>
+        <source>Open the installer again</source>
+        <translation>Открыть установщик снова</translation>
+    </message>
+    <message>
+        <source>Update now</source>
+        <translation>Обновить сейчас</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>Позже</translation>
+    </message>
+</context>
+<context>
+    <name>model::UpdateChecker</name>
+    <message>
+        <source>Download failed: %1</source>
+        <translation>Ошибка загрузки: %1</translation>
+    </message>
+    <message>
+        <source>The downloaded file is damaged. Please try again.</source>
+        <translation>Загруженный файл повреждён. Попробуйте ещё раз.</translation>
+    </message>
+    <message>
+        <source>Cannot write %1.</source>
+        <translation>Не удаётся записать %1.</translation>
+    </message>
+    <message>
+        <source>Cannot open the installer: %1</source>
+        <translation>Не удаётся открыть установщик: %1</translation>
+    </message>
+    <message>
+        <source>Updating is not supported on this system.</source>
+        <translation>Обновление не поддерживается в этой системе.</translation>
+    </message>
+    <message>
+        <source>No permission to write to %1. Update from a terminal with:
+%2</source>
+        <translation>Нет прав на запись в %1. Обновите из терминала командой:
+%2</translation>
+    </message>
+    <message>
+        <source>Installing failed: %1</source>
+        <translation>Ошибка установки: %1</translation>
+    </message>
+    <message>
+        <source>The update is installed. Please start PoniaEmu again.</source>
+        <translation>Обновление установлено. Запустите PoniaEmu снова.</translation>
+    </message>
+</context>
 </TS>

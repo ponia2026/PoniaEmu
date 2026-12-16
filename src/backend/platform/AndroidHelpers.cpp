@@ -211,6 +211,26 @@ QString poll_download()
     return QJniObject::callStaticObjectMethod(jni_classname(), JNI_METHOD, JNI_SIGNATURE).toString();
 }
 
+void start_update_download(const QString& url, const QString& dest_path)
+{
+    const QJniObject jni_url = QJniObject::fromString(url);
+    const QJniObject jni_dest = QJniObject::fromString(dest_path);
+    QJniObject::callStaticMethod<void>(jni_classname(), "startUpdateDownload", "(Ljava/lang/String;Ljava/lang/String;)V",
+                                       jni_url.object<jstring>(), jni_dest.object<jstring>());
+}
+
+QString poll_update_download()
+{
+    return QJniObject::callStaticObjectMethod(jni_classname(), "pollUpdateDownload", "()Ljava/lang/String;").toString();
+}
+
+QString install_apk(const QString& path)
+{
+    const QJniObject jni_path = QJniObject::fromString(path);
+    return QJniObject::callStaticObjectMethod(jni_classname(), "installApk", "(Ljava/lang/String;)Ljava/lang/String;",
+                                              jni_path.object<jstring>()).toString();
+}
+
 QString to_content_uri(const QString& path)
 {
     static constexpr auto JNI_METHOD = "toContentUri";

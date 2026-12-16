@@ -15,7 +15,10 @@ TAG=${1:?usage: make_notes.sh <tag> <stamp> [dist-folder]}
 STAMP=${2:?usage: make_notes.sh <tag> <stamp> [dist-folder]}
 DIST=${3:-}
 HERE=$(cd "$(dirname "$0")" && pwd)
-OUT=$(sed -e "s/@TAG@/$TAG/g" -e "s/@STAMP@/$STAMP/g" -e "s/@VERSION@/${TAG#v}/g" "$HERE/notes.md.in")
+CHANGES="$HERE/changes.md"   # the "What's new" list of this version; the app shows it in its update dialog
+[ -s "$CHANGES" ] || { echo "make_notes.sh: $CHANGES is missing or empty" >&2; exit 1; }
+OUT=$(sed -e "s/@TAG@/$TAG/g" -e "s/@STAMP@/$STAMP/g" -e "s/@VERSION@/${TAG#v}/g" "$HERE/notes.md.in" \
+    | awk -v f="$CHANGES" '$0 == "@CHANGES@" { while ((getline l < f) > 0) print l; next } { print }')
 
 if printf '%s\n' "$OUT" | grep -q '@[A-Z]*@'; then
     echo "make_notes.sh: unfilled placeholder left in the template" >&2

@@ -43,6 +43,11 @@ QString launch_player(const QStringList&);
 // Download a file through the system TLS (Java HttpURLConnection): the Qt 6.4 Android build has no usable TLS backend. After start, poll for the progress.
 void start_download(const QString& url, const QString& dest_path);
 QString poll_download();   // "state|done|total|error"
+// The same, on a separate channel for the app update (so it never mixes with a core download)
+void start_update_download(const QString& url, const QString& dest_path);
+QString poll_update_download();
+// Open the system installer for a downloaded APK. Returns an empty string on success, otherwise an error message.
+QString install_apk(const QString& path);
 QString to_content_uri(const QString&);
 QString to_document_uri(const QString&);
 

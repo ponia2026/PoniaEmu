@@ -791,4 +791,88 @@ in the following directories:</source>
         <translation>コアフォルダを作成できません。</translation>
     </message>
 </context>
+<context>
+    <name>UpdateDialog</name>
+    <message>
+        <source>Downloading the update…</source>
+        <translation>アップデートをダウンロード中…</translation>
+    </message>
+    <message>
+        <source>Installing the update…</source>
+        <translation>アップデートをインストール中…</translation>
+    </message>
+    <message>
+        <source>Restarting…</source>
+        <translation>再起動中…</translation>
+    </message>
+    <message>
+        <source>Update failed</source>
+        <translation>アップデートに失敗しました</translation>
+    </message>
+    <message>
+        <source>A new version is available</source>
+        <translation>新しいバージョンがあります</translation>
+    </message>
+    <message>
+        <source>PoniaEmu %1 will be updated to %2.</source>
+        <translation>PoniaEmu %1 を %2 にアップデートします。</translation>
+    </message>
+    <message>
+        <source>Confirm the installation on the screen that opened. If you closed it, press the button below to open it again.</source>
+        <translation>開いた画面でインストールを確認してください。閉じてしまった場合は、下のボタンでもう一度開けます。</translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <translation>再試行</translation>
+    </message>
+    <message>
+        <source>Open the installer again</source>
+        <translation>インストーラーをもう一度開く</translation>
+    </message>
+    <message>
+        <source>Update now</source>
+        <translation>今すぐアップデート</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>後で</translation>
+    </message>
+</context>
+<context>
+    <name>model::UpdateChecker</name>
+    <message>
+        <source>Download failed: %1</source>
+        <translation>ダウンロードに失敗しました：%1</translation>
+    </message>
+    <message>
+        <source>The downloaded file is damaged. Please try again.</source>
+        <translation>ダウンロードしたファイルが壊れています。もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>Cannot write %1.</source>
+        <translation>%1 に書き込めません。</translation>
+    </message>
+    <message>
+        <source>Cannot open the installer: %1</source>
+        <translation>インストーラーを開けません：%1</translation>
+    </message>
+    <message>
+        <source>Updating is not supported on this system.</source>
+        <translation>このシステムではアップデートに対応していません。</translation>
+    </message>
+    <message>
+        <source>No permission to write to %1. Update from a terminal with:
+%2</source>
+        <translation>%1 への書き込み権限がありません。ターミナルで次のコマンドを実行してアップデートしてください：
+%2</translation>
+    </message>
+    <message>
+        <source>Installing failed: %1</source>
+        <translation>インストールに失敗しました：%1</translation>
+    </message>
+    <message>
+        <source>The update is installed. Please start PoniaEmu again.</source>
+        <translation>アップデートをインストールしました。PoniaEmu をもう一度起動してください。</translation>
+    </message>
+</context>
 </TS>

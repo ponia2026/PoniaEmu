@@ -20,6 +20,8 @@
 #include "Log.h"
 #include "model/gaming/GameFile.h"
 
+#include <QTimer>
+
 
 namespace model {
 ApiObject::ApiObject(const backend::CliArgs&, QObject* parent)
@@ -30,6 +32,9 @@ ApiObject::ApiObject(const backend::CliArgs&, QObject* parent)
 {
     connect(&m_memory, &model::Memory::dataChanged,
             this, &ApiObject::memoryChanged);
+
+    // Once per run, after the event loop has started
+    QTimer::singleShot(0, this, [this] { m_update.check(); });
 }
 
 void ApiObject::clearGameData()

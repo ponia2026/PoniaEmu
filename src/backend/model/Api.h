@@ -24,6 +24,7 @@
 #include "model/device/DeviceInfo.h"
 #include "model/keys/Keys.h"
 #include "model/memory/Memory.h"
+#include "model/update/UpdateChecker.h"
 #include "providers/ProviderManager.h"
 #include "utils/QmlHelpers.h"
 
@@ -40,6 +41,7 @@ class ApiObject : public QObject {
 
     QML_CONST_PROPERTY(model::DeviceInfo, device)
     QML_CONST_PROPERTY(model::CoreInstaller, cores)
+    QML_CONST_PROPERTY(model::UpdateChecker, update)
     QML_CONST_PROPERTY(model::Keys, keys)
     QML_READONLY_PROPERTY(model::Memory, memory)
     Q_PROPERTY(ObjectListModel* collections READ collections CONSTANT)
