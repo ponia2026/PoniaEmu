@@ -3,3 +3,4 @@
 - PoniaEmu checks for a new version at startup and updates itself (Android and Linux).
 - Android 11 and newer: the APK installs again (resources.arsc is stored uncompressed and aligned).
 - Linux with PulseAudio in system mode: PulseAudio no longer opens the HDMI card on its own, so the HDMI output always starts.
+- Android: reloading the game list no longer freezes after a game preview video has played; the app restarts and scans again instead.
