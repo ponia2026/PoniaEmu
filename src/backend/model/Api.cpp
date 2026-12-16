@@ -18,6 +18,7 @@
 #include "Api.h"
 
 #include "Log.h"
+#include "model/gaming/Assets.h"
 #include "model/gaming/GameFile.h"
 
 #include <QTimer>
@@ -51,6 +52,7 @@ void ApiObject::setGameData(std::vector<model::Collection*>&& collections, std::
     Q_ASSERT(m_all_games && m_all_games->entries().empty());
     Q_ASSERT(m_collections && m_collections->entries().empty());
 
+    QStringList preview_videos;
     for (model::Game* const game : std::as_const(games)) {
         game->moveToThread(thread());
         game->setParent(this);
@@ -64,6 +66,8 @@ void ApiObject::setGameData(std::vector<model::Collection*>&& collections, std::
             connect(gamefile, &model::GameFile::launchRequested,
                     this, &ApiObject::onGameFileLaunchRequested);
         }
+
+        preview_videos.append(game->assets().videoList());
     }
 
     for (model::Collection* const coll : std::as_const(collections)) {
@@ -76,6 +80,7 @@ void ApiObject::setGameData(std::vector<model::Collection*>&& collections, std::
 
     Log::info(LOGMSG("%1 games found").arg(m_all_games->count()));
     m_cores.scan(m_collections->entries());
+    m_videoPosters.prefetch(preview_videos);
     emit gamedataReady();
 }
 

@@ -50,5 +50,8 @@ QString poll_update_download();
 QString install_apk(const QString& path);
 QString to_content_uri(const QString&);
 QString to_document_uri(const QString&);
+// Write one frame of a video file (at time_us) as a JPEG of at most `width` pixels wide to out_path.
+// Returns an empty string on success, otherwise the error.
+QString grab_video_still(const QString& path, const QString& out_path, int width, qint64 time_us);
 
 } // namespace android
