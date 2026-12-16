@@ -4,6 +4,7 @@
 
 #### Corrections
 - Le réglage « Sources de données » n’affiche plus que les sources qui fonctionnent réellement.
+- Corrigé : après avoir choisi « Plus tard » pour le téléchargement des cœurs d’émulateur, un jeu se fermait aussitôt ; il propose maintenant à nouveau de télécharger le cœur manquant.
 - Corrigé : sous Android 11 et versions ultérieures, l’application pouvait ne pas s’installer.
 - Corrigé : sous Android 10 et versions ultérieures, l’application se fermait au lieu de redémarrer lors d’un changement de thème.
 - Corrigé : sur certains boîtiers TV sous Linux, le son HDMI était parfois absent.

@@ -90,7 +90,12 @@ void ApiObject::onGameFileLaunchRequested()
     if (m_launch_game_file)
         return;
 
-    m_launch_game_file = static_cast<model::GameFile*>(QObject::sender());
+    auto* const gamefile = static_cast<model::GameFile*>(QObject::sender());
+    // Its core is not installed: the theme asks to download it instead (the player could not start anyway)
+    if (m_cores.requestForGame(*gamefile))
+        return;
+
+    m_launch_game_file = gamefile;
     emit launchGameFile(m_launch_game_file);
 }
 
