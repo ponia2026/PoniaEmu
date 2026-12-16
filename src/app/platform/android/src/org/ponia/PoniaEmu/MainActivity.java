@@ -59,12 +59,23 @@ public class MainActivity extends org.qtproject.qt.android.bindings.QtActivity {
     private static Context m_app_context;
     private org.libsdl.app.HIDDeviceManager m_hid_manager;
 
+    // The app sometimes drops back to the Android home screen on its own, and Android does not record who ended the
+    // Activity: the exit info only says the process was killed after the task was already empty. Every finish() leaves
+    // its caller behind as a stack trace, so the next occurrence in logcat says what did it.
+    @Override
+    public void finish() {
+        if (!isFinishing())
+            android.util.Log.w("PoniaEmu", "MainActivity.finish()", new Throwable());
+        super.finish();
+    }
+
     // C++ "quit": QCoreApplication::quit() only ends the Qt event loop, the window stays in the foreground.
     // Here the Activity is finished (and removed from the recent tasks), so Android goes back to the home screen; the process ends together with the Activity.
     public static void quitApp() {
         final Activity a = m_self;
         if (a == null)
             return;
+        android.util.Log.i("PoniaEmu", "quitApp(): closing on request");
         a.runOnUiThread(new Runnable() {
             @Override
             public void run() {
