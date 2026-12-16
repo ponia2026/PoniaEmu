@@ -54,6 +54,9 @@ public:
     void setCurrentIndex(int);
     QString currentName() const { return m_locales.at(m_current_idx).name; }
 
+    // Tag of the language in use (en, zh, zh-TW, ...), for code that has no access to this object
+    static QString currentTag();
+
 signals:
     void localeChanged();
 

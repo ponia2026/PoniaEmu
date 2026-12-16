@@ -26,6 +26,8 @@
 
 
 namespace {
+QString g_current_tag = QStringLiteral("en");
+
 std::vector<model::LocaleEntry> find_available_locales()
 {
     constexpr int QM_PREFIX_LEN = 8; // length of "pegasus_"
@@ -147,7 +149,13 @@ void Locales::load_selected_locale()
     if (!loaded && locale.bcp47tag != QLatin1String("en"))
         Log::warning(LOGMSG("Could not load the translation file of locale `%1`").arg(locale.bcp47tag));
 
+    g_current_tag = locale.bcp47tag;
     Log::info(LOGMSG("Locale set to `%2`").arg(locale.bcp47tag));
+}
+
+QString Locales::currentTag()
+{
+    return g_current_tag;
 }
 
 int Locales::rowCount(const QModelIndex& parent) const

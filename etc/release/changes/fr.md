@@ -1,0 +1,9 @@
+#### Nouveautés
+- Mises à jour automatiques : au démarrage, PoniaEmu vérifie s’il existe une nouvelle version, affiche les nouveautés, puis la télécharge et l’installe en une seule étape.
+- Les packs de jeux Pegasus fonctionnent directement : lorsque vous ajoutez un dossier de ROM, sa liste de jeux est convertie automatiquement au format PoniaEmu, sans passer d’abord par PoniaMDM.
+
+#### Corrections
+- Le réglage « Sources de données » n’affiche plus que les sources qui fonctionnent réellement.
+- Corrigé : sous Android 11 et versions ultérieures, l’application pouvait ne pas s’installer.
+- Corrigé : sous Android 10 et versions ultérieures, l’application se fermait au lieu de redémarrer lors d’un changement de thème.
+- Corrigé : sur certains boîtiers TV sous Linux, le son HDMI était parfois absent.
