@@ -54,6 +54,8 @@ target_sources(pegasus-backend PRIVATE
     keys/Key.h
     keys/Keys.cpp
     keys/Keys.h
+    media/VideoPosterCache.cpp
+    media/VideoPosterCache.h
     memory/Memory.cpp
     memory/Memory.h
     update/UpdateChecker.cpp
