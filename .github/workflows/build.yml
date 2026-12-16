@@ -1,0 +1,268 @@
+name: Build and test
+
+# Builds the Android APKs (64-bit and 32-bit) and the Linux packages (x86_64, arm64, armhf) and runs the unit tests on
+# Linux. Nothing is published here: the files are kept on the run, and .github/workflows/release.yml turns them into a
+# GitHub release when a version tag is pushed, so tagging does not rebuild every platform again.
+#   - Push to dev, or open a pull request into qt6: build and test only.
+#   - Run the workflow by hand ("Run workflow"): build the current branch without pushing.
+# Every Linux package is built by etc/release/build_linux.sh in a Debian 12 container. armhf runs on an arm64 machine:
+# natively where its CPU still runs 32-bit ARM code, otherwise (not every arm64 runner does) under QEMU, which is slower
+# and where the unit tests are skipped - timings there say nothing about the code.
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [qt6]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref == 'refs/heads/dev' }}
+
+env:
+  QT_VERSION: '6.4.2'
+  NDK_VERSION: '25.1.8937393'
+  SDL_VERSION: '2.30.9'
+  FAKE08_COMMIT: '814991a'
+
+jobs:
+  android:
+    name: Android ${{ matrix.abi }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - abi: arm64-v8a
+            qt_arch: android_arm64_v8a
+            suffix: _v8a
+          - abi: armeabi-v7a
+            qt_arch: android_armv7
+            suffix: _v7a
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the Android versionCode counts the commits; a shallow clone would always give the same one
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install host packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build zip unzip libgl1-mesa-dev libxkbcommon-dev
+
+      - name: Cache Qt
+        id: qt-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/Qt
+          key: qt-${{ env.QT_VERSION }}-${{ matrix.qt_arch }}-v1
+
+      - name: Install Qt (host and Android kit)
+        if: steps.qt-cache.outputs.cache-hit != 'true'
+        run: |
+          pip install aqtinstall
+          MODS="qt5compat qtmultimedia qtshadertools qtquicktimeline qtimageformats"
+          python -m aqt install-qt linux desktop "$QT_VERSION" gcc_64 -m $MODS -O "$HOME/Qt"
+          python -m aqt install-qt linux android "$QT_VERSION" "${{ matrix.qt_arch }}" -m $MODS -O "$HOME/Qt"
+
+      - name: Install Android SDK and NDK
+        run: |
+          SDKM="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses >/dev/null || true
+          "$SDKM" "ndk;$NDK_VERSION" "platforms;android-33" "build-tools;33.0.2"
+          # The runner image ships other platforms (some with odd names like "android-34-ext10") and build-tools.
+          # androiddeployqt picks the newest one and chokes on them, so keep only the versions we use.
+          sudo find "$ANDROID_SDK_ROOT/platforms" -mindepth 1 -maxdepth 1 ! -name android-33 -exec rm -rf {} +
+          sudo find "$ANDROID_SDK_ROOT/build-tools" -mindepth 1 -maxdepth 1 ! -name 33.0.2 -exec rm -rf {} +
+          ls "$ANDROID_SDK_ROOT/platforms" "$ANDROID_SDK_ROOT/build-tools"
+          echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_SDK_ROOT/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+
+      # Release signing key. Set these repository secrets to use your own key:
+      #   ANDROID_KEYSTORE_B64      the .keystore file, base64 encoded
+      #   ANDROID_KEYSTORE_PASSWORD the keystore (and key) password
+      #   ANDROID_KEY_ALIAS         the key alias
+      # Without them the build still works, but with a throw-away key (APKs from different runs cannot update each other).
+      - name: Signing key
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          mkdir -p ~/.android
+          # Gradle's debug build always wants this one; the final APK is re-signed below anyway.
+          keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android \
+            -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          if [ -n "$KS_B64" ] && [ -n "$KS_PASSWORD" ] && [ -n "$KS_ALIAS" ]; then
+            echo "$KS_B64" | base64 -d > "$HOME/release.keystore"
+            echo "SIGN_KS=$HOME/release.keystore" >> "$GITHUB_ENV"
+            echo "SIGN_ALIAS=$KS_ALIAS" >> "$GITHUB_ENV"
+            echo "SIGN_PASS=$KS_PASSWORD" >> "$GITHUB_ENV"
+            echo "Using the release signing key."
+          else
+            echo "::warning::Release signing secrets are not set: signing with a throw-away key."
+            echo "SIGN_KS=$HOME/.android/debug.keystore" >> "$GITHUB_ENV"
+            echo "SIGN_PASS=android" >> "$GITHUB_ENV"
+          fi
+
+      - name: Cache SDL2
+        id: sdl-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/sdl2-${{ matrix.abi }}
+          key: sdl2-${{ env.SDL_VERSION }}-${{ matrix.abi }}-api23-v1
+
+      - name: Build SDL2
+        if: steps.sdl-cache.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL -o /tmp/sdl.tar.gz "https://github.com/libsdl-org/SDL/releases/download/release-${SDL_VERSION}/SDL2-${SDL_VERSION}.tar.gz"
+          tar -xzf /tmp/sdl.tar.gz -C /tmp
+          cmake -S "/tmp/SDL2-${SDL_VERSION}" -B /tmp/sdl-build -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_ROOT/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI="${{ matrix.abi }}" -DANDROID_PLATFORM=android-23 \
+            -DCMAKE_BUILD_TYPE=Release -DSDL_TEST=OFF \
+            -DCMAKE_INSTALL_PREFIX="$HOME/sdl2-${{ matrix.abi }}"
+          cmake --build /tmp/sdl-build
+          cmake --install /tmp/sdl-build
+
+      - name: Get the bundled Libretro cores
+        run: |
+          ABI="${{ matrix.abi }}" sh etc/android/fetch-bundled-cores.sh "src/app/platform/android/libs/${{ matrix.abi }}"
+
+      - name: Build the fake-08 core (PICO-8)
+        run: |
+          git clone https://github.com/jtothebell/fake-08.git /tmp/fake-08
+          cd /tmp/fake-08
+          git checkout "$FAKE08_COMMIT"
+          git submodule update --init --recursive
+          cd platform/libretro/jni
+          "$ANDROID_NDK_ROOT/ndk-build" -j"$(nproc)" APP_ABI="${{ matrix.abi }}" APP_PLATFORM=android-23
+          cp "../libs/${{ matrix.abi }}/libfake08.so" \
+             "$GITHUB_WORKSPACE/src/app/platform/android/libs/${{ matrix.abi }}/libfake08_libretro.so"
+
+      - name: Configure
+        run: |
+          QT_ANDROID="$HOME/Qt/$QT_VERSION/${{ matrix.qt_arch }}"
+          QT_HOST="$HOME/Qt/$QT_VERSION/gcc_64"
+          SDL="$HOME/sdl2-${{ matrix.abi }}"
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_TOOLCHAIN_FILE="$QT_ANDROID/lib/cmake/Qt6/qt.toolchain.cmake" \
+            -DQT_HOST_PATH="$QT_HOST" -DQT_HOST_PATH_CMAKE_DIR="$QT_HOST/lib/cmake" \
+            -DANDROID_ABI="${{ matrix.abi }}" -DANDROID_PLATFORM=android-23 \
+            -DANDROID_SDK_ROOT="$ANDROID_SDK_ROOT" -DANDROID_NDK_ROOT="$ANDROID_NDK_ROOT" \
+            -DQT_ANDROID_ABIS="${{ matrix.abi }}" -DQT_ANDROID_BUILD_ALL_ABIS=FALSE \
+            -DSDL2_DIR="$SDL/lib/cmake/SDL2" -DCMAKE_FIND_ROOT_PATH="$SDL" \
+            -DPEGASUS_ENABLE_LTO=OFF
+
+      - name: Build
+        shell: bash
+        run: |
+          set -o pipefail
+          : > build.log
+          cmake --build build --target ponia_player 2>&1 | tee -a build.log || FAILED=1
+          if [ -z "$FAILED" ]; then
+            cmake --build build --target poniaemu_make_apk 2>&1 | tee -a build.log || FAILED=1
+          fi
+          if [ -n "$FAILED" ]; then
+            # The full log needs a signed-in account to open, so the first errors are repeated as annotations.
+            grep -E "(error:|Error:|FAILED:|error has occurred)" build.log | head -8 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+            exit 1
+          fi
+
+      # Guard: an APK without the player library installs fine but cannot start any game.
+      - name: Check that the player library is in the APK
+        run: |
+          APK="build/src/app/android-build/build/outputs/apk/debug/android-build-debug.apk"
+          if unzip -l "$APK" | grep -q "lib/${{ matrix.abi }}/libponia_player.so"; then
+            echo "libponia_player.so is in the APK."
+          else
+            echo "::error::libponia_player.so is missing from the APK."
+            exit 1
+          fi
+
+      - name: Repack, sign and name the APK
+        run: |
+          mkdir -p dist
+          NAME="$(sh etc/android/apk-name.sh build '${{ matrix.suffix }}')"
+          # repack-apk.sh changes directory, so it needs absolute paths.
+          KS_PASS="$SIGN_PASS" KEY_ALIAS="${SIGN_ALIAS:-}" sh etc/android/repack-apk.sh \
+            "$PWD/build/src/app/android-build/build/outputs/apk/debug/android-build-debug.apk" \
+            "$PWD/dist/$NAME" "$SIGN_KS"
+          ls -l dist
+          # Android 11+ refuses an APK whose resources.arsc is compressed or not 4-byte aligned.
+          "$ANDROID_HOME/build-tools/33.0.2/zipalign" -c -p 4 "dist/$NAME"
+          unzip -v "dist/$NAME" resources.arsc | grep -q " Stored " || { echo "::error::resources.arsc is compressed"; exit 1; }
+          # Show which key signed it (the certificate fingerprint is public information).
+          "$ANDROID_HOME/build-tools/33.0.2/apksigner" verify --print-certs "dist/$NAME" | grep -i "SHA-256"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-${{ matrix.abi }}
+          path: dist/*.apk
+          if-no-files-found: error
+
+  linux:
+    name: Linux ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: ${{ matrix.arch == 'armhf' && 300 || 120 }}   # armhf may have to run under QEMU
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, runner: ubuntu-24.04, platform: linux/amd64 }
+          - { arch: arm64, runner: ubuntu-24.04-arm, platform: linux/arm64 }
+          - { arch: armhf, runner: ubuntu-24.04-arm, platform: linux/arm/v7 }   # 32-bit container on the arm64 machine
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the version header counts the commits
+
+      - name: Check that the container runs here
+        id: native
+        continue-on-error: ${{ matrix.arch == 'armhf' }}
+        run: docker run --rm --platform ${{ matrix.platform }} debian:bookworm sh -c 'uname -m; cat /etc/debian_version'
+
+      # Some arm64 runners cannot run 32-bit ARM code ("exec format error"): emulate it there
+      - name: Set up QEMU for 32-bit ARM
+        if: steps.native.outcome == 'failure'
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm
+
+      - name: Check that the container runs under QEMU
+        if: steps.native.outcome == 'failure'
+        run: |
+          echo "::notice::This runner cannot run 32-bit ARM code natively; building armhf under QEMU (slower)."
+          docker run --rm --platform ${{ matrix.platform }} debian:bookworm sh -c 'uname -m; cat /etc/debian_version'
+
+      # The same script builds the armhf package on the build machine; Debian 12 sets the oldest supported system.
+      - name: Build, test and package
+        env:
+          # Under QEMU the unit tests fail on timings alone (ctest exits 8) while the package itself builds fine, and a
+          # runner that emulates 32-bit ARM is not a machine to judge timings on. They run natively on x86_64 and arm64;
+          # only the emulated armhf build skips them, so a package is still published for the old boards.
+          SKIP_TESTS: ${{ steps.native.outcome == 'failure' && '1' || '0' }}
+        run: |
+          if [ "$SKIP_TESTS" = 1 ]; then
+            echo "::warning::32-bit ARM code runs under QEMU here: the unit tests are skipped (they run on x86_64 and arm64)."
+          fi
+          docker run --rm --platform ${{ matrix.platform }} -v "$PWD:/src" -w /src -e INSTALL_DEPS=1 -e SKIP_TESTS \
+            debian:bookworm sh etc/release/build_linux.sh ${{ matrix.arch }}
+          sudo chown -R "$(id -u):$(id -g)" dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-${{ matrix.arch }}
+          path: dist/*.tar.gz
+          if-no-files-found: error
