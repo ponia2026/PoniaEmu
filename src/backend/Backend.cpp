@@ -650,6 +650,17 @@ void Backend::onScanFinished()
     std::vector<model::Game*> games;
     std::swap(m_providerman->foundGames(), games);
 
+#ifdef Q_OS_ANDROID
+    // A reload that leaves no games would replace the theme with the "no games" page, and unloading a theme hangs
+    // on Android (Qt 6.4, see main.qml). Start the app again instead: it comes up on that page without a theme.
+    if (games.empty() && m_api_public->allGames()->count() > 0) {
+        Log::info(LOGMSG("No games left after the reload, restarting"));
+        AppSettings::save_config();
+        android::restart_app();
+        return;
+    }
+#endif
+
     m_api_public->clearGameData();
     m_api_public->setGameData(std::move(colls), std::move(games));
 }
