@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="pegasus_bg">#333333</color>
+    <!-- Shown by the system from the launch of the app until Qt draws its first frame (no white flash) -->
+    <color name="ponia_window_bg">#1C1B20</color>
 </resources>
