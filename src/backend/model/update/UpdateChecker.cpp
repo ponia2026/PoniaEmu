@@ -4,6 +4,7 @@
 #include "UpdateChecker.h"
 
 #include "Log.h"
+#include "model/internal/settings/Locales.h"
 #include "ponia_version.h"
 #ifdef Q_OS_ANDROID
 #include "platform/AndroidHelpers.h"
@@ -112,22 +113,28 @@ bool is_newer(const QString& remote, const QString& local)
     return r.size() > l.size();
 }
 
-// The "### What's new" section of the release notes, up to the next heading
+// The "### What's new" section of the release notes, up to the next heading of the same or a higher level
+// (its own sub-headings, such as "#### New", are part of it)
 QString whats_new(const QString& body)
 {
     QStringList out;
-    bool inside = false;
+    int level = 0;   // heading level of the section, 0 = not inside
     for (const QString& raw : body.split(QLatin1Char('\n'))) {
         const QString line = raw.trimmed();
-        if (line.startsWith(QLatin1String("#"))) {
-            if (inside)
-                break;
-            inside = line.contains(QLatin1String("what's new"), Qt::CaseInsensitive)
-                  || line.contains(QLatin1String("what’s new"), Qt::CaseInsensitive);
+        int hashes = 0;
+        while (hashes < line.size() && line.at(hashes) == QLatin1Char('#'))
+            ++hashes;
+        const bool heading = hashes > 0 && hashes < line.size() && line.at(hashes) == QLatin1Char(' ');
+        if (heading && level > 0 && hashes <= level)
+            break;
+        if (heading && level == 0) {
+            if (line.contains(QLatin1String("what's new"), Qt::CaseInsensitive)
+                || line.contains(QStringLiteral("what’s new"), Qt::CaseInsensitive))
+                level = hashes;
             continue;
         }
-        if (inside)
-            out << raw.trimmed();
+        if (level > 0)
+            out << line;
     }
     return out.join(QLatin1Char('\n')).trimmed();
 }
@@ -173,6 +180,18 @@ UpdateChecker::UpdateChecker(QObject* parent)
 QString UpdateChecker::currentVersion() const
 {
     return QStringLiteral(PONIA_VERSION);
+}
+
+QString UpdateChecker::notes() const
+{
+    // The language of the app (zh-TW, pt-BR ...), then the language alone, then English, then the release notes
+    const QString tag = Locales::currentTag();
+    for (const QString& key : { tag, tag.section(QLatin1Char('-'), 0, 0), QStringLiteral("en") }) {
+        const QString text = m_notes_by_lang.value(key);
+        if (!text.isEmpty())
+            return text;
+    }
+    return m_notes;
 }
 
 bool UpdateChecker::required() const
@@ -246,6 +265,7 @@ void UpdateChecker::onReleaseJson(const QString& error)
     const QString suffix = package_suffix();
     m_asset_url.clear();
     m_sums_url.clear();
+    m_whatsnew_url.clear();
     for (const QJsonValue& v : release.value(QStringLiteral("assets")).toArray()) {
         const QJsonObject asset = v.toObject();
         const QString name = asset.value(QStringLiteral("name")).toString();
@@ -256,6 +276,9 @@ void UpdateChecker::onReleaseJson(const QString& error)
         }
         else if (name == QLatin1String("SHA256SUMS.txt")) {
             m_sums_url = url;
+        }
+        else if (name == QLatin1String("whats-new.json")) {
+            m_whatsnew_url = url;
         }
     }
     if (m_asset_url.isEmpty()) {
@@ -272,8 +295,28 @@ void UpdateChecker::onReleaseJson(const QString& error)
 
     m_latest = tag.startsWith(QLatin1Char('v')) ? tag.mid(1) : tag;
     m_notes = whats_new(release.value(QStringLiteral("body")).toString());
+    m_notes_by_lang.clear();
     Log::info(LOGMSG("Update: %1 -> %2 (%3)").arg(currentVersion(), m_latest, m_asset_name));
-    setState(QStringLiteral("available"));
+    if (m_whatsnew_url.isEmpty()) {
+        setState(QStringLiteral("available"));
+        return;
+    }
+
+    // "What's new" in every language; without it the English part of the release notes is shown
+    const QString path = update_dir() + QStringLiteral("/whats-new.json");
+    fetch(m_whatsnew_url, path, false, [this, path](const QString& error) {
+        QFile f(path);
+        if (error.isEmpty() && f.open(QIODevice::ReadOnly)) {
+            const QJsonObject all = QJsonDocument::fromJson(f.readAll()).object();
+            for (auto it = all.constBegin(); it != all.constEnd(); ++it)
+                m_notes_by_lang.insert(it.key(), it.value().toString());
+        }
+        f.close();
+        QFile::remove(path);
+        if (!error.isEmpty())
+            Log::info(LOGMSG("Update: no translated notes (%1)").arg(error));
+        setState(QStringLiteral("available"));
+    });
 }
 
 void UpdateChecker::start()

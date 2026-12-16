@@ -16,7 +16,9 @@ TAG=${1:?usage: make_notes.sh <tag> <file-id> [dist-folder]}
 FILEID=${2:?usage: make_notes.sh <tag> <file-id> [dist-folder]}
 DIST=${3:-}
 HERE=$(cd "$(dirname "$0")" && pwd)
-CHANGES="$HERE/changes.md"   # the "What's new" list of this version; the app shows it in its update dialog
+# The "What's new" list of this version. The notes carry the English one; the release also gets whats-new.json with every
+# language in changes/ (made by the workflow), from which the app's update dialog picks the language of the app.
+CHANGES="$HERE/changes/en.md"
 [ -s "$CHANGES" ] || { echo "make_notes.sh: $CHANGES is missing or empty" >&2; exit 1; }
 OUT=$(sed -e "s/@TAG@/$TAG/g" -e "s/@FILEID@/$FILEID/g" -e "s/@VERSION@/${TAG#v}/g" "$HERE/notes.md.in" \
     | awk -v f="$CHANGES" '$0 == "@CHANGES@" { while ((getline l < f) > 0) print l; next } { print }')

@@ -111,7 +111,7 @@ FocusScope {
                         Text {
                             id: notesText
                             width: notesView.width
-                            text: upd.notes
+                            text: upd.notes + api.tr   // in the language of the app; api.tr re-reads it when that changes
                             textFormat: Text.MarkdownText
                             wrapMode: Text.WordWrap
                             color: "#ddd"

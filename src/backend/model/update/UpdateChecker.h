@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <QHash>
 #include <QObject>
 #include <QString>
 #include <functional>
@@ -37,7 +38,7 @@ public:
     bool required() const;
     QString currentVersion() const;
     QString latestVersion() const { return m_latest; }
-    QString notes() const { return m_notes; }
+    QString notes() const;
     qreal progress() const { return m_progress; }
     QString errorText() const { return m_error; }
 
@@ -70,7 +71,9 @@ private:
     QString m_state = QStringLiteral("idle");
     QString m_error;
     QString m_latest;
-    QString m_notes;
+    QString m_notes;                          // "What's new" from the release notes (English)
+    QHash<QString, QString> m_notes_by_lang;  // from whats-new.json: locale tag -> text
+    QString m_whatsnew_url;
     QString m_asset_name;
     QString m_asset_url;
     QString m_sums_url;
