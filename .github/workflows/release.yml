@@ -305,6 +305,12 @@ jobs:
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             # Built again for an existing release: replaces these files. A release whose tag was deleted and pushed again
             # comes back as a draft, which the app does not see, so it is published (or marked a pre-release) here as well.
+            # Files of an earlier build are dropped first: the update check takes the first package it finds, so only the
+            # files of this build may stay.
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' |
+            while IFS= read -r old; do
+              [ -z "$old" ] || [ -f "dist/$old" ] || gh release delete-asset "$TAG" "$old" --repo "$GITHUB_REPOSITORY" -y
+            done
             gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
             if [ -n "$PRE" ]; then
               gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease --notes-file notes.md
