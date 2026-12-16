@@ -1,4 +1,5 @@
 #### Nouveautés
+- Démarrage plus rapide : l'analyse des jeux s'exécute pendant la construction de la fenêtre, et l'écran de chargement affiche le logo Ponia et la progression au lieu d'un écran noir.
 - Démarrage plus rapide : la liste de jeux est conservée d'un lancement à l'autre et n'est reconstruite que si un dossier de jeux ou ses métadonnées changent ; elle apparaît en une ou deux secondes au lieu d'après une analyse complète.
 - En changeant de jeu, la vidéo du jeu précédent ne s'affiche plus : le panneau montre aussitôt l'image du nouveau jeu, puis la vidéo apparaît en fondu.
 - Plus de flash blanc au lancement, mais un fond sombre.

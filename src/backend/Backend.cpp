@@ -29,6 +29,7 @@
 #  include "platform/AndroidHelpers.h"
 #endif
 #include "types/AppCloseType.h"
+#include "utils/StartupTimer.h"
 
 // For type registration
 #include "model/Api.h"
@@ -633,8 +634,14 @@ Backend::Backend(const CliArgs& args)
 void Backend::start()
 {
     m_api_private->settings().postInit();
-    onProcessFinished();
+
+    // The scan runs on a worker thread, the frontend is built on this one. Starting the scan first lets the
+    // two overlap: the game list is already there when the QML engine has finished, instead of after it.
     onScanRequested(AppSettings::general.scan_on_launch);
+    startup::mark(QStringLiteral("scan started"));
+
+    onProcessFinished();
+    startup::mark(QStringLiteral("frontend built"));
 }
 
 void Backend::onScanRequested(const bool force_refresh)
@@ -665,6 +672,7 @@ void Backend::onScanFinished()
 
     m_api_public->clearGameData();
     m_api_public->setGameData(std::move(colls), std::move(games));
+    startup::mark(QStringLiteral("game list ready"));
 }
 
 void Backend::onFavoritesChanged()
@@ -765,8 +773,12 @@ void Backend::onProcessFinished()
 
     if (m_frontend->isLoaded())
         m_frontend->bringToFront();
-    else
-        m_frontend->rebuild(true);
+    else {
+        // The splash screen covers the scan that is still running; after a game the frontend comes back with the
+        // list it already had, so it is only needed for the first build.
+        m_frontend->rebuild(m_frontend_once);
+        m_frontend_once = true;
+    }
 
     m_api_private->gamepad().start(m_args);
 }

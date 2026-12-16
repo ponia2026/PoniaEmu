@@ -21,6 +21,7 @@
 #include "imggen/BlurhashProvider.h"
 #include "model/media/VideoPosterCache.h"
 #include "utils/DiskCachedNAM.h"
+#include "utils/StartupTimer.h"
 
 #ifdef Q_OS_ANDROID
 #include "platform/AndroidAppIconProvider.h"
@@ -30,7 +31,9 @@
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQmlNetworkAccessManagerFactory>
+#include <QQuickWindow>
 #include <QWindow>
+#include <memory>
 
 
 namespace {
@@ -86,6 +89,19 @@ void FrontendLayer::rebuild(bool after_game)
     m_engine->rootContext()->setContextProperty(QStringLiteral("Internal"), m_api_private);
     m_engine->rootContext()->setContextProperty(QStringLiteral("PoniaAfterGame"), after_game);
     m_engine->load(QUrl(QStringLiteral("qrc:/frontend/main.qml")));
+
+    // The time until the first frame is on the screen is what the user waits for: log it once per frontend.
+    if (!m_engine->rootObjects().isEmpty()) {
+        if (auto* window = qobject_cast<QQuickWindow*>(m_engine->rootObjects().constFirst())) {
+            auto logged = std::make_shared<bool>(false);
+            connect(window, &QQuickWindow::frameSwapped, this, [logged]{
+                if (*logged)
+                    return;
+                *logged = true;
+                startup::mark(QStringLiteral("first frame"));
+            });
+        }
+    }
 
     emit rebuildComplete();
 }

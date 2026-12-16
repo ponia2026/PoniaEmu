@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12 and later draw their own splash screen, and its background defaults to white regardless of
+         android:windowBackground: the app then opened with a white flash before Qt drew its dark window. -->
+    <style name="PoniaMain" parent="@android:style/Theme.NoTitleBar.Fullscreen">
+        <item name="android:windowBackground">@color/ponia_window_bg</item>
+        <item name="android:colorBackground">@color/ponia_window_bg</item>
+        <item name="android:windowSplashScreenBackground">@color/ponia_window_bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/icon_fg</item>
+        <item name="android:windowSplashScreenAnimationDuration">0</item>
+    </style>
+</resources>
