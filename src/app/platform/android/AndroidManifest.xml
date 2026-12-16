@@ -21,6 +21,7 @@
             android:name=".MainActivity"
             android:label="PoniaEmu"
             android:screenOrientation="userLandscape"
+            android:theme="@style/PoniaMain"
             android:launchMode="singleTop"
             android:exported="true">
 
