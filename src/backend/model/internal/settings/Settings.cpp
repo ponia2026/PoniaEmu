@@ -24,7 +24,6 @@
 
 #ifdef Q_OS_ANDROID
 #include "platform/AndroidHelpers.h"
-#include "providers/GameDataCache.h"
 #endif
 
 #include <QCursor>
@@ -252,15 +251,7 @@ void Settings::requestAndroidDir()
 void Settings::reloadProviders()
 {
     Log::info(LOGMSG("Reloading..."));
-#ifdef Q_OS_ANDROID
-    // A reload unloads the theme, and destroying a theme that holds a media player hangs on Android (see
-    // Themes::select and MainActivity.restartApp). Start the app again instead; without the game index cache it
-    // scans everything at startup, which is what a reload does.
-    AppSettings::save_config();
-    GameDataCache::clear();
-    android::restart_app();
-    return;
-#endif
+    // The theme stays loaded during the reload (see main.qml), so this works in place on every platform
     emit providerReloadingRequested();
 }
 

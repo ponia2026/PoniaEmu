@@ -637,7 +637,8 @@ void Backend::start()
 
 void Backend::onScanRequested(const bool force_refresh)
 {
-    m_api_public->clearGameData();
+    // The current game list stays until the new one is ready (onScanFinished): the theme is kept during a reload
+    // and should not see an empty list in between.
     m_providerman->run(force_refresh);
 }
 
@@ -649,6 +650,7 @@ void Backend::onScanFinished()
     std::vector<model::Game*> games;
     std::swap(m_providerman->foundGames(), games);
 
+    m_api_public->clearGameData();
     m_api_public->setGameData(std::move(colls), std::move(games));
 }
 
