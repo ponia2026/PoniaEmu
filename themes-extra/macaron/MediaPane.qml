@@ -51,12 +51,19 @@ Item {
     readonly property bool busy: video.status === 2   // Loading
     readonly property bool failed: video.error !== 0 || video.status === 8   // InvalidMedia
 
+    // Whether the player is showing this game's video right now. Not the same as playing: after pause() the player
+    // keeps reporting the playing state for a moment (and the old frame stays on screen), so a new game would open
+    // on the previous game's picture. This drops to false the moment another game is selected, which lets the still
+    // take the pane at once, and only becomes true again when this game's own video really runs.
+    property bool live: false
+
     // Re-apply the volume: set 0.59 first and then 0.6 again, which forces the volume value to be sent to the player once more
     Timer { id: kick; interval: 400; onTriggered: { if (pane.playUrl !== "" && !pane.suspended) { pane.vol = 0.59; pane.vol = 0.6; } } }
     Connections {
         target: video
         function onPlaybackStateChanged() {
-            if (video.playbackState !== 1) return;
+            if (video.playbackState !== 1) { pane.live = false; return; }
+            pane.live = pane.playUrl !== "" && pane.playUrl === pane.videoUrl;
             kick.restart();
             watchdog.stop();
             if (pane.playUrl !== "" && pane.playUrl !== pane.grabbedUrl && pane.storedStill === "")
@@ -67,6 +74,7 @@ Item {
     // A new game selected: stop what is playing, then wait until scrolling stops (a short moment) and ask for the new video
     function reselect() {
         video.pause();
+        live = false;
         want("");
         polls = 0;
         storedStill = (cache && videoUrl !== "") ? cache.posterSource(videoUrl) : "";
@@ -171,7 +179,7 @@ Item {
         source: pane.stillUrl
         fillMode: pane.letterbox ? Image.PreserveAspectFit : Image.Stretch
         asynchronous: true
-        opacity: video.playbackState === 1 ? 0 : 1
+        opacity: pane.live ? 0 : 1
         Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutQuad } }
     }
     // video
@@ -180,7 +188,7 @@ Item {
         anchors.fill: parent
         // Visible as soon as it has a source, even while it loads: the output surface is then set up early, and the still above covers it until the first frame runs
         visible: pane.playUrl !== ""
-        opacity: video.playbackState === 1 ? 1 : 0
+        opacity: pane.live ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutQuad } }
         source: pane.playUrl
         autoPlay: true
