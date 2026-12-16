@@ -176,6 +176,32 @@ void add_metadata_fingerprints(QJsonArray& out, const QString& dir_path)
     }
 }
 
+// PoniaEmu: the games themselves live in the game directories, so a list restored from the cache is only as good
+// as the state they were in when it was saved. Their own timestamps (and those of the system directories one level
+// down, which is where a game usually appears or disappears) are part of the fingerprint, so adding or removing a
+// game costs one full scan and everything else starts from the cache.
+void add_game_dir_fingerprints(QJsonArray& out, const QString& dir_path)
+{
+    const QDir dir(dir_path);
+    if (!dir.exists())
+        return;
+
+    QJsonObject item;
+    item[QStringLiteral("path")] = dir.absolutePath();
+    item[QStringLiteral("mtime")] = QString::number(QFileInfo(dir.absolutePath()).lastModified().toMSecsSinceEpoch());
+
+    QJsonArray sub_dirs;
+    const QFileInfoList sub_infos = dir.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
+    for (const QFileInfo& sub_info : sub_infos) {
+        QJsonObject sub_item;
+        sub_item[QStringLiteral("name")] = sub_info.fileName();
+        sub_item[QStringLiteral("mtime")] = QString::number(sub_info.lastModified().toMSecsSinceEpoch());
+        sub_dirs.append(sub_item);
+    }
+    item[QStringLiteral("sub_dirs")] = sub_dirs;
+    out.append(item);
+}
+
 QJsonObject collection_to_json(const model::Collection& collection)
 {
     QJsonObject obj;
@@ -269,6 +295,11 @@ QString GameDataCache::buildFingerprint(
     for (const QString& dir : sctx.root_game_dirs())
         add_metadata_fingerprints(metadata_files, dir);
     root[QStringLiteral("metadata_files")] = metadata_files;
+
+    QJsonArray game_dirs;
+    for (const QString& dir : sctx.root_game_dirs())
+        add_game_dir_fingerprints(game_dirs, dir);
+    root[QStringLiteral("game_dirs")] = game_dirs;
 
     const QJsonDocument doc(root);
     const QByteArray hash = QCryptographicHash::hash(doc.toJson(QJsonDocument::Compact), QCryptographicHash::Sha256).toHex();
