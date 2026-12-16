@@ -4,20 +4,21 @@
 #
 # Fill in the release notes template (etc/release/notes.md.in) and check them against the files that are going to be attached.
 #
-#   sh etc/release/make_notes.sh <tag> <stamp> [dist-folder] > notes.md
+#   sh etc/release/make_notes.sh <tag> <file-id> [dist-folder] > notes.md
 #
-#   tag     release tag, for example v1.0.0 (the notes show the version without the "v")
-#   stamp   the date.commit part of the file names, for example 20261123.56902eb2
-#   dist    optional: folder holding the files to attach; every file name the notes mention must exist there
+#   tag      release tag, for example v1.1.0 or v1.1.0-rc1 (the title shows it without the "v"; download links use it)
+#   file-id  what follows "PoniaEmu_" in the file names, for example v1.1.0-20261216.6f307d95. It comes from the files, not
+#            from the tag: a pre-release tag (v1.1.0-rc1) still carries files named after the program version (v1.1.0).
+#   dist     optional: folder holding the files to attach; every file name the notes mention must exist there
 set -eu
 
-TAG=${1:?usage: make_notes.sh <tag> <stamp> [dist-folder]}
-STAMP=${2:?usage: make_notes.sh <tag> <stamp> [dist-folder]}
+TAG=${1:?usage: make_notes.sh <tag> <file-id> [dist-folder]}
+FILEID=${2:?usage: make_notes.sh <tag> <file-id> [dist-folder]}
 DIST=${3:-}
 HERE=$(cd "$(dirname "$0")" && pwd)
 CHANGES="$HERE/changes.md"   # the "What's new" list of this version; the app shows it in its update dialog
 [ -s "$CHANGES" ] || { echo "make_notes.sh: $CHANGES is missing or empty" >&2; exit 1; }
-OUT=$(sed -e "s/@TAG@/$TAG/g" -e "s/@STAMP@/$STAMP/g" -e "s/@VERSION@/${TAG#v}/g" "$HERE/notes.md.in" \
+OUT=$(sed -e "s/@TAG@/$TAG/g" -e "s/@FILEID@/$FILEID/g" -e "s/@VERSION@/${TAG#v}/g" "$HERE/notes.md.in" \
     | awk -v f="$CHANGES" '$0 == "@CHANGES@" { while ((getline l < f) > 0) print l; next } { print }')
 
 if printf '%s\n' "$OUT" | grep -q '@[A-Z]*@'; then

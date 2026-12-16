@@ -18,7 +18,8 @@ R=ponia2026/PoniaEmu
 TAG=${1:?usage: add_armhf.sh <tag> <package>}
 PKG=${2:?usage: add_armhf.sh <tag> <package>}
 NAME=$(basename "$PKG")
-case "$NAME" in PoniaEmu_${TAG}-*_linux-armhf.tar.gz) ;; *) echo "$NAME is not the armhf package of $TAG" >&2; exit 1 ;; esac
+# File names carry the program version, not the tag (a pre-release tag such as v1.1.0-rc1 has v1.1.0 files)
+case "$NAME" in PoniaEmu_v*_linux-armhf.tar.gz) ;; *) echo "$NAME is not an armhf package" >&2; exit 1 ;; esac
 tar -tzf "$PKG" | grep -qx 'bin/poniaemu' || { echo "$NAME has no bin/poniaemu" >&2; exit 1; }
 
 gh release view "$TAG" --repo $R >/dev/null || { echo "release $TAG does not exist (yet)" >&2; exit 1; }

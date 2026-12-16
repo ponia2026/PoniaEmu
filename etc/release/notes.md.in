@@ -12,11 +12,11 @@ for the supported systems, setup and build instructions.
 
 | File | For |
 | --- | --- |
-| `PoniaEmu_@TAG@-@STAMP@_v8a.apk` | Android, 64-bit (arm64-v8a), Android 6.0 or newer |
-| `PoniaEmu_@TAG@-@STAMP@_v7a.apk` | Android, 32-bit (armeabi-v7a), Android 6.0 or newer |
-| `PoniaEmu_@TAG@-@STAMP@_linux-x86_64.tar.gz` | Linux, 64-bit PC |
-| `PoniaEmu_@TAG@-@STAMP@_linux-arm64.tar.gz` | Linux, ARM 64-bit |
-| `PoniaEmu_@TAG@-@STAMP@_linux-armhf.tar.gz` | Linux, ARM 32-bit |
+| `PoniaEmu_@FILEID@_v8a.apk` | Android, 64-bit (arm64-v8a), Android 6.0 or newer |
+| `PoniaEmu_@FILEID@_v7a.apk` | Android, 32-bit (armeabi-v7a), Android 6.0 or newer |
+| `PoniaEmu_@FILEID@_linux-x86_64.tar.gz` | Linux, 64-bit PC |
+| `PoniaEmu_@FILEID@_linux-arm64.tar.gz` | Linux, ARM 64-bit |
+| `PoniaEmu_@FILEID@_linux-armhf.tar.gz` | Linux, ARM 32-bit |
 | `SHA256SUMS.txt` | Checksums of all files above |
 
 ### Install on Android (directly on the device, no PC, no root, no adb)
@@ -51,15 +51,15 @@ Over the network, connect first with `adb connect <device-ip>:5555`.
 64-bit:
 
 ```sh
-curl -fLO https://github.com/ponia2026/PoniaEmu/releases/download/@TAG@/PoniaEmu_@TAG@-@STAMP@_v8a.apk
-adb install -r PoniaEmu_@TAG@-@STAMP@_v8a.apk
+curl -fLO https://github.com/ponia2026/PoniaEmu/releases/download/@TAG@/PoniaEmu_@FILEID@_v8a.apk
+adb install -r PoniaEmu_@FILEID@_v8a.apk
 ```
 
 32-bit:
 
 ```sh
-curl -fLO https://github.com/ponia2026/PoniaEmu/releases/download/@TAG@/PoniaEmu_@TAG@-@STAMP@_v7a.apk
-adb install -r PoniaEmu_@TAG@-@STAMP@_v7a.apk
+curl -fLO https://github.com/ponia2026/PoniaEmu/releases/download/@TAG@/PoniaEmu_@FILEID@_v7a.apk
+adb install -r PoniaEmu_@FILEID@_v7a.apk
 ```
 
 On Windows PowerShell, write `curl.exe` instead of `curl`.
