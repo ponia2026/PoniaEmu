@@ -12,3 +12,4 @@
 - Corrigé : sous Android 11 et versions ultérieures, l’application pouvait ne pas s’installer.
 - Corrigé : sous Android 10 et versions ultérieures, l’application se fermait au lieu de redémarrer lors d’un changement de thème.
 - Corrigé : sur certains boîtiers TV sous Linux, le son HDMI était parfois absent.
+- Corrigé : l'application pouvait se fermer seule après un moment dans la liste de jeux (plantage en conservant la première image d'une vidéo).

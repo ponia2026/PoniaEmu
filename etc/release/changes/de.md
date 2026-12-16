@@ -12,3 +12,4 @@
 - Behoben: Unter Android 11 und neuer ließ sich die App manchmal nicht installieren.
 - Behoben: Unter Android 10 und neuer wurde die App beim Wechsel des Themes geschlossen statt neu gestartet.
 - Behoben: Auf manchen Linux-TV-Boxen gab es über HDMI manchmal keinen Ton.
+- Behoben: Die App konnte sich nach einiger Zeit in der Spieleliste selbst schließen (Absturz beim Ablegen des ersten Videobildes).
