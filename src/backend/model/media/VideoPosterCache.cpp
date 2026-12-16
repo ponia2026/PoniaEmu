@@ -74,11 +74,11 @@ void prefetch_loop()
             path = g_queue.takeFirst();
         }
 
-        const QString key = VideoPosterCache::keyFor(path);
+        const QString key = model::VideoPosterCache::keyFor(path);
         if (key.isEmpty())
             continue;
 
-        const QString target = VideoPosterCache::cacheDir() % QLatin1Char('/') % key % SUFFIX;
+        const QString target = model::VideoPosterCache::cacheDir() % QLatin1Char('/') % key % SUFFIX;
         if (QFileInfo::exists(target))
             continue;
 
@@ -94,7 +94,7 @@ void prefetch_loop()
         QFile::remove(part);
     }
 
-    VideoPosterCache::trimToLimit();
+    model::VideoPosterCache::trimToLimit();
 }
 #endif
 } // namespace
