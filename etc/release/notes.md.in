@@ -12,12 +12,12 @@ for the supported systems, setup and build instructions.
 
 | File | For |
 | --- | --- |
-| `PoniaEmu_@FILEID@_v8a.apk` | Android, 64-bit (arm64-v8a), Android 6.0 or newer |
-| `PoniaEmu_@FILEID@_v7a.apk` | Android, 32-bit (armeabi-v7a), Android 6.0 or newer |
-| `PoniaEmu_@FILEID@_linux-x86_64.tar.gz` | Linux, 64-bit PC |
-| `PoniaEmu_@FILEID@_linux-arm64.tar.gz` | Linux, ARM 64-bit |
-| `PoniaEmu_@FILEID@_linux-armhf.tar.gz` | Linux, ARM 32-bit |
-| `SHA256SUMS.txt` | Checksums of all files above |
+| [PoniaEmu_@FILEID@_v8a.apk](https://github.com/ponia2026/PoniaEmu/releases/download/@TAG@/PoniaEmu_@FILEID@_v8a.apk) | Android, 64-bit (arm64-v8a), Android 6.0 or newer |
+| [PoniaEmu_@FILEID@_v7a.apk](https://github.com/ponia2026/PoniaEmu/releases/download/@TAG@/PoniaEmu_@FILEID@_v7a.apk) | Android, 32-bit (armeabi-v7a), Android 6.0 or newer |
+| [PoniaEmu_@FILEID@_linux-x86_64.tar.gz](https://github.com/ponia2026/PoniaEmu/releases/download/@TAG@/PoniaEmu_@FILEID@_linux-x86_64.tar.gz) | Linux, 64-bit PC |
+| [PoniaEmu_@FILEID@_linux-arm64.tar.gz](https://github.com/ponia2026/PoniaEmu/releases/download/@TAG@/PoniaEmu_@FILEID@_linux-arm64.tar.gz) | Linux, ARM 64-bit |
+| [PoniaEmu_@FILEID@_linux-armhf.tar.gz](https://github.com/ponia2026/PoniaEmu/releases/download/@TAG@/PoniaEmu_@FILEID@_linux-armhf.tar.gz) | Linux, ARM 32-bit |
+| [SHA256SUMS.txt](https://github.com/ponia2026/PoniaEmu/releases/download/@TAG@/SHA256SUMS.txt) | Checksums of all files above |
 
 ### Install on Android (directly on the device, no PC, no root, no adb)
 
@@ -69,7 +69,7 @@ installed. Remove it first with `adb uninstall org.ponia.PoniaEmu` (this also de
 ### Install on Linux (one command)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ponia2026/PoniaEmu/qt6/etc/linux/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/ponia2026/PoniaEmu/@TAG@/etc/linux/install.sh | VERSION=@TAG@ sh
 ```
 
 The script picks the right package for your system (x86_64, arm64 or armhf), checks its SHA-256, installs the Qt 6
@@ -85,9 +85,9 @@ On a box **without a desktop** (a TV box or a small board) the script also:
 
 On a console without a desktop, `poniaemu` picks the connected screen output (HDMI first) by itself.
 
-- Read the script first if you like: [install.sh](https://github.com/ponia2026/PoniaEmu/blob/qt6/etc/linux/install.sh).
-- Install this exact version: `curl -fsSL https://raw.githubusercontent.com/ponia2026/PoniaEmu/qt6/etc/linux/install.sh | VERSION=@TAG@ sh`
-- Remove it again: `curl -fsSL https://raw.githubusercontent.com/ponia2026/PoniaEmu/qt6/etc/linux/install.sh | sh -s -- --uninstall`
+- Read the script first if you like: [install.sh](https://github.com/ponia2026/PoniaEmu/blob/@TAG@/etc/linux/install.sh).
+- Always install the newest release instead: the same command without `VERSION=@TAG@`.
+- Remove it again: `curl -fsSL https://raw.githubusercontent.com/ponia2026/PoniaEmu/@TAG@/etc/linux/install.sh | sh -s -- --uninstall`
 - Prefer to do it by hand? Download the matching `.tar.gz`, then `sudo tar -xzf <file> -C /usr/local`.
 
 Requirements: an apt-based system (Debian, Ubuntu, Armbian and similar) with Qt 6.4 or newer and glibc 2.34 or newer,
