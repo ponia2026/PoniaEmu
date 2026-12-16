@@ -36,6 +36,7 @@
 #include "model/gaming/Assets.h"
 #include "model/gaming/GameFile.h"
 #include "model/internal/Internal.h"
+#include "model/media/VideoPosterCache.h"
 #include "utils/FolderListModel.h"
 #include "SortFilterProxyModel/qqmlsortfilterproxymodel.h"
 #include "SortFilterProxyModel/filters/filtersqmltypes.h"
@@ -439,6 +440,7 @@ void register_api_classes()
         qmlRegisterUncreatableType<model::DeviceInfo>(API_URI, 0, 13, "Device", error_msg);
         qmlRegisterUncreatableType<model::CoreInstaller>(API_URI, 0, 14, "CoreInstaller", error_msg);
         qmlRegisterUncreatableType<model::UpdateChecker>(API_URI, 0, 15, "UpdateChecker", error_msg);
+        qmlRegisterUncreatableType<model::VideoPosterCache>(API_URI, 0, 16, "VideoPosterCache", error_msg);
     }
 
     // QML utilities

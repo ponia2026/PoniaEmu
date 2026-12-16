@@ -19,6 +19,7 @@
 
 #include "Paths.h"
 #include "imggen/BlurhashProvider.h"
+#include "model/media/VideoPosterCache.h"
 #include "utils/DiskCachedNAM.h"
 
 #ifdef Q_OS_ANDROID
@@ -75,6 +76,7 @@ void FrontendLayer::rebuild(bool after_game)
     m_engine->setNetworkAccessManagerFactory(new DiskCachedNAMFactory);
 
     m_engine->addImageProvider(QStringLiteral("blurhash"), new BlurhashProvider);
+    m_engine->addImageProvider(QStringLiteral("videoposters"), new model::VideoPosterProvider);
 #ifdef Q_OS_ANDROID
     m_engine->addImageProvider(QStringLiteral("androidicons"), new AndroidAppIconProvider);
 #endif
