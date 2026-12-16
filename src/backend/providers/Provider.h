@@ -50,6 +50,9 @@ public:
     Provider& setEnabled(bool);
 
     virtual Provider& run(SearchContext&) { return *this; }
+    // Runs before the game index cache is checked, on every scan. A provider that writes files the scan depends on
+    // (such as metadata files) does it here, so that the cache sees the new files and a full scan follows.
+    virtual void prepare(SearchContext&) {}
 
     // events
     virtual void onGameFavoriteChanged(const std::vector<model::Game*>&) {}

@@ -1,0 +1,9 @@
+pegasus_add_provider(
+    SOURCES
+        PegasusImport.cpp
+        PegasusImport.h
+        PegasusImportProvider.cpp
+        PegasusImportProvider.h
+    PLATFORMS
+        ALL
+)
