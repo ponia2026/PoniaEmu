@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Equuleus Works
 // Top right of the game page: play the video if there is one, otherwise show the screenshot / cover / system icon.
-// A still of the video's first frame (kept by the app, see VideoPosterCache) is put on the screen the moment a game is
-// selected, and the video is faded in over it once it really runs; that way the pane is never empty while the player
-// starts. Videos and screenshots are always stretched to fill the frame (the layout ratio is decided by the system; any
-// other ratio is stretched by force); the game logo is overlaid at the bottom right.
+// A still of the video's first frame (kept by the app, see VideoPosterCache, and taken ahead of time for the whole game
+// list in the background) is put on the screen the moment a game is selected, and the video is faded in over it once it
+// really runs; that way the pane is never empty while the player starts. Videos and screenshots are always stretched to
+// fill the frame (the layout ratio is decided by the system; any other ratio is stretched by force); the game logo is
+// overlaid at the bottom right.
 import QtQuick 2.15
 import QtMultimedia 5.15
 
@@ -62,7 +63,7 @@ Item {
         }
     }
 
-    // A new game selected: stop what is playing, then wait until scrolling stops (0.25 s) and ask for the new video
+    // A new game selected: stop what is playing, then wait until scrolling stops (a short moment) and ask for the new video
     function reselect() {
         video.pause();
         want("");
@@ -72,7 +73,7 @@ Item {
     onVideoUrlChanged: reselect()
     onGameChanged: reselect()
     Component.onCompleted: reselect()
-    Timer { id: delay; interval: 250; onTriggered: pane.want(pane.suspended ? "" : pane.videoUrl) }
+    Timer { id: delay; interval: 180; onTriggered: pane.want(pane.suspended ? "" : pane.videoUrl) }
     onSuspendedChanged: { if (suspended) { delay.stop(); want(""); } else delay.restart(); }
 
     function want(url) {
@@ -83,7 +84,7 @@ Item {
     // One step toward wantUrl: wait while the player is loading, clear the old source first, then set the new one
     Timer {
         id: step
-        interval: 80
+        interval: 50
         onTriggered: {
             if (pane.playUrl === pane.wantUrl) {
                 if (pane.failed) pane.recover();
@@ -140,11 +141,11 @@ Item {
     // use the same translucent background as the other systems, so that the system pages look consistent
     Rectangle { anchors.fill: parent; color: (pane.letterbox && (pane.stillUrl !== "" || pane.playUrl !== "")) ? "#000000" : Qt.rgba(0, 0, 0, 0.18) }
 
-    // fallback: system icon
+    // fallback: system icon (kept on the screen while the player starts, so the pane is not empty; the video covers it)
     Image {
         anchors.centerIn: parent
         width: parent.width * 0.4; height: parent.height * 0.5
-        visible: pane.stillUrl === "" && pane.playUrl === ""
+        visible: pane.stillUrl === ""
         source: pane.fallbackIcon
         fillMode: Image.PreserveAspectFit
         opacity: 0.9

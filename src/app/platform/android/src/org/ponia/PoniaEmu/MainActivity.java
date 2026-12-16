@@ -550,4 +550,39 @@ public class MainActivity extends org.qtproject.qt.android.bindings.QtActivity {
             new File(path));
         return uri.toString();
     }
+
+    // One frame of a video file, written as a JPEG of the given width to outPath. Used for the still that the game page
+    // puts on the screen before the preview video itself runs. Returns an empty string on success, otherwise the error.
+    public static String grabVideoStill(String path, String outPath, int width, long timeUs) {
+        android.media.MediaMetadataRetriever retriever = new android.media.MediaMetadataRetriever();
+        Bitmap bmp = null;
+        Bitmap scaled = null;
+        try {
+            retriever.setDataSource(path);
+            bmp = retriever.getFrameAtTime(timeUs, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+            if (bmp == null)
+                return "no frame";
+            final int w = (width > 0 && bmp.getWidth() > width) ? width : bmp.getWidth();
+            final int h = Math.max(1, bmp.getHeight() * w / Math.max(1, bmp.getWidth()));
+            scaled = Bitmap.createScaledBitmap(bmp, w, h, true);
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(outPath)) {
+                scaled.compress(Bitmap.CompressFormat.JPEG, 82, out);
+            }
+            return "";
+        }
+        catch (Throwable t) {
+            return String.valueOf(t);
+        }
+        finally {
+            if (scaled != null && scaled != bmp)
+                scaled.recycle();
+            if (bmp != null)
+                bmp.recycle();
+            try {
+                retriever.release();
+            }
+            catch (Throwable ignored) {
+            }
+        }
+    }
 }

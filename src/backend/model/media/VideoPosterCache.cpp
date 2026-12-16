@@ -14,7 +14,13 @@
 #include <QStringBuilder>
 #include <QUrl>
 #include <algorithm>
+#include <mutex>
+#include <thread>
 #include <utility>
+
+#ifdef Q_OS_ANDROID
+#include "platform/AndroidHelpers.h"
+#endif
 
 
 namespace {
@@ -46,6 +52,51 @@ bool is_blank(const QImage& image)
     }
     return max_lum - min_lum < 8;
 }
+
+// ---- background prefetch (Android only) ----
+// One frame of a video can be decoded on its own by the system retriever, without starting a player for it: that is
+// quick enough to do for a whole game list in the background, so every game has its still from the first visit on.
+#ifdef Q_OS_ANDROID
+std::mutex g_queue_mutex;
+QStringList g_queue;
+bool g_worker_running = false;
+
+void prefetch_loop()
+{
+    for (;;) {
+        QString path;
+        {
+            std::lock_guard<std::mutex> lock(g_queue_mutex);
+            if (g_queue.isEmpty()) {
+                g_worker_running = false;
+                break;
+            }
+            path = g_queue.takeFirst();
+        }
+
+        const QString key = VideoPosterCache::keyFor(path);
+        if (key.isEmpty())
+            continue;
+
+        const QString target = VideoPosterCache::cacheDir() % QLatin1Char('/') % key % SUFFIX;
+        if (QFileInfo::exists(target))
+            continue;
+
+        // The very first frame is often still fading in from black, so a second moment is tried when it is flat
+        const QString part = target % QLatin1String(".part");
+        for (const qint64 at : { qint64(0), qint64(1500000) }) {
+            if (!android::grab_video_still(local_path(path), part, POSTER_WIDTH, at).isEmpty())
+                continue;
+            const QImage image(part);
+            if (!image.isNull() && !is_blank(image) && QFile::rename(part, target))
+                break;
+        }
+        QFile::remove(part);
+    }
+
+    VideoPosterCache::trimToLimit();
+}
+#endif
 } // namespace
 
 
@@ -98,6 +149,28 @@ void VideoPosterCache::savePoster(const QString& video_path, const QImage& image
 
     m_saved.insert(key);
     store(key, image);
+}
+
+void VideoPosterCache::prefetch(const QStringList& video_paths)
+{
+#ifdef Q_OS_ANDROID
+    bool start = false;
+    {
+        std::lock_guard<std::mutex> lock(g_queue_mutex);
+        for (const QString& path : video_paths) {
+            if (!path.isEmpty() && !g_queue.contains(path))
+                g_queue.append(path);
+        }
+        if (!g_worker_running && !g_queue.isEmpty()) {
+            g_worker_running = true;
+            start = true;
+        }
+    }
+    if (start)
+        std::thread(prefetch_loop).detach();
+#else
+    Q_UNUSED(video_paths);
+#endif
 }
 
 void VideoPosterCache::store(const QString& key, const QImage& image)
