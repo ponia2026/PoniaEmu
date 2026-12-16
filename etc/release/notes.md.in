@@ -4,6 +4,10 @@ A game launcher with a built-in Libretro player (PoniaPlay). Play 20+ retro syst
 Based on Pegasus Frontend, ported to Qt 6. See the [README](https://github.com/ponia2026/PoniaEmu#readme)
 for the supported systems, setup and build instructions.
 
+### What's new
+
+@CHANGES@
+
 ### Downloads
 
 | File | For |

@@ -235,12 +235,46 @@ Window {
 
         function hideMaybe() {
             if (focus && !dataLoading && !skinLoading) {
-                content.focus = true;
+                if (updateDialog.active)
+                    updateDialog.focus = true;
+                else
+                    content.focus = true;
                 Internal.scanner.reset();
             }
         }
 
         onSkinLoadingChanged: hideMaybe()
         onDataLoadingChanged: hideMaybe()
+    }
+
+
+    // Mandatory app update (found by the startup check): on top of everything, holds the focus until it is done
+    Loader {
+        id: updateDialog
+        anchors.fill: parent
+        z: 100
+
+        active: api.update.required
+        source: "dialogs/UpdateDialog.qml"
+
+        onActiveChanged: {
+            if (active)
+                focus = true;
+            else if (Internal.scanner.running)
+                splashScreen.focus = true;
+            else {
+                content.focus = true;
+                Internal.scanner.reset();
+            }
+        }
+        onLoaded: item.focus = focus
+        onFocusChanged: if (item) item.focus = focus
+    }
+    Connections {
+        target: api.update
+        function onRestartRequested() {
+            theme.source = "";
+            Internal.system.quit();
+        }
     }
 }

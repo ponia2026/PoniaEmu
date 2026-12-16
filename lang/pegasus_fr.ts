@@ -791,4 +791,88 @@ dans les répertoires suivants :</translation>
         <translation>Impossible de créer le dossier des cœurs.</translation>
     </message>
 </context>
+<context>
+    <name>UpdateDialog</name>
+    <message>
+        <source>Downloading the update…</source>
+        <translation>Téléchargement de la mise à jour…</translation>
+    </message>
+    <message>
+        <source>Installing the update…</source>
+        <translation>Installation de la mise à jour…</translation>
+    </message>
+    <message>
+        <source>Restarting…</source>
+        <translation>Redémarrage…</translation>
+    </message>
+    <message>
+        <source>Update failed</source>
+        <translation>Échec de la mise à jour</translation>
+    </message>
+    <message>
+        <source>A new version is available</source>
+        <translation>Une nouvelle version est disponible</translation>
+    </message>
+    <message>
+        <source>PoniaEmu %1 will be updated to %2.</source>
+        <translation>PoniaEmu %1 va être mis à jour vers %2.</translation>
+    </message>
+    <message>
+        <source>Confirm the installation on the screen that opened. If you closed it, press the button below to open it again.</source>
+        <translation>Confirmez l’installation sur l’écran qui s’est ouvert. Si vous l’avez fermé, appuyez sur le bouton ci-dessous pour le rouvrir.</translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
+        <source>Open the installer again</source>
+        <translation>Rouvrir le programme d’installation</translation>
+    </message>
+    <message>
+        <source>Update now</source>
+        <translation>Mettre à jour</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>Plus tard</translation>
+    </message>
+</context>
+<context>
+    <name>model::UpdateChecker</name>
+    <message>
+        <source>Download failed: %1</source>
+        <translation>Échec du téléchargement : %1</translation>
+    </message>
+    <message>
+        <source>The downloaded file is damaged. Please try again.</source>
+        <translation>Le fichier téléchargé est endommagé. Veuillez réessayer.</translation>
+    </message>
+    <message>
+        <source>Cannot write %1.</source>
+        <translation>Impossible d’écrire %1.</translation>
+    </message>
+    <message>
+        <source>Cannot open the installer: %1</source>
+        <translation>Impossible d’ouvrir le programme d’installation : %1</translation>
+    </message>
+    <message>
+        <source>Updating is not supported on this system.</source>
+        <translation>La mise à jour n’est pas prise en charge sur ce système.</translation>
+    </message>
+    <message>
+        <source>No permission to write to %1. Update from a terminal with:
+%2</source>
+        <translation>Pas d’autorisation d’écriture dans %1. Mettez à jour depuis un terminal avec :
+%2</translation>
+    </message>
+    <message>
+        <source>Installing failed: %1</source>
+        <translation>Échec de l’installation : %1</translation>
+    </message>
+    <message>
+        <source>The update is installed. Please start PoniaEmu again.</source>
+        <translation>La mise à jour est installée. Veuillez relancer PoniaEmu.</translation>
+    </message>
+</context>
 </TS>

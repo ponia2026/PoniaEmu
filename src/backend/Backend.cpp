@@ -438,6 +438,7 @@ void register_api_classes()
         qmlRegisterUncreatableType<model::GamepadManager>(API_URI, 0, 12, "GamepadManager", error_msg);
         qmlRegisterUncreatableType<model::DeviceInfo>(API_URI, 0, 13, "Device", error_msg);
         qmlRegisterUncreatableType<model::CoreInstaller>(API_URI, 0, 14, "CoreInstaller", error_msg);
+        qmlRegisterUncreatableType<model::UpdateChecker>(API_URI, 0, 15, "UpdateChecker", error_msg);
     }
 
     // QML utilities

@@ -687,4 +687,88 @@ in the following directories:</source>
         <translation>無法建立核心資料夾。</translation>
     </message>
 </context>
+<context>
+    <name>UpdateDialog</name>
+    <message>
+        <source>Downloading the update…</source>
+        <translation>正在下載更新…</translation>
+    </message>
+    <message>
+        <source>Installing the update…</source>
+        <translation>正在安裝更新…</translation>
+    </message>
+    <message>
+        <source>Restarting…</source>
+        <translation>正在重新啟動…</translation>
+    </message>
+    <message>
+        <source>Update failed</source>
+        <translation>更新失敗</translation>
+    </message>
+    <message>
+        <source>A new version is available</source>
+        <translation>有新版本</translation>
+    </message>
+    <message>
+        <source>PoniaEmu %1 will be updated to %2.</source>
+        <translation>PoniaEmu %1 將更新到 %2。</translation>
+    </message>
+    <message>
+        <source>Confirm the installation on the screen that opened. If you closed it, press the button below to open it again.</source>
+        <translation>請在跳出的畫面中確認安裝。如果已經關掉，按下面的按鈕再打開一次。</translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <translation>重試</translation>
+    </message>
+    <message>
+        <source>Open the installer again</source>
+        <translation>再次打開安裝程式</translation>
+    </message>
+    <message>
+        <source>Update now</source>
+        <translation>立即更新</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>稍後</translation>
+    </message>
+</context>
+<context>
+    <name>model::UpdateChecker</name>
+    <message>
+        <source>Download failed: %1</source>
+        <translation>下載失敗：%1</translation>
+    </message>
+    <message>
+        <source>The downloaded file is damaged. Please try again.</source>
+        <translation>下載的檔案已損壞，請再試一次。</translation>
+    </message>
+    <message>
+        <source>Cannot write %1.</source>
+        <translation>無法寫入 %1。</translation>
+    </message>
+    <message>
+        <source>Cannot open the installer: %1</source>
+        <translation>無法打開安裝程式：%1</translation>
+    </message>
+    <message>
+        <source>Updating is not supported on this system.</source>
+        <translation>這個系統不支援自動更新。</translation>
+    </message>
+    <message>
+        <source>No permission to write to %1. Update from a terminal with:
+%2</source>
+        <translation>沒有寫入 %1 的權限。請在終端機裡用這條指令更新：
+%2</translation>
+    </message>
+    <message>
+        <source>Installing failed: %1</source>
+        <translation>安裝失敗：%1</translation>
+    </message>
+    <message>
+        <source>The update is installed. Please start PoniaEmu again.</source>
+        <translation>更新已安裝，請重新啟動 PoniaEmu。</translation>
+    </message>
+</context>
 </TS>

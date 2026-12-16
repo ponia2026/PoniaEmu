@@ -443,50 +443,87 @@ public class MainActivity extends org.qtproject.qt.android.bindings.QtActivity {
     }
 
     // ---- File download over the system TLS stack (Qt 6.4 on Android has no usable TLS backend without bundled OpenSSL) ----
-    private static volatile String m_dl_state = "idle";   // idle | running | done | error
-    private static volatile long m_dl_done = 0, m_dl_total = 0;
-    private static volatile String m_dl_error = "";
+    // One download at a time per Downloader; the cores and the app update each have their own, so they never mix.
+    private static final class Downloader {
+        private volatile String state = "idle";   // idle | running | done | error
+        private volatile long done = 0, total = 0;
+        private volatile String error = "";
+
+        void start(final String url_str, final String dest_path) {
+            state = "running"; done = 0; total = 0; error = "";
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    java.net.HttpURLConnection conn = null;
+                    try {
+                        conn = (java.net.HttpURLConnection) new java.net.URL(url_str).openConnection();
+                        conn.setConnectTimeout(20000);
+                        conn.setReadTimeout(30000);
+                        conn.setInstanceFollowRedirects(true);
+                        final int code = conn.getResponseCode();
+                        if (code != 200)
+                            throw new java.io.IOException("HTTP " + code);
+                        total = conn.getContentLengthLong();
+                        try (java.io.InputStream in = conn.getInputStream();
+                             java.io.FileOutputStream out = new java.io.FileOutputStream(dest_path)) {
+                            byte[] buf = new byte[65536];
+                            int n;
+                            while ((n = in.read(buf)) > 0) {
+                                out.write(buf, 0, n);
+                                done += n;
+                            }
+                        }
+                        state = "done";
+                    }
+                    catch (Exception e) {
+                        error = e.toString();
+                        state = "error";
+                    }
+                    finally {
+                        if (conn != null) conn.disconnect();
+                    }
+                }
+            }).start();
+        }
+
+        // "state|done|total|error"
+        String poll() {
+            return state + "|" + done + "|" + total + "|" + error;
+        }
+    }
+    private static final Downloader m_core_dl = new Downloader();
+    private static final Downloader m_update_dl = new Downloader();
 
     public static void startDownload(final String url_str, final String dest_path) {
-        m_dl_state = "running"; m_dl_done = 0; m_dl_total = 0; m_dl_error = "";
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                java.net.HttpURLConnection conn = null;
-                try {
-                    conn = (java.net.HttpURLConnection) new java.net.URL(url_str).openConnection();
-                    conn.setConnectTimeout(20000);
-                    conn.setReadTimeout(30000);
-                    conn.setInstanceFollowRedirects(true);
-                    final int code = conn.getResponseCode();
-                    if (code != 200)
-                        throw new java.io.IOException("HTTP " + code);
-                    m_dl_total = conn.getContentLengthLong();
-                    try (java.io.InputStream in = conn.getInputStream();
-                         java.io.FileOutputStream out = new java.io.FileOutputStream(dest_path)) {
-                        byte[] buf = new byte[65536];
-                        int n;
-                        while ((n = in.read(buf)) > 0) {
-                            out.write(buf, 0, n);
-                            m_dl_done += n;
-                        }
-                    }
-                    m_dl_state = "done";
-                }
-                catch (Exception e) {
-                    m_dl_error = e.toString();
-                    m_dl_state = "error";
-                }
-                finally {
-                    if (conn != null) conn.disconnect();
-                }
-            }
-        }).start();
+        m_core_dl.start(url_str, dest_path);
     }
 
-    // "state|done|total|error"
     public static String pollDownload() {
-        return m_dl_state + "|" + m_dl_done + "|" + m_dl_total + "|" + m_dl_error;
+        return m_core_dl.poll();
+    }
+
+    public static void startUpdateDownload(final String url_str, final String dest_path) {
+        m_update_dl.start(url_str, dest_path);
+    }
+
+    public static String pollUpdateDownload() {
+        return m_update_dl.poll();
+    }
+
+    // Hand a downloaded APK to the system installer. Returns an empty string when the installer was opened, otherwise the error.
+    // On Android 8+ the system asks the user to allow installs from this app the first time (REQUEST_INSTALL_PACKAGES).
+    public static String installApk(String path) {
+        try {
+            final Context c = m_app_context;
+            final Uri uri = FileProvider.getUriForFile(c, "org.ponia.PoniaEmu.files", new File(path));
+            final Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(uri, "application/vnd.android.package-archive");
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            c.startActivity(i);
+            return "";
+        } catch (Exception e) {
+            return e.toString();
+        }
     }
 
     public static String toContentUri(String path) {

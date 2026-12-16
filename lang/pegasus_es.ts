@@ -792,4 +792,88 @@ en los siguientes directorios:</translation>
         <translation>No se puede crear la carpeta de núcleos.</translation>
     </message>
 </context>
+<context>
+    <name>UpdateDialog</name>
+    <message>
+        <source>Downloading the update…</source>
+        <translation>Descargando la actualización…</translation>
+    </message>
+    <message>
+        <source>Installing the update…</source>
+        <translation>Instalando la actualización…</translation>
+    </message>
+    <message>
+        <source>Restarting…</source>
+        <translation>Reiniciando…</translation>
+    </message>
+    <message>
+        <source>Update failed</source>
+        <translation>La actualización falló</translation>
+    </message>
+    <message>
+        <source>A new version is available</source>
+        <translation>Hay una nueva versión</translation>
+    </message>
+    <message>
+        <source>PoniaEmu %1 will be updated to %2.</source>
+        <translation>PoniaEmu %1 se actualizará a %2.</translation>
+    </message>
+    <message>
+        <source>Confirm the installation on the screen that opened. If you closed it, press the button below to open it again.</source>
+        <translation>Confirma la instalación en la pantalla que se abrió. Si la cerraste, pulsa el botón de abajo para abrirla de nuevo.</translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <translation>Reintentar</translation>
+    </message>
+    <message>
+        <source>Open the installer again</source>
+        <translation>Abrir el instalador de nuevo</translation>
+    </message>
+    <message>
+        <source>Update now</source>
+        <translation>Actualizar ahora</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>Más tarde</translation>
+    </message>
+</context>
+<context>
+    <name>model::UpdateChecker</name>
+    <message>
+        <source>Download failed: %1</source>
+        <translation>La descarga falló: %1</translation>
+    </message>
+    <message>
+        <source>The downloaded file is damaged. Please try again.</source>
+        <translation>El archivo descargado está dañado. Inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <source>Cannot write %1.</source>
+        <translation>No se puede escribir %1.</translation>
+    </message>
+    <message>
+        <source>Cannot open the installer: %1</source>
+        <translation>No se puede abrir el instalador: %1</translation>
+    </message>
+    <message>
+        <source>Updating is not supported on this system.</source>
+        <translation>La actualización no es compatible con este sistema.</translation>
+    </message>
+    <message>
+        <source>No permission to write to %1. Update from a terminal with:
+%2</source>
+        <translation>No hay permiso para escribir en %1. Actualiza desde una terminal con:
+%2</translation>
+    </message>
+    <message>
+        <source>Installing failed: %1</source>
+        <translation>La instalación falló: %1</translation>
+    </message>
+    <message>
+        <source>The update is installed. Please start PoniaEmu again.</source>
+        <translation>La actualización está instalada. Vuelve a iniciar PoniaEmu.</translation>
+    </message>
+</context>
 </TS>

@@ -56,6 +56,8 @@ target_sources(pegasus-backend PRIVATE
     keys/Keys.h
     memory/Memory.cpp
     memory/Memory.h
+    update/UpdateChecker.cpp
+    update/UpdateChecker.h
 )
 
 
