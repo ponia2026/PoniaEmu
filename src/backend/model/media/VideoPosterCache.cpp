@@ -173,6 +173,29 @@ void VideoPosterCache::prefetch(const QStringList& video_paths)
 #endif
 }
 
+void VideoPosterCache::prefetchOne(const QString& video_path)
+{
+#ifdef Q_OS_ANDROID
+    if (video_path.isEmpty() || !posterSource(video_path).isEmpty())
+        return;
+
+    bool start = false;
+    {
+        std::lock_guard<std::mutex> lock(g_queue_mutex);
+        g_queue.removeAll(video_path);
+        g_queue.prepend(video_path);
+        if (!g_worker_running) {
+            g_worker_running = true;
+            start = true;
+        }
+    }
+    if (start)
+        std::thread(prefetch_loop).detach();
+#else
+    Q_UNUSED(video_path);
+#endif
+}
+
 void VideoPosterCache::store(const QString& key, const QImage& image)
 {
     if (is_blank(image))
