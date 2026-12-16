@@ -12,3 +12,4 @@
 - Fixed: the app could fail to install on Android 11 and newer.
 - Fixed: on Android 10 and newer the app closed instead of restarting when the theme was changed.
 - Fixed: HDMI sometimes had no sound on some Linux TV boxes.
+- Fixed: the app could close by itself after browsing the game list for a while (a crash while keeping a video's first frame).

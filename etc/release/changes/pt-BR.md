@@ -12,3 +12,4 @@
 - Corrigido: no Android 11 ou mais recente, o app podia não instalar.
 - Corrigido: no Android 10 ou mais recente, o app fechava em vez de reiniciar ao trocar de tema.
 - Corrigido: em alguns TV boxes com Linux, às vezes não havia som pelo HDMI.
+- Corrigido: o aplicativo podia fechar sozinho depois de um tempo na lista de jogos (falha ao guardar o primeiro quadro de um vídeo).
