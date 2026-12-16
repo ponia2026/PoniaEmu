@@ -22,7 +22,11 @@ import QtQuick.Window 2.2
 
 Window {
     id: appWindow
-    visible: true
+    // Hidden until it is complete: a window that is visible while it is created presents one frame in Qt's default
+    // colour (white) before any of the QML below exists, and that frame is the white flash at every start (the system
+    // splash screen in front of it is dark, so the change was white -> black -> splash). The first frame that reaches
+    // the screen is the splash layer instead.
+    visible: false
     width: 1280
     height: 720
     title: "PoniaEmu"
@@ -30,6 +34,8 @@ Window {
 
     visibility: Internal.settings.fullscreen
                 ? Window.FullScreen : Window.AutomaticVisibility
+
+    Component.onCompleted: visible = true
 
     onClosing: {
         theme.source = "";

@@ -35,8 +35,8 @@ QString local_path(const QString& path)
     return url.isLocalFile() ? url.toLocalFile() : path;
 }
 
-// A still that is only one flat colour is a failed capture (a black or white frame), not a picture of the game
-bool is_blank(const QImage& image)
+// The luma range of a still, measured on a thumbnail: a frame of one flat colour (a black or a white one) has none
+std::pair<int, int> luma_range(const QImage& image)
 {
     const QImage small = image.scaled(16, 16, Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
                              .convertToFormat(QImage::Format_RGB32);
@@ -50,7 +50,18 @@ bool is_blank(const QImage& image)
             max_lum = std::max(max_lum, lum);
         }
     }
-    return max_lum - min_lum < 8;
+    return { min_lum, max_lum };
+}
+
+// A still worth keeping: not one flat colour, and not the black a clip may open on (whose brightest pixel stays low
+// even after the encoder's noise)
+bool shows_picture(const QImage& image)
+{
+    if (image.isNull())
+        return false;
+
+    const auto [min_lum, max_lum] = luma_range(image);
+    return max_lum - min_lum >= 8 && max_lum >= 32;
 }
 
 // ---- background prefetch (Android only) ----
@@ -82,15 +93,38 @@ void prefetch_loop()
         if (QFileInfo::exists(target))
             continue;
 
-        // Many clips open on a black or fading frame (a dark title, a starfield), and the very first one is often
-        // not the picture the game is recognised by: a few later moments are tried until one is not flat.
+        // Clips often open on black, or fade in from it, and a still taken during that fade is a grey smear instead of
+        // the game. The clip is walked into in half-second steps and the first moment that shows a picture is taken; if
+        // the moment half a second later shows one too, that one is taken instead (the first can be the very end of the
+        // fade). Key frames are enough to find the spot, the frame itself is only decoded once it is known.
         const QString part = target % QLatin1String(".part");
-        for (const qint64 at : { qint64(0), qint64(1500000), qint64(3000000), qint64(6000000), qint64(10000000) }) {
-            if (!android::grab_video_still(local_path(path), part, POSTER_WIDTH, at).isEmpty())
-                continue;
-            const QImage image(part);
-            if (!image.isNull() && !is_blank(image) && QFile::rename(part, target))
+        const QString src = local_path(path);
+        const auto grab = [&](qint64 at, bool exact) {
+            return android::grab_video_still(src, part, POSTER_WIDTH, at, exact).isEmpty();
+        };
+        const auto shows_picture_now = [&] { return shows_picture(QImage(part)); };
+
+        qint64 found_us = -1;
+        for (qint64 at = 0; at <= 6000000 && found_us < 0; at += 500000) {
+            if (grab(at, false) && shows_picture_now())
+                found_us = at;
+        }
+        // Nothing in the opening seconds: a long title sequence, so the later moments are tried as well
+        for (const qint64 at : { qint64(10000000), qint64(15000000), qint64(20000000) }) {
+            if (found_us >= 0)
                 break;
+            if (grab(at, false) && shows_picture_now())
+                found_us = at;
+        }
+
+        if (found_us >= 0) {
+            if (grab(found_us + 500000, true) && shows_picture_now()) {
+                // part holds the frame half a second in, where a fade is over
+            } else if (!grab(found_us, true) || !shows_picture_now()) {
+                grab(found_us, false);   // last resort: the key frame that was found
+            }
+            if (QFileInfo::exists(part))
+                QFile::rename(part, target);
         }
         QFile::remove(part);
     }
@@ -199,7 +233,7 @@ void VideoPosterCache::prefetchOne(const QString& video_path)
 
 void VideoPosterCache::store(const QString& key, const QImage& image)
 {
-    if (is_blank(image))
+    if (!shows_picture(image))
         return;
 
     QImage poster = image;
