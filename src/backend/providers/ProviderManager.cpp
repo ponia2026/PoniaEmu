@@ -150,7 +150,13 @@ void ProviderManager::run(const bool force_refresh)
         std::tie(m_found_collections, m_found_games) = sctx.finalize();
 
         Log::info(LOGMSG("Game list post-processing took %1ms").arg(finalize_timer.elapsed()));
-        GameDataCache::save(sctx, providers, m_found_collections, m_found_games);
+        // A scan that finds nothing is not worth remembering: it usually means the games were not reachable yet
+        // (an external drive that is still being mounted at boot), and keeping the previous list lets the next
+        // launch start from it instead of from an empty page.
+        if (!m_found_games.empty())
+            GameDataCache::save(sctx, providers, m_found_collections, m_found_games);
+        else
+            Log::info(LOGMSG("No games found, keeping the previous game index cache"));
         emit scanFinished();
     });
 }

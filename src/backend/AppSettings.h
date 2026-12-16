@@ -42,7 +42,10 @@ struct General {
     bool fullscreen = true;
     bool mouse_support = true;
     bool verify_files = true;
-    bool scan_on_launch = true;
+    // Off by default: the game list is restored from the cache file, which is dropped as soon as the game
+    // directories or the metadata files change (see GameDataCache). A full scan at every launch costs several
+    // seconds on a TV box, and only hides the list until it is done.
+    bool scan_on_launch = false;
 #ifdef Q_OS_ANDROID
     // Android runs games as separate apps, so the frontend does not need to be torn down (and tearing it down
     // deadlocks in ~QMediaPlayer on Qt 6.4: the screen stays black after the game ends).
