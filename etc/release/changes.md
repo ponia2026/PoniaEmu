@@ -1,7 +1,0 @@
-- Game packs made for other Pegasus setups (RetroArch launch commands for Windows or Android) are converted automatically when their folder is added: a `metadata.ponia.txt` is written next to the original file, which is left untouched.
-- The data source list keeps only the sources that work: Ponia Media and the new Pegasus import.
-- PoniaEmu checks for a new version at startup and updates itself (Android and Linux).
-- Android 11 and newer: the APK installs again (resources.arsc is stored uncompressed and aligned).
-- Linux with PulseAudio in system mode: PulseAudio no longer opens the HDMI card on its own, so the HDMI output always starts.
-- Reloading the game list keeps the theme loaded and returns to the settings screen it was started from; on Android it no longer freezes after a game preview video has played.
-- Android 10 and newer: switching the theme restarts the app instead of closing it.
