@@ -302,4 +302,11 @@ QString grab_video_still(const QString& path, const QString& out_path, int width
     return result_obj.toString();
 }
 
+void frontend_ready()
+{
+    static constexpr auto JNI_METHOD = "frontendReady";
+    static constexpr auto JNI_SIGNATURE = "()V";
+    QJniObject::callStaticMethod<void>(jni_classname(), JNI_METHOD, JNI_SIGNATURE);
+}
+
 } // namespace android
