@@ -211,6 +211,9 @@ jobs:
           name: apk-${{ matrix.abi }}
           path: dist/*.apk
           if-no-files-found: error
+          # A tag published months later downloads these again (release.yml rebuilds nothing), so they have to outlive
+          # the default 90 days.
+          retention-days: 365
 
   linux:
     name: Linux ${{ matrix.arch }}
@@ -279,3 +282,4 @@ jobs:
           name: linux-${{ matrix.arch }}
           path: dist/*.tar.gz
           if-no-files-found: error
+          retention-days: 365   # see the APK upload above
