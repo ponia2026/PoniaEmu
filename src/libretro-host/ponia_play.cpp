@@ -780,6 +780,10 @@ bool env_cb(unsigned cmd, void* data) {
         F.hw = *cb; F.hw_req = true;
         return true; }
     case RETRO_ENVIRONMENT_GET_LANGUAGE: *(unsigned*)data = RETRO_LANGUAGE_ENGLISH; return true;
+    // The core gave up (PPSSPP asks for this when the boot fails, e.g. the content file vanished after the
+    // frontend listed it). Stop calling retro_run(): PPSSPP keeps its emu thread spinning and would run the
+    // MIPS core with no game loaded, which dereferences a null CPU state and dies.
+    case RETRO_ENVIRONMENT_SHUTDOWN: F.quit = true; return true;
     case RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS:
     case RETRO_ENVIRONMENT_SET_CONTROLLER_INFO:
     case RETRO_ENVIRONMENT_SET_PERFORMANCE_LEVEL:
