@@ -54,6 +54,9 @@ struct General {
     int hide_delay_after_launch = 0; // seconds; negative: never hide
 #endif
     bool show_missing_games = false;
+    // Play the selected game's preview video in the game page. On by default: it is what the game page is
+    // for, and the pane shows the video's still until the player really runs. Themes may ignore this.
+    bool autoplay_video_previews = true;
     QString locale;
     QString theme;
 

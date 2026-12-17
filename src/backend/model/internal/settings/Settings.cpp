@@ -145,6 +145,17 @@ void Settings::setShowMissingGames(bool new_val)
     emit showMissingGamesChanged();
 }
 
+void Settings::setAutoplayVideoPreviews(bool new_val)
+{
+    if (new_val == AppSettings::general.autoplay_video_previews)
+        return;
+
+    AppSettings::general.autoplay_video_previews = new_val;
+    AppSettings::save_config();
+
+    emit autoplayVideoPreviewsChanged();
+}
+
 QStringList Settings::gameDirs() const
 {
     QSet<QString> dirset;

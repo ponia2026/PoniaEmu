@@ -519,6 +519,14 @@ in the following directories:</source>
         <translation>Показывать все найденные игры, включая те, которых может не существовать.</translation>
     </message>
     <message>
+        <source>Autoplay game preview videos</source>
+        <translation>Автовоспроизведение видео-превью</translation>
+    </message>
+    <message>
+        <source>Play the selected game's preview video on the game page. When disabled, only a still of the video is shown.</source>
+        <translation>Воспроизводить видео-превью выбранной игры на её странице. Если выключено, показывается только кадр из видео.</translation>
+    </message>
+    <message>
         <source>Reload all games</source>
         <translation>Перезагрузить все игры</translation>
     </message>

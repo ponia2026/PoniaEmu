@@ -17,6 +17,7 @@
 
 #include "Api.h"
 
+#include "AppSettings.h"
 #include "Log.h"
 #include "model/gaming/Assets.h"
 #include "model/gaming/GameFile.h"
@@ -137,5 +138,15 @@ void ApiObject::onLocaleChanged()
 void ApiObject::onThemeChanged(QString theme_dir)
 {
     m_memory.changeTheme(theme_dir);
+}
+
+bool ApiObject::autoplayVideoPreviews() const
+{
+    return AppSettings::general.autoplay_video_previews;
+}
+
+void ApiObject::onAutoplayVideoPreviewsChanged()
+{
+    emit autoplayVideoPreviewsChanged();
 }
 } // namespace model

@@ -546,6 +546,14 @@ dans les répertoires suivants :</translation>
         <translation>Affiche tous les jeux détectés, y compris ceux qui n’existent peut-être pas.</translation>
     </message>
     <message>
+        <source>Autoplay game preview videos</source>
+        <translation>Lire les vidéos d’aperçu automatiquement</translation>
+    </message>
+    <message>
+        <source>Play the selected game's preview video on the game page. When disabled, only a still of the video is shown.</source>
+        <translation>Lit la vidéo d’aperçu du jeu sélectionné sur la page du jeu. Désactivé, seule une image fixe de la vidéo est affichée.</translation>
+    </message>
+    <message>
         <source>Reload all games</source>
         <translation>Recharger tous les jeux</translation>
     </message>

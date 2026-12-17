@@ -428,6 +428,14 @@ in the following directories:</source>
         <translation>启用/禁用数据源……</translation>
     </message>
     <message>
+        <source>Autoplay game preview videos</source>
+        <translation>自动播放游戏预览视频</translation>
+    </message>
+    <message>
+        <source>Play the selected game's preview video on the game page. When disabled, only a still of the video is shown.</source>
+        <translation>在游戏页面播放所选游戏的预览视频。关闭后只显示视频的一张静止帧。</translation>
+    </message>
+    <message>
         <source>Reload all games</source>
         <translation>重新加载所有游戏</translation>
     </message>
