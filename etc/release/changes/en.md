@@ -10,3 +10,4 @@
 - Fixed: the app could fail to install on Android 11 and newer.
 - Fixed: HDMI sometimes had no sound or looked washed out on some devices.
 - Fixed: the app could go back to the Android home screen on some devices.
+- Fixed: closing a PSP or Saturn game could crash the app.
