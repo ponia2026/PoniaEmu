@@ -431,6 +431,21 @@ FocusScope {
         }
     }
 
+    // ================= colour range =================
+    // Some boxes send full range down the HDMI chain, and a capture stick or a streaming tool that expands it
+    // a second time turns this light theme milky. Squeezing our own output into 16..235 cancels that:
+    // 0.8588 * value + 16, which is exactly #717171 at 14.12% over the whole screen.
+    // Off unless `general.compress-colour-range: true` is written in settings.txt: on a display that shows the
+    // signal correctly it just dulls the theme, and the games (their own window) are not covered by it anyway.
+    readonly property bool compressRange: (typeof api.compressColourRange !== "undefined") ? api.compressColourRange : false
+    Rectangle {
+        anchors.fill: parent
+        z: 1000
+        visible: root.compressRange
+        color: "#717171"
+        opacity: 0.1412
+    }
+
     // ================= keys =================
     // Pegasus key semantics: A=isAccept, B=isCancel, X=isDetails (search), Y=isFilters (add to favourites), L1/R1=isPrevPage/isNextPage
     Keys.onPressed: (event) => {

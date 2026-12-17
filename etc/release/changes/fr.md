@@ -8,5 +8,5 @@
 - Logique de téléchargement des cœurs d'émulateur améliorée.
 - Démarrage plus rapide et lecture des vidéos d’aperçu plus efficace.
 - Corrigé : l'application pouvait refuser de s'installer sur Android 11 et plus récent.
-- Corrigé : le HDMI n'avait parfois pas de son sur certains boîtiers TV Linux.
+- Corrigé : le HDMI n'avait parfois pas de son, et l'image paraissait délavée sur certains appareils.
 - Corrigé : l'application pouvait revenir à l'écran d'accueil Android sur certains appareils.

@@ -8,5 +8,5 @@
 - Improved how the emulator core download works.
 - Faster start, and more efficient game preview video playback.
 - Fixed: the app could fail to install on Android 11 and newer.
-- Fixed: HDMI sometimes had no sound on some Linux TV boxes.
+- Fixed: HDMI sometimes had no sound or looked washed out on some devices.
 - Fixed: the app could go back to the Android home screen on some devices.

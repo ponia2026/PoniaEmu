@@ -43,6 +43,7 @@ enum class ConfigEntryGeneralOption : unsigned char {
     HIDE_DELAY_AFTER_LAUNCH,
     SHOW_MISSING_GAMES,
     AUTOPLAY_VIDEO_PREVIEWS,
+    COMPRESS_COLOUR_RANGE,
     LOCALE,
     THEME,
 };
