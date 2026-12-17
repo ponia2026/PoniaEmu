@@ -61,6 +61,12 @@ endif()
 include(PegasusCommonProps)
 pegasus_add_common_props_optimized(poniaemu)
 
+if(NOT ANDROID AND NOT WIN32 AND NOT APPLE)
+    # Keeps the executable's own symbols in the dynamic table, so a crash backtrace (CrashHandler.cpp)
+    # shows function names instead of bare addresses.
+    target_link_options(poniaemu PRIVATE "-rdynamic")
+endif()
+
 # TODO: Workaround for asset differences for now
 target_compile_definitions(poniaemu PRIVATE PEGASUS_USING_CMAKE)
 

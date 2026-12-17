@@ -21,6 +21,10 @@
 #include "backend/platform/TerminalKbd.h"
 #include "backend/utils/StartupTimer.h"
 
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+#include "backend/platform/CrashHandler.h"
+#endif
+
 #include <QCommandLineParser>
 #include <QDir>
 #include <QFileInfo>
@@ -240,6 +244,10 @@ bool portable_txt_present();
 int main(int argc, char *argv[])
 {
     startup::ms();   // start the startup clock before anything else runs
+
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+    platform::install_crash_handler();   // a bare "Segmentation fault" in lastrun.log helps nobody
+#endif
 
     Q_INIT_RESOURCE(frontend);
     Q_INIT_RESOURCE(themes);
