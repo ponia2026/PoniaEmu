@@ -153,6 +153,14 @@ if(INSTALL_THEMESDIR AND NOT PEGASUS_INSTALLDIR_NO_THEMES)
     install(DIRECTORY "${PROJECT_SOURCE_DIR}/themes-extra/macaron" DESTINATION "${INSTALL_THEMESDIR}")
 endif()
 
+if(PEGASUS_ON_X11 OR PEGASUS_ON_EGLFS)
+    # poniaemu-audio.service runs this at every boot, so it has to be in the package as well: install.sh downloads it
+    # from the repository, but an upgrade that only unpacks the tarball would otherwise keep an old copy forever.
+    install(FILES "${PROJECT_SOURCE_DIR}/etc/linux/audiosetup.sh"
+        DESTINATION "lib/poniaemu"
+        USE_SOURCE_PERMISSIONS)
+endif()
+
 if(PEGASUS_ON_X11)
     if(INSTALL_ICONDIR)
         install(FILES platform/linux/icons/16/org.ponia.PoniaEmu.png DESTINATION "${INSTALL_ICONDIR}/16x16/apps/")
