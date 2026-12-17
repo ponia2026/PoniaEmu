@@ -20,7 +20,11 @@ endif()
 # Select power manager implementation
 
 if(PEGASUS_ON_X11 OR PEGASUS_ON_EGLFS)
-    target_sources(pegasus-backend PRIVATE PowerCommands_linux.cpp)
+    target_sources(pegasus-backend PRIVATE
+        CrashHandler.cpp
+        CrashHandler.h
+        PowerCommands_linux.cpp
+    )
     set(POWER_IMPL_NAME "Linux" CACHE INTERNAL "")
 elseif(PEGASUS_ON_WINDOWS)
     target_sources(pegasus-backend PRIVATE PowerCommands_win.cpp)
