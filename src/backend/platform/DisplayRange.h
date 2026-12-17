@@ -20,12 +20,11 @@
 
 namespace android {
 
-// On the Allwinner boxes the HDMI output can come up flagged as "limited range" while the panel (or the HDMI capture
-// stick in between) expects full range: blacks are lifted and whites go pale, and the whole screen looks washed out.
-// The flag is refreshed only when the pixel format is switched, and the ROM never does that on its own, so it is
-// limited again after every cold boot. This switches the format twice (yuv444 -> rgb) through the su these boxes ship,
-// which leaves the output at full range. It does nothing when the range is already full, and nothing at all on devices
-// without the Allwinner display node.
+// On the Allwinner boxes the HDMI output can come up flagged as "limited range" while the panel expects full range.
+// Measurements on a P3 (2026-12-17) showed that the flag does not change the pixel data at all: the driver always sends
+// full range, and a capture stick in between decides what to do with it. So this changes nothing on such a setup; it is
+// kept because a sink that does read the AVI range (a TV) gets the matching flag this way.
+// The switch refreshes the flag only (yuv444 -> rgb), through the su these boxes ship.
 void fix_hdmi_range_if_needed();
 
 } // namespace android
