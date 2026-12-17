@@ -1953,8 +1953,8 @@ int ponia_play(int argc, char** argv) {
     save_sram();
     gpu_boost_off();
     core.unload_game();
+    core.deinit();    // before hw_teardown(): a core that frees its GL objects in retro_deinit (PPSSPP does) dies once the context is gone
     hw_teardown();
-    core.deinit();
     if (F.audio) SDL_CloseAudioDevice(F.audio);
     SDL_Quit();
     plog("poniaplay: exit after %u frames\n", F.frames_done);

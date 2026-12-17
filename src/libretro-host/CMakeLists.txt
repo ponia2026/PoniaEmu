@@ -38,6 +38,12 @@ else()
     enable_language(C)   # testcore.c (the top-level project only enables CXX)
     add_executable(poniaplay main.cpp)
     target_link_libraries(poniaplay PRIVATE ponia_host)
+    # Crash backtraces (the same handler the frontend uses); the file has no Qt dependency on purpose
+    target_sources(poniaplay PRIVATE ${PROJECT_SOURCE_DIR}/src/backend/platform/CrashHandler.cpp)
+    target_include_directories(poniaplay PRIVATE ${PROJECT_SOURCE_DIR}/src)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        target_link_options(poniaplay PRIVATE "-rdynamic")   # function names instead of bare addresses
+    endif()
 
     # Tiny self-test core (color bars + tone); no ROM needed. Used to verify the host without real cores.
     add_library(testcore_libretro MODULE testcore.c)

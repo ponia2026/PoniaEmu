@@ -223,7 +223,8 @@ void CoreInstaller::scan(const std::vector<model::Collection*>& collections)
 
     QFile marker(cores_dir() + QStringLiteral("/.declined"));
     m_declined = marker.open(QIODevice::ReadOnly) && QString::fromUtf8(marker.readAll()).trimmed() == signature();
-    Log::info(LOGMSG("Libretro cores missing: %1%2").arg(signature(), m_declined ? QStringLiteral(" (declined earlier)") : QString()));
+    if (!m_missing.empty())
+        Log::info(LOGMSG("Libretro cores missing: %1%2").arg(signature(), m_declined ? QStringLiteral(" (declined earlier)") : QString()));
     emit changed();
 }
 
