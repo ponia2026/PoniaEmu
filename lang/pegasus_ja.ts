@@ -546,6 +546,14 @@ in the following directories:</source>
         <translation>検出されたすべてのゲームを表示します（存在しないものを含む）。</translation>
     </message>
     <message>
+        <source>Autoplay game preview videos</source>
+        <translation>ゲームのプレビュー動画を自動再生</translation>
+    </message>
+    <message>
+        <source>Play the selected game's preview video on the game page. When disabled, only a still of the video is shown.</source>
+        <translation>ゲームページで選択中のゲームのプレビュー動画を再生します。オフにすると動画の静止画のみを表示します。</translation>
+    </message>
+    <message>
         <source>Reload all games</source>
         <translation>すべてのゲームを再読み込み</translation>
     </message>

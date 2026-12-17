@@ -48,6 +48,9 @@ class ApiObject : public QObject {
     QML_READONLY_PROPERTY(model::Memory, memory)
     Q_PROPERTY(ObjectListModel* collections READ collections CONSTANT)
     Q_PROPERTY(ObjectListModel* allGames READ allGames CONSTANT)
+    // App settings a theme may want to follow. The settings menu already offers it; the theme reads it here,
+    // as the permanent settings object (Internal) is not part of the theme API.
+    Q_PROPERTY(bool autoplayVideoPreviews READ autoplayVideoPreviews NOTIFY autoplayVideoPreviewsChanged)
 
     // retranslate on locale change
     Q_PROPERTY(QString tr READ emptyString NOTIFY retranslationRequested)
@@ -61,6 +64,8 @@ public:
 
     CollectionListModel* collections() const { return m_collections; }
     GameListModel* allGames() const { return m_all_games; }
+
+    bool autoplayVideoPreviews() const;
 
 signals:
     // loading
@@ -77,6 +82,9 @@ signals:
     // triggers translation update
     void retranslationRequested();
 
+    // a setting the theme follows has been changed in the settings menu
+    void autoplayVideoPreviewsChanged();
+
     // Api events for QML -- no const here
     void eventSelectGameFile(model::Game* game);
     void eventLaunchError(QString msg);
@@ -90,6 +98,7 @@ public slots:
     // setting changes
     void onLocaleChanged();
     void onThemeChanged(QString);
+    void onAutoplayVideoPreviewsChanged();
 
 private slots:
     // internal communication

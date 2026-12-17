@@ -553,6 +553,14 @@ in den folgenden Verzeichnissen:</translation>
         <translation>Zeigt alle erkannten Spiele an, auch solche, die möglicherweise nicht existieren.</translation>
     </message>
     <message>
+        <source>Autoplay game preview videos</source>
+        <translation>Vorschauvideos automatisch abspielen</translation>
+    </message>
+    <message>
+        <source>Play the selected game's preview video on the game page. When disabled, only a still of the video is shown.</source>
+        <translation>Spielt das Vorschauvideos des ausgewählten Spiels auf der Spielseite ab. Ist dies aus, wird nur ein Standbild des Videos gezeigt.</translation>
+    </message>
+    <message>
         <source>Reload all games</source>
         <translation>Alle Spiele neu laden</translation>
     </message>

@@ -32,6 +32,12 @@ Item {
     // Not every theme host has the still cache (the same theme also runs on the original Pegasus)
     readonly property var cache: { try { return api.videoPosters || null } catch (e) { return null } }
 
+    // Settings > Gaming > Autoplay game preview videos. The theme only has the public API, so the setting is
+    // read there (the original Pegasus has no such setting: it keeps playing, as before).
+    readonly property bool autoplayAllowed: { try { return api.autoplayVideoPreviews !== false } catch (e) { return true } }
+    // What should be playing right now: nothing while a game starts, nothing when autoplay is turned off
+    function desiredUrl() { return (suspended || !autoplayAllowed) ? "" : videoUrl }
+
     // ---- what is on the screen before the video runs ----
     property string storedStill: ""     // image:// URL of this video's stored still ("" = this video has none yet)
     property int polls: 0                // how often the still was looked for while this game was selected
@@ -86,7 +92,7 @@ Item {
     onVideoUrlChanged: reselect()
     onGameChanged: reselect()
     Component.onCompleted: reselect()
-    Timer { id: delay; interval: 180; onTriggered: pane.want(pane.suspended ? "" : pane.videoUrl) }
+    Timer { id: delay; interval: 180; onTriggered: pane.want(pane.desiredUrl()) }
     // The still may be taken in the background while this game is already selected: pick it up as soon as it is there
     Timer {
         id: poll
@@ -99,6 +105,9 @@ Item {
         }
     }
     onSuspendedChanged: { if (suspended) { delay.stop(); want(""); } else delay.restart(); }
+    // Autoplay turned off in the settings menu while a video runs: stop it now, the still stays on the screen.
+    // Turned back on: play the selected game's video again.
+    onAutoplayAllowedChanged: { if (!autoplayAllowed) { delay.stop(); want(""); } else delay.restart(); }
 
     function want(url) {
         if (url !== wantUrl) retries = 0;

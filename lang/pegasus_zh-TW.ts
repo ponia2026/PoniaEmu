@@ -456,6 +456,14 @@ in the following directories:</source>
         <translation>顯示所有偵測到的遊戲，包括遊戲檔案實際不存在的。</translation>
     </message>
     <message>
+        <source>Autoplay game preview videos</source>
+        <translation>自動播放遊戲預覽影片</translation>
+    </message>
+    <message>
+        <source>Play the selected game's preview video on the game page. When disabled, only a still of the video is shown.</source>
+        <translation>在遊戲頁面播放所選遊戲的預覽影片。關閉後只顯示影片的一張靜止畫面。</translation>
+    </message>
+    <message>
         <source>Reload all games</source>
         <translation>重新載入所有遊戲</translation>
     </message>
