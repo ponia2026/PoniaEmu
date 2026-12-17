@@ -22,13 +22,37 @@
 #include "Log.h"
 #include "Provider.h"
 #include "SearchContext.h"
+#include "model/gaming/Collection.h"
+#include "model/gaming/Game.h"
 
+#include <QCoreApplication>
+#include <QThread>
 #include <QtConcurrent/QtConcurrent>
 
 using ProviderPtr = providers::Provider*;
 
 
 namespace {
+// The game objects are made here, on the thread the scan runs on, while the Api (and behind it the QML engine) lives
+// in the main thread and takes them over once the scan has finished. Qt only lets an object change threads from the
+// thread it was created in, and this thread goes away with the scan, so this has to be done here, before the signal
+// that hands the objects over - from the main thread alone the move is refused (and the QML engine aborts the app
+// as soon as a binding touches an object of another thread).
+void move_to_main_thread(const std::vector<model::Game*>& games,
+                         const std::vector<model::Collection*>& collections)
+{
+    QThread* const thread = QCoreApplication::instance()->thread();
+
+    for (model::Game* const game : games) {
+        if (game)
+            game->moveToThread(thread);
+    }
+    for (model::Collection* const collection : collections) {
+        if (collection)
+            collection->moveToThread(thread);
+    }
+}
+
 std::vector<ProviderPtr> enabled_providers()
 {
     std::vector<ProviderPtr> out;
@@ -88,6 +112,7 @@ void ProviderManager::run(const bool force_refresh)
             // TODO: C++17
             std::tie(m_found_collections, m_found_games) = sctx.finalize();
             Log::info(LOGMSG("Game list cache restore took %1ms").arg(finalize_timer.elapsed()));
+            move_to_main_thread(m_found_games, m_found_collections);
 
             m_current_progress = 1.f;
             m_current_stage = QString();
@@ -157,6 +182,8 @@ void ProviderManager::run(const bool force_refresh)
             GameDataCache::save(sctx, providers, m_found_collections, m_found_games);
         else
             Log::info(LOGMSG("No games found, keeping the previous game index cache"));
+
+        move_to_main_thread(m_found_games, m_found_collections);
         emit scanFinished();
     });
 }
