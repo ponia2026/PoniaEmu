@@ -27,6 +27,8 @@
 #include <unistd.h>
 
 #include "platform/AndroidHelpers.h"
+#else
+#include "StillGrabber.h"
 #endif
 
 
@@ -262,7 +264,7 @@ void VideoPosterCache::prefetch(const QStringList& video_paths)
     if (start)
         std::thread(prefetch_loop).detach();
 #else
-    Q_UNUSED(video_paths);
+    StillGrabber::instance().enqueue(video_paths);
 #endif
 }
 
@@ -281,6 +283,8 @@ void VideoPosterCache::allow_prefetch()
     }
     if (start)
         std::thread(prefetch_loop).detach();
+#else
+    StillGrabber::instance().setAllowed(true);
 #endif
 }
 
@@ -304,7 +308,8 @@ void VideoPosterCache::prefetchOne(const QString& video_path)
     if (start)
         std::thread(prefetch_loop).detach();
 #else
-    Q_UNUSED(video_path);
+    if (!video_path.isEmpty() && posterSource(video_path).isEmpty())
+        StillGrabber::instance().enqueueFirst(video_path);
 #endif
 }
 
@@ -314,7 +319,7 @@ void VideoPosterCache::pause_prefetch(const bool paused)
     // Only the flag is set: a sleeping thread costs nothing, and the loop picks the queue up again when it is cleared
     g_paused = paused;
 #else
-    Q_UNUSED(paused);
+    StillGrabber::instance().setPaused(paused);
 #endif
 }
 
