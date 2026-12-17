@@ -110,10 +110,8 @@ void prefetch_loop()
 
     // The frame is written by the Java side, which cannot create a directory, so the cache directory has to be there
     // before the first still is taken; a cache that was cleared once would otherwise stay empty for good.
-    if (!QDir(model::VideoPosterCache::cacheDir()).mkpath(QLatin1String("."))) {
-        Log::warning(LOGMSG("Video posters: cannot create the cache directory"));
+    if (!QDir(model::VideoPosterCache::cacheDir()).mkpath(QLatin1String(".")))
         return;
-    }
 
     for (;;) {
         while (g_paused.load())
