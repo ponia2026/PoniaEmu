@@ -239,7 +239,7 @@ PULSE_DROPIN=/etc/systemd/system/pulseaudio-system.service.d/poniaemu-audio.conf
 CONF_DIR=/etc/poniaemu
 CONF=$CONF_DIR/audio.conf
 ROUTE_UNIT=/etc/systemd/system/poniaemu-audio.service
-PULSE_UDEV_RULE=/etc/udev/rules.d/90-poniaemu-pulse-ignore.rules
+PULSE_UDEV_RULE=/etc/udev/rules.d/90-poniaemu-audio.rules
 
 # The choice is kept in $CONF (card NAME, not number: the number changes when a USB sound device is plugged in) and put back at every boot
 # by poniaemu-audio.service, which waits for the sound card, sets the mixer routing and only then lets PulseAudio start. Nothing depends on
@@ -274,6 +274,17 @@ boot_route() {
         [ "$got" = "$TDM_INDEX" ] || { say "poniaemu-audio: could not set the HDMI route on card $CARD_ID."; return 1; }
     fi
     say "poniaemu-audio: card $CARD_ID (number $card) ready, device $DEVICE${TDM_LETTER:+ (I2S $TDM_LETTER)}."
+
+    # A box that was upgraded by unpacking the release tarball over the install (rather than running install.sh) has the
+    # PulseAudio side set up but not necessarily this rule; without it PulseAudio's own detection grabs the HDMI card and
+    # ponia_hdmi fails to start. This runs before PulseAudio starts, so the rule is in place for this boot already.
+    if [ -f "$PULSE_SYSTEM" ] && ! grep -qs 'PULSE_IGNORE' "$PULSE_UDEV_RULE"; then
+        write_pulse_udev_rule
+        $SUDO udevadm control --reload 2>/dev/null || true
+        $SUDO udevadm trigger --action=change --subsystem-match=sound 2>/dev/null || true
+        $SUDO udevadm settle 2>/dev/null || true
+        say "poniaemu-audio: wrote the missing $PULSE_UDEV_RULE."
+    fi
 }
 
 # Safety net after PulseAudio started: make sure the output exists and is the default one (retry for a few seconds).
@@ -308,6 +319,14 @@ reset() {
     $SUDO rm -f "$CONF"; $SUDO rmdir "$CONF_DIR" 2>/dev/null || true
     $SUDO systemctl daemon-reload 2>/dev/null || true
     say "Removed the audio settings of this script."
+}
+
+# The card is hidden from PulseAudio's own detection, so that the ponia_hdmi output can open it (see install_boot).
+write_pulse_udev_rule() {
+    {
+        printf '%s\n' "# Keep PulseAudio from auto-opening the HDMI card: the ponia_hdmi output owns it."
+        printf '%s\n' "SUBSYSTEM==\"sound\", KERNEL==\"card*\", ATTR{id}==\"$CARD_ID\", ENV{PULSE_IGNORE}=\"1\""
+    } | $SUDO tee "$PULSE_UDEV_RULE" >/dev/null
 }
 
 # Write everything that makes the saved choice come back at every boot. Safe to run again (the installer does after an upgrade).
@@ -362,10 +381,7 @@ EOF
     if [ -f "$PULSE_SYSTEM" ]; then
         # Some HDMI audio codecs allow only one open stream. PulseAudio's own hardware detection would open the same card
         # (as a second, automatic output) and make ponia_hdmi fail to start, so the card is hidden from that detection.
-        {
-            printf '%s\n' "# Keep PulseAudio from auto-opening the HDMI card: the ponia_hdmi output owns it."
-            printf '%s\n' "SUBSYSTEM==\"sound\", KERNEL==\"card*\", ATTR{id}==\"$CARD_ID\", ENV{PULSE_IGNORE}=\"1\""
-        } | $SUDO tee "$PULSE_UDEV_RULE" >/dev/null
+        write_pulse_udev_rule
         # Apply it to the card that is already there (otherwise only from the next boot); PulseAudio is restarted afterwards.
         $SUDO udevadm control --reload 2>/dev/null || true
         $SUDO udevadm trigger --action=change --subsystem-match=sound 2>/dev/null || true
@@ -380,6 +396,7 @@ EOF
         if command -v systemctl >/dev/null 2>&1 && [ -f /etc/systemd/system/pulseaudio-system.service ]; then
             $SUDO mkdir -p "$(dirname "$PULSE_DROPIN")"
             printf '%s\n' "[Unit]" "Wants=poniaemu-audio.service" "After=sound.target poniaemu-audio.service" "[Service]" \
+                "TimeoutStartSec=120" \
                 "ExecStartPost=-/bin/sh $SELF --pulse-wait" | $SUDO tee "$PULSE_DROPIN" >/dev/null
             $SUDO systemctl daemon-reload 2>/dev/null || true
         fi

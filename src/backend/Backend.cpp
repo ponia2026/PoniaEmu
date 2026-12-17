@@ -44,6 +44,7 @@
 #include "SortFilterProxyModel/proxyroles/proxyrolesqmltypes.h"
 #include "SortFilterProxyModel/sorters/sortersqmltypes.h"
 
+#include <QDebug>
 #include <QGuiApplication>
 #ifdef Q_OS_ANDROID
 #include <QJniObject>
@@ -803,8 +804,25 @@ void Backend::onProcessFinished()
 // CPU: a running game, or the app being off the screen.
 void Backend::updatePosterPrefetch()
 {
-    const bool on_screen = QGuiApplication::applicationState() == Qt::ApplicationActive;
-    model::VideoPosterCache::pause_prefetch(m_game_running_for_prefetch || !on_screen);
+    // On a bare console there is no window manager, so nothing ever activates the window and Qt reports the app as
+    // inactive the whole time; taking that for "off screen" stopped the stills from ever being collected. Nothing can
+    // take the screen away from us there either, so only a running game pauses the work.
+    const bool on_screen = QGuiApplication::platformName() == QLatin1String("eglfs")
+        || QGuiApplication::applicationState() == Qt::ApplicationActive;
+    const bool paused = m_game_running_for_prefetch || !on_screen;
+
+    static bool last_paused = false;
+    static bool logged = false;
+    if (!logged || paused != last_paused) {
+        logged = true;
+        last_paused = paused;
+        if (paused)
+            qInfo().noquote() << "Stills: paused," << (m_game_running_for_prefetch ? "a game is running." : "the frontend is not on screen.");
+        else
+            qInfo() << "Stills: collecting in the background.";
+    }
+
+    model::VideoPosterCache::pause_prefetch(paused);
 }
 
 } // namespace backend
