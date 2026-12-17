@@ -108,6 +108,13 @@ void prefetch_loop()
     // Stills are background work: at the default priority the decoding competes with the emulator for the CPU.
     setpriority(PRIO_PROCESS, static_cast<id_t>(gettid()), 10);
 
+    // The frame is written by the Java side, which cannot create a directory, so the cache directory has to be there
+    // before the first still is taken; a cache that was cleared once would otherwise stay empty for good.
+    if (!QDir(model::VideoPosterCache::cacheDir()).mkpath(QLatin1String("."))) {
+        Log::warning(LOGMSG("Video posters: cannot create the cache directory"));
+        return;
+    }
+
     for (;;) {
         while (g_paused.load())
             std::this_thread::sleep_for(std::chrono::milliseconds(200));
@@ -316,7 +323,7 @@ void VideoPosterCache::pause_prefetch(const bool paused)
 void VideoPosterCache::trimToLimit()
 {
     QDir dir(cacheDir());
-    if (!dir.exists())
+    if (!dir.mkpath(QLatin1String(".")))
         return;
 
     const QString filter = QStringLiteral("*") % SUFFIX;
