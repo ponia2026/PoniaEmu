@@ -1762,28 +1762,42 @@ int ponia_play(int argc, char** argv) {
                 if (!F.opt_user.count(d.key)) F.opt_user[d.key] = d.val;
 #endif
     }
-    // The Dolphin core needs dolphin-emu/Sys (GPL data files): when the BIOS folder does not provide it, unpack packs/Dolphin.zip from the APK into the system directory
-    if (core_path.find("dolphin") != std::string::npos && !file_exists(F.system_dir + "/dolphin-emu/Sys/codehandler.bin")) {
-#ifdef __ANDROID__
-        if (SDL_RWops* rw = SDL_RWFromFile("packs/Dolphin.zip", "rb")) {
-            std::vector<uint8_t> z; uint8_t buf[1 << 15]; size_t n;
-            while ((n = SDL_RWread(rw, buf, 1, sizeof buf)) > 0) z.insert(z.end(), buf, buf + n);
-            SDL_RWclose(rw);
-            const std::string tmp = F.save_dir + "/.dolphin-sys.zip";
+    // Data files some cores need and the BIOS folder often does not have: the package (or the APK's assets) carries them as
+    // packs/<name>.zip, and the first run of that core unpacks them into the system directory.
+    {
+        auto unpack_pack = [&](const char* pack_name) -> bool {
             std::string err;
-            if (write_file(tmp, z.data(), z.size()) && ponia::archive_extract_all(tmp, F.system_dir, err, 256ull << 20))
-                plog("poniaplay: Dolphin Sys unpacked into %s\n", F.system_dir.c_str());
-            else plog("poniaplay: Dolphin Sys unpack failed: %s\n", err.c_str());
+#ifdef __ANDROID__
+            const std::string rel = std::string("packs/") + pack_name;
+            SDL_RWops* rw = SDL_RWFromFile(rel.c_str(), "rb");
+            if (!rw) { err = "not in the APK"; }
+            std::vector<uint8_t> z; uint8_t buf[1 << 15]; size_t n;
+            while (rw && (n = SDL_RWread(rw, buf, 1, sizeof buf)) > 0) z.insert(z.end(), buf, buf + n);
+            if (rw) SDL_RWclose(rw);
+            const std::string tmp = F.save_dir + "/." + pack_name;
+            const bool ok = rw && write_file(tmp, z.data(), z.size())
+                         && ponia::archive_extract_all(tmp, F.system_dir, err, 256ull << 20);
             ::unlink(tmp.c_str());
-        } else plog("poniaplay: no Dolphin Sys data (BIOS folder / APK pack missing)\n");
 #else
-        // Linux: the installation package carries the same pack (share/poniaemu/packs/Dolphin.zip, next to bin/); unpack it the first time.
-        const std::string pack = exe_dir() + "/../share/poniaemu/packs/Dolphin.zip";
-        std::string err;
-        if (file_exists(pack) && ponia::archive_extract_all(pack, F.system_dir, err, 256ull << 20))
-            plog("poniaplay: Dolphin Sys unpacked into %s\n", F.system_dir.c_str());
-        else plog("poniaplay: Dolphin needs dolphin-emu/Sys in the BIOS folder%s%s\n", err.empty() ? "" : ": ", err.c_str());
+            // Linux: the installation package carries the same packs in share/poniaemu/packs, next to bin/
+            const std::string tmp = exe_dir() + "/../share/poniaemu/packs/" + pack_name;
+            const bool have = file_exists(tmp);
+            if (!have) err = "missing";
+            const bool ok = have && ponia::archive_extract_all(tmp, F.system_dir, err, 256ull << 20);
 #endif
+            if (ok) plog("poniaplay: %s unpacked into %s\n", pack_name, F.system_dir.c_str());
+            else plog("poniaplay: %s could not be unpacked%s%s\n", pack_name, err.empty() ? "" : ": ", err.c_str());
+            return ok;
+        };
+        struct { const char* core; const char* pack; const char* marker; } const packs[] = {
+            { "dolphin", "Dolphin.zip", "/dolphin-emu/Sys/codehandler.bin" },
+            { "ppsspp",  "PPSSPP.zip",  "/PPSSPP/ppge_atlas.zim" },       // the OSD atlas: without it PPGe draws nothing and the game runs blind
+        };
+        for (const auto& p : packs) {
+            if (core_path.find(p.core) == std::string::npos) continue;
+            if (file_exists(F.system_dir + p.marker)) continue;
+            unpack_pack(p.pack);
+        }
     }
     { size_t q = core_path.find_last_of("/\\"); F.core_name = core_path.substr(q == std::string::npos ? 0 : q + 1); F.no_serialize = F.core_name.find("yabasanshiro") != std::string::npos && !g_tmp_patched;   // when the tmpfile patch succeeded, saving does not have to be paused
       // GameCube (Dolphin): fast-forward/rewind are always off (it freezes on some devices, and the state is large, so rewinding makes no sense anyway). Saving/loading is not affected
