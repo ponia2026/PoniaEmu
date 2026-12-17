@@ -5,9 +5,8 @@
 
 #### Correcciones
 - Mejoradas las opciones de «Activa/desactiva fuentes de datos...» en los ajustes.
-- Mejorada la lógica de descarga de los núcleos de emulador.
+- Mejorada la lógica de descarga de los núcleos de emulador y corregidos los cierres inesperados.
 - Arranque más rápido y reproducción de los vídeos de vista previa más eficiente.
 - Corregido: la app podía no instalarse en Android 11 y versiones posteriores.
-- Corregido: el HDMI a veces no tenía sonido, y en algunos equipos la imagen se veía deslavada.
-- Corregido: la app podía volver al escritorio de Android en algunos equipos.
-- Corregido: salir de un juego de PSP o Saturn podía cerrar la app.
+- Corregido: el HDMI podía no tener sonido a veces, y la imagen podía verse deslavada.
+- Corregido: la app podía volver al escritorio de Android.

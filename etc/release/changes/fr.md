@@ -5,9 +5,8 @@
 
 #### Corrections
 - Options « Activer/Désactiver les sources de données ... » remaniées dans les réglages.
-- Logique de téléchargement des cœurs d'émulateur améliorée.
+- Logique de téléchargement des cœurs d'émulateur améliorée et plantages corrigés.
 - Démarrage plus rapide et lecture des vidéos d’aperçu plus efficace.
 - Corrigé : l'application pouvait refuser de s'installer sur Android 11 et plus récent.
-- Corrigé : le HDMI n'avait parfois pas de son, et l'image paraissait délavée sur certains appareils.
-- Corrigé : l'application pouvait revenir à l'écran d'accueil Android sur certains appareils.
-- Corrigé : quitter un jeu PSP ou Saturn pouvait faire planter l'application.
+- Corrigé : le HDMI pouvait parfois ne pas avoir de son, et l'image pouvait paraître délavée.
+- Corrigé : l'application pouvait revenir à l'écran d'accueil Android.

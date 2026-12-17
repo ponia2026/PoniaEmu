@@ -5,9 +5,8 @@
 
 #### Fehlerbehebungen
 - Die Optionen unter „Datenquellen aktivieren/deaktivieren...“ in den Einstellungen überarbeitet.
-- Die Logik beim Herunterladen der Emulator-Cores verbessert.
+- Die Logik beim Herunterladen der Emulator-Cores verbessert und Abstürze behoben.
 - Schnellerer Start und effizientere Wiedergabe der Vorschauvideos.
 - Behoben: Die App ließ sich unter Android 11 und neuer manchmal nicht installieren.
-- Behoben: Über HDMI kam manchmal kein Ton, und das Bild sah auf manchen Geräten ausgewaschen aus.
-- Behoben: Auf manchen Geräten sprang die App zurück zum Android-Startbildschirm.
-- Behoben: Das Beenden eines PSP- oder Saturn-Spiels konnte die App abstürzen lassen.
+- Behoben: Über HDMI kam manchmal kein Ton, und das Bild konnte ausgewaschen aussehen.
+- Behoben: Die App sprang zurück zum Android-Startbildschirm.
