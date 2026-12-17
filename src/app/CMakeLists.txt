@@ -156,9 +156,10 @@ endif()
 if(PEGASUS_ON_X11 OR PEGASUS_ON_EGLFS)
     # poniaemu-audio.service runs this at every boot, so it has to be in the package as well: an upgrade that only
     # unpacks the tarball would otherwise keep an old copy forever, and install.sh would have to download it.
-    install(FILES "${PROJECT_SOURCE_DIR}/etc/linux/audiosetup.sh"
-        DESTINATION "lib/poniaemu"
-        USE_SOURCE_PERMISSIONS)
+    # PROGRAMS, not FILES: it is a script, and that form installs it as 755 without a USE_SOURCE_PERMISSIONS (which
+    # install(FILES) does not take, and which made the configure step of every Linux build fail).
+    install(PROGRAMS "${PROJECT_SOURCE_DIR}/etc/linux/audiosetup.sh"
+        DESTINATION "lib/poniaemu")
 endif()
 
 if(PEGASUS_ON_X11)
