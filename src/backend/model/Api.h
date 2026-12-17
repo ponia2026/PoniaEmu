@@ -51,6 +51,9 @@ class ApiObject : public QObject {
     // App settings a theme may want to follow. The settings menu already offers it; the theme reads it here,
     // as the permanent settings object (Internal) is not part of the theme API.
     Q_PROPERTY(bool autoplayVideoPreviews READ autoplayVideoPreviews NOTIFY autoplayVideoPreviewsChanged)
+    // Not in the settings menu yet, so it cannot change while the app runs: it is read from settings.txt at
+    // startup. Themes that do not want the narrow range simply ignore it.
+    Q_PROPERTY(bool compressColourRange READ compressColourRange CONSTANT)
 
     // retranslate on locale change
     Q_PROPERTY(QString tr READ emptyString NOTIFY retranslationRequested)
@@ -66,6 +69,7 @@ public:
     GameListModel* allGames() const { return m_all_games; }
 
     bool autoplayVideoPreviews() const;
+    bool compressColourRange() const;
 
 signals:
     // loading

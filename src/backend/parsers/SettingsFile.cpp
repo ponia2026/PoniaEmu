@@ -83,6 +83,7 @@ ConfigEntryMaps::ConfigEntryMaps()
         { QStringLiteral("hide-delay-after-launch"), GeneralOption::HIDE_DELAY_AFTER_LAUNCH },
         { QStringLiteral("show-missing-games"), GeneralOption::SHOW_MISSING_GAMES },
         { QStringLiteral("autoplay-video-previews"), GeneralOption::AUTOPLAY_VIDEO_PREVIEWS },
+        { QStringLiteral("compress-colour-range"), GeneralOption::COMPRESS_COLOUR_RANGE },
         { QStringLiteral("locale"), GeneralOption::LOCALE },
         { QStringLiteral("theme"), GeneralOption::THEME },
     }
@@ -208,6 +209,10 @@ void LoadContext::handle_general_attrib(const size_t lineno, const QString& key,
             break;
         case ConfigEntryGeneralOption::AUTOPLAY_VIDEO_PREVIEWS:
             if (!store_bool_maybe(val, AppSettings::general.autoplay_video_previews))
+                log_needs_bool(lineno, key);
+            break;
+        case ConfigEntryGeneralOption::COMPRESS_COLOUR_RANGE:
+            if (!store_bool_maybe(val, AppSettings::general.compress_colour_range))
                 log_needs_bool(lineno, key);
             break;
         case ConfigEntryGeneralOption::LOCALE:
@@ -345,6 +350,7 @@ void SaveContext::print_general(QTextStream& stream) const
         { GeneralOption::HIDE_DELAY_AFTER_LAUNCH, QString::number(AppSettings::general.hide_delay_after_launch) },
         { GeneralOption::SHOW_MISSING_GAMES, AppSettings::general.show_missing_games ? STR_TRUE : STR_FALSE },
         { GeneralOption::AUTOPLAY_VIDEO_PREVIEWS, AppSettings::general.autoplay_video_previews ? STR_TRUE : STR_FALSE },
+        { GeneralOption::COMPRESS_COLOUR_RANGE, AppSettings::general.compress_colour_range ? STR_TRUE : STR_FALSE },
         { GeneralOption::LOCALE, AppSettings::general.locale },
         { GeneralOption::THEME, theme_path },
     };

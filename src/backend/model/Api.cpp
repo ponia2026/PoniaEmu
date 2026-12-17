@@ -149,4 +149,9 @@ void ApiObject::onAutoplayVideoPreviewsChanged()
 {
     emit autoplayVideoPreviewsChanged();
 }
+
+bool ApiObject::compressColourRange() const
+{
+    return AppSettings::general.compress_colour_range;
+}
 } // namespace model

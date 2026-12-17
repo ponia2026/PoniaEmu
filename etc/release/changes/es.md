@@ -8,5 +8,5 @@
 - Mejorada la lógica de descarga de los núcleos de emulador.
 - Arranque más rápido y reproducción de los vídeos de vista previa más eficiente.
 - Corregido: la app podía no instalarse en Android 11 y versiones posteriores.
-- Corregido: el HDMI a veces no tenía sonido en algunas cajas de TV con Linux.
+- Corregido: el HDMI a veces no tenía sonido, y en algunos equipos la imagen se veía deslavada.
 - Corregido: la app podía volver al escritorio de Android en algunos equipos.

@@ -60,6 +60,12 @@ struct General {
     // Play the selected game's preview video in the game page. On by default: it is what the game page is
     // for, and the pane shows the video's still until the player really runs. Themes may ignore this.
     bool autoplay_video_previews = true;
+    // Squeeze the frontend's colours into 16..235 so a capture stick or a streaming tool that expands the
+    // range back to 0..255 (OBS does, always) shows the theme as it was designed. It only helps when the box
+    // sends full range down a chain that expands it a second time (the Allwinner H618 on Android 12 does),
+    // so it stays off; the theme decides what to do with it. There is no settings menu entry for it yet:
+    // write `general.compress-colour-range: true` in settings.txt and restart.
+    bool compress_colour_range = false;
     QString locale;
     QString theme;
 
