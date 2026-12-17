@@ -640,7 +640,11 @@ bool hw_setup(const retro_system_av_info& av) {
 void hw_teardown() {
     if (!F.hw_ctx) return;
     hw_enter();
-    if (F.hw.context_destroy) F.hw.context_destroy();
+    // No hw.context_destroy() call here: it would run after retro_unload_game(), and PPSSPP deletes its
+    // graphics context inside retro_unload_game() while its context_destroy() dereferences that pointer
+    // without a null check (libretro/LibretroGraphicsContext.cpp:23). That unconditional call was the
+    // SIGSEGV on every exit with the arm64 ppsspp core. A core that cares frees its GL objects in
+    // retro_unload_game()/retro_deinit() while the context is still current, so there is nothing to announce.
     if (F.hud_ren) { SDL_DestroyRenderer(F.hud_ren); F.hud_ren = nullptr; }
     if (F.hud_surf) { SDL_FreeSurface(F.hud_surf); F.hud_surf = nullptr; }
     if (F.menu_ren) { SDL_DestroyRenderer(F.menu_ren); F.menu_ren = nullptr; }
