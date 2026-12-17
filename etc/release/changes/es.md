@@ -10,3 +10,4 @@
 - Corregido: la app podía no instalarse en Android 11 y versiones posteriores.
 - Corregido: el HDMI a veces no tenía sonido, y en algunos equipos la imagen se veía deslavada.
 - Corregido: la app podía volver al escritorio de Android en algunos equipos.
+- Corregido: salir de un juego de PSP o Saturn podía cerrar la app.

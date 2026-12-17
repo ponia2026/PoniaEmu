@@ -10,3 +10,4 @@
 - Behoben: Die App ließ sich unter Android 11 und neuer manchmal nicht installieren.
 - Behoben: Über HDMI kam manchmal kein Ton, und das Bild sah auf manchen Geräten ausgewaschen aus.
 - Behoben: Auf manchen Geräten sprang die App zurück zum Android-Startbildschirm.
+- Behoben: Das Beenden eines PSP- oder Saturn-Spiels konnte die App abstürzen lassen.

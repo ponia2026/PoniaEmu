@@ -10,3 +10,4 @@
 - Corrigé : l'application pouvait refuser de s'installer sur Android 11 et plus récent.
 - Corrigé : le HDMI n'avait parfois pas de son, et l'image paraissait délavée sur certains appareils.
 - Corrigé : l'application pouvait revenir à l'écran d'accueil Android sur certains appareils.
+- Corrigé : quitter un jeu PSP ou Saturn pouvait faire planter l'application.
