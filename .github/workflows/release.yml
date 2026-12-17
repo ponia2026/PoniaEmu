@@ -73,7 +73,12 @@ jobs:
             exit 1
           fi
           mkdir -p dist raw
-          gh run download "$RUN" --repo "$GITHUB_REPOSITORY" -D raw
+          # Artifacts are kept for a year (retention-days in build.yml). A build older than that still exists here but
+          # has no files left, and that is worth saying plainly instead of a "no artifact found" trace.
+          if ! gh run download "$RUN" --repo "$GITHUB_REPOSITORY" -D raw; then
+            echo "::error::The files of the build of $SHA cannot be downloaded any more (they are kept for a year). Push the commit to dev to build it again, then publish the tag again."
+            exit 1
+          fi
           find raw -type f \( -name '*.apk' -o -name '*.tar.gz' \) -exec cp -v {} dist/ \;
           rm -rf raw
           ls -l dist
@@ -81,7 +86,16 @@ jobs:
       - name: Create or update the release
         run: |
           ls -l dist
-          ls dist/*_v8a.apk dist/*_v7a.apk dist/*_linux-x86_64.tar.gz dist/*_linux-arm64.tar.gz dist/*_linux-armhf.tar.gz >/dev/null
+          # Every platform has to be there before anything is published: a release that only half replaces the files of
+          # the previous attempt is worse than no release at all.
+          MISSING=""
+          for suffix in v8a.apk v7a.apk linux-x86_64.tar.gz linux-arm64.tar.gz linux-armhf.tar.gz; do
+            compgen -G "dist/*_$suffix" >/dev/null || MISSING="$MISSING $suffix"
+          done
+          if [ -n "$MISSING" ]; then
+            echo "::error::The build of $TAG has no:$MISSING - nothing is published."
+            exit 1
+          fi
           (cd dist && sha256sum *.apk *.tar.gz > SHA256SUMS.txt && cat SHA256SUMS.txt)
           # Notes from the template (etc/release/notes.md.in + changes.md). File names come from the files themselves
           # (version-date.commit), which differ from a pre-release tag; every name the notes mention must be in dist.
