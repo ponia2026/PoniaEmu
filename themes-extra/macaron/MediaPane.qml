@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Equuleus Works
-// Top right of the game page: play the video if there is one, otherwise show the screenshot / cover / system icon.
+// Top right of the game page: play the video if there is one, otherwise show the screenshot, and when there is neither,
+// a placeholder card with the system's icon. The cover is not part of this frame: it has its own box beside it.
 // A still of the video's first frame (kept by the app, see VideoPosterCache, and taken ahead of time for the whole game
 // list in the background) is put on the screen the moment a game is selected, and the video is faded in over it once it
 // really runs; that way the pane is never empty while the player starts. Videos and screenshots are always stretched to
@@ -26,7 +27,6 @@ Item {
         if (assets.background) return assets.background.toString();
         return "";
     }
-    readonly property string boxUrl: assets && assets.boxFront ? assets.boxFront.toString() : ""
     readonly property string logoUrl: assets && assets.logo ? assets.logo.toString() : ""
 
     // Not every theme host has the still cache (the same theme also runs on the original Pegasus)
@@ -42,10 +42,11 @@ Item {
     property string storedStill: ""     // image:// URL of this video's stored still ("" = this video has none yet)
     property int polls: 0                // how often the still was looked for while this game was selected
     readonly property string stillUrl: storedStill !== "" ? storedStill : shotUrl
-    // What is on the screen while the video is not running yet: the still/screenshot, and when a system has neither,
-    // the cover instead of the system icon (many older systems only ship box art).
-    readonly property string artUrl: stillUrl !== "" ? stillUrl : boxUrl
-    readonly property bool artIsCover: stillUrl === ""
+    // What is on the screen while the video is not running yet: the still, or the game's screenshot. The cover is
+    // never put here — it has its own box next to this frame — so a game that only ships box art gets the
+    // placeholder card (`bare`) instead.
+    readonly property string artUrl: stillUrl
+    readonly property bool bare: artUrl === ""
 
     clip: true
 
@@ -180,11 +181,9 @@ Item {
         }
     }
 
-    // Widescreen systems (PSP/GC/DC) only use pure black (black bars inside the frame) when a picture is really shown; with no video and no screenshot (the system icon is shown),
-    // use the same translucent background as the other systems, so that the system pages look consistent
-    // No video and no picture at all (many older systems ship neither screenshots nor covers): a placeholder card in the
-    // theme's own glass style with the system's icon on it, instead of a grey hole in the middle of the page.
-    readonly property bool bare: artUrl === ""
+    // Widescreen systems (PSP/GC/DC) only use pure black (black bars inside the frame) when a picture is really shown; with no video and no screenshot (the placeholder is shown),
+    // use the same translucent background as the other systems, so that the system pages look consistent.
+    // Nothing to show at all: the theme's own glass card with the system's icon on it, instead of a grey hole in the page.
     Rectangle {
         anchors.fill: parent
         color: (pane.letterbox && (pane.stillUrl !== "" || pane.playUrl !== "")) ? "#000000"
@@ -201,13 +200,13 @@ Item {
         opacity: pane.bare ? 0.85 : 0.9
         mipmap: true
     }
-    // still: the video's own first frame when one is kept, otherwise the screenshot, otherwise the cover;
-    // the video fades in over it. The cover keeps its own ratio, the in-game pictures fill the frame.
+    // still: the video's own first frame when one is kept, otherwise the game's screenshot; the video fades in over
+    // it. In-game pictures fill the frame (widescreen systems keep their own ratio inside the black bars).
     Image {
         anchors.fill: parent
         visible: pane.artUrl !== ""
         source: pane.artUrl
-        fillMode: (pane.artIsCover || pane.letterbox) ? Image.PreserveAspectFit : Image.Stretch
+        fillMode: pane.letterbox ? Image.PreserveAspectFit : Image.Stretch
         asynchronous: true
         opacity: pane.live ? 0 : 1
         Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutQuad } }
