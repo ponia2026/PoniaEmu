@@ -180,26 +180,14 @@ void add_metadata_fingerprints(QJsonArray& out, const QString& dir_path)
 // as the state they were in when it was saved. Their own timestamps (and those of the system directories one level
 // down, which is where a game usually appears or disappears) are part of the fingerprint, so adding or removing a
 // game costs one full scan and everything else starts from the cache.
+// The preview videos sit one level deeper, under the media directory of each system: a video added to a game that is
+// already known keeps the timestamp of media/ itself unchanged, so those titles are fingerprint too (see the public
+// gameDirFingerprint below).
 void add_game_dir_fingerprints(QJsonArray& out, const QString& dir_path)
 {
-    const QDir dir(dir_path);
-    if (!dir.exists())
-        return;
-
-    QJsonObject item;
-    item[QStringLiteral("path")] = dir.absolutePath();
-    item[QStringLiteral("mtime")] = QString::number(QFileInfo(dir.absolutePath()).lastModified().toMSecsSinceEpoch());
-
-    QJsonArray sub_dirs;
-    const QFileInfoList sub_infos = dir.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
-    for (const QFileInfo& sub_info : sub_infos) {
-        QJsonObject sub_item;
-        sub_item[QStringLiteral("name")] = sub_info.fileName();
-        sub_item[QStringLiteral("mtime")] = QString::number(sub_info.lastModified().toMSecsSinceEpoch());
-        sub_dirs.append(sub_item);
-    }
-    item[QStringLiteral("sub_dirs")] = sub_dirs;
-    out.append(item);
+    const QJsonObject item = GameDataCache::gameDirFingerprint(dir_path);
+    if (!item.isEmpty())
+        out.append(item);
 }
 
 QJsonObject collection_to_json(const model::Collection& collection)
@@ -268,6 +256,44 @@ QJsonObject game_to_json(const model::Game& game)
 QString GameDataCache::cacheFilePath()
 {
     return QDir(paths::writableCacheDir()).absoluteFilePath(QStringLiteral("gameindex-v1.json"));
+}
+
+QJsonObject GameDataCache::gameDirFingerprint(const QString& game_dir)
+{
+    const QDir dir(game_dir);
+    if (!dir.exists())
+        return {};
+
+    QJsonObject item;
+    item[QStringLiteral("path")] = dir.absolutePath();
+    item[QStringLiteral("mtime")] = QString::number(QFileInfo(dir.absolutePath()).lastModified().toMSecsSinceEpoch());
+
+    QJsonArray sub_dirs;
+    QJsonArray media_dirs;
+    const QFileInfoList sub_infos = dir.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
+    for (const QFileInfo& sub_info : sub_infos) {
+        const QString name = sub_info.fileName();
+        QJsonObject sub_item;
+        sub_item[QStringLiteral("name")] = name;
+        sub_item[QStringLiteral("mtime")] = QString::number(sub_info.lastModified().toMSecsSinceEpoch());
+        sub_dirs.append(sub_item);
+
+        // The preview videos live in <game dir>/media/<title>/: a video added to a game that is already known does not
+        // change the timestamp of media/ itself, only that of the title below it.
+        if (name != QLatin1String("media") && name != QLatin1String(".media"))
+            continue;
+        const QFileInfoList titles = QDir(sub_info.absoluteFilePath())
+            .entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
+        for (const QFileInfo& title : titles) {
+            QJsonObject title_item;
+            title_item[QStringLiteral("name")] = QStringLiteral("%1/%2").arg(name, title.fileName());
+            title_item[QStringLiteral("mtime")] = QString::number(title.lastModified().toMSecsSinceEpoch());
+            media_dirs.append(title_item);
+        }
+    }
+    item[QStringLiteral("sub_dirs")] = sub_dirs;
+    item[QStringLiteral("media_dirs")] = media_dirs;
+    return item;
 }
 
 QString GameDataCache::buildFingerprint(

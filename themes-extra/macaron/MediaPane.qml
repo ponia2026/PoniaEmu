@@ -80,8 +80,17 @@ Item {
         }
     }
 
-    // A new game selected: stop what is playing, then wait until scrolling stops (a short moment) and ask for the new video
+    // A new game selected: stop what is playing, then wait until scrolling stops (a short moment) and ask for the new video.
+    // Both the video URL and the game change when the selection moves: the work is done once per event loop turn.
+    property bool reselectPending: false
     function reselect() {
+        if (reselectPending)
+            return;
+        reselectPending = true;
+        Qt.callLater(reselectNow);
+    }
+    function reselectNow() {
+        reselectPending = false;
         video.pause();
         live = false;
         want("");

@@ -3,7 +3,6 @@
 
 #include "VideoPosterCache.h"
 
-#include "Log.h"
 #include "Paths.h"
 
 #include <QColor>
@@ -12,6 +11,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QSet>
 #include <QStringBuilder>
 #include <QUrl>
 #include <algorithm>
@@ -22,6 +22,10 @@
 #include <utility>
 
 #ifdef Q_OS_ANDROID
+#include <sys/resource.h>
+#include <sys/types.h>
+#include <unistd.h>
+
 #include "platform/AndroidHelpers.h"
 #endif
 
@@ -29,6 +33,10 @@
 namespace {
 constexpr int POSTER_WIDTH = 320;
 constexpr qint64 CACHE_LIMIT_BYTES = 32LL * 1024 * 1024;
+// What one still is expected to take; with more games than the base limit was sized for the limit grows by this much
+// per game, up to the hard cap below
+constexpr qint64 POSTER_BYTES_ALLOWED = 24LL * 1024;
+constexpr qint64 CACHE_LIMIT_MAX_BYTES = 96LL * 1024 * 1024;
 const QLatin1String SUBDIR("videoposters");
 const QLatin1String SUFFIX(".jpg");
 
@@ -56,9 +64,14 @@ std::pair<int, int> luma_range(const QImage& image)
     return { min_lum, max_lum };
 }
 
+} // namespace
+
+
+namespace model {
+
 // A still worth keeping: not one flat colour, and not the black a clip may open on (whose brightest pixel stays low
 // even after the encoder's noise)
-bool shows_picture(const QImage& image)
+bool still_shows_picture(const QImage& image)
 {
     if (image.isNull())
         return false;
@@ -67,12 +80,18 @@ bool shows_picture(const QImage& image)
     return max_lum - min_lum >= 8 && max_lum >= 32;
 }
 
+} // namespace model
+
+
+namespace {
+
 // ---- background prefetch (Android only) ----
 // One frame of a video can be decoded on its own by the system retriever, without starting a player for it: that is
 // quick enough to do for a whole game list in the background, so every game has its still from the first visit on.
 #ifdef Q_OS_ANDROID
 std::mutex g_queue_mutex;
-QStringList g_queue;
+QStringList g_queue;      // the order the stills are taken in
+QSet<QString> g_queued;   // the same paths, for a queue that stays cheap to look into with thousands of games
 bool g_worker_running = false;
 
 // The whole list is queued at scan time, but nothing of it is taken before the frontend is on the screen: a still per
@@ -80,9 +99,19 @@ bool g_worker_running = false;
 // visit to a game on, and focusing a game still asks for its own still right away - see prefetchOne).
 std::atomic<bool> g_bulk_allowed(false);
 
+// Set while a game runs or the app is off the screen: the thread sleeps instead of decoding, and picks the queue up
+// again when it is cleared (nothing is thrown away).
+std::atomic<bool> g_paused(false);
+
 void prefetch_loop()
 {
+    // Stills are background work: at the default priority the decoding competes with the emulator for the CPU.
+    setpriority(PRIO_PROCESS, static_cast<id_t>(gettid()), 10);
+
     for (;;) {
+        while (g_paused.load())
+            std::this_thread::sleep_for(std::chrono::milliseconds(200));
+
         QString path;
         {
             std::lock_guard<std::mutex> lock(g_queue_mutex);
@@ -91,6 +120,7 @@ void prefetch_loop()
                 break;
             }
             path = g_queue.takeFirst();
+            g_queued.remove(path);
         }
 
         const QString key = model::VideoPosterCache::keyFor(path);
@@ -119,7 +149,7 @@ void prefetch_loop()
         const auto grab = [&](qint64 at, bool exact) {
             return android::grab_video_still(src, part, POSTER_WIDTH, at, exact).isEmpty();
         };
-        const auto shows_picture_now = [&] { return shows_picture(QImage(part)); };
+        const auto shows_picture_now = [&] { return model::still_shows_picture(QImage(part)); };
 
         qint64 found_us = -1;
         for (qint64 at = 0; at <= 6000000 && found_us < 0; at += 500000) {
@@ -206,19 +236,6 @@ QString VideoPosterCache::posterSource(const QString& video_path) const
     return QStringLiteral("image://videoposters/") % key;
 }
 
-void VideoPosterCache::savePoster(const QString& video_path, const QImage& image)
-{
-    if (image.isNull())
-        return;
-
-    const QString key = keyFor(video_path);
-    if (key.isEmpty() || m_saved.contains(key))
-        return;
-
-    m_saved.insert(key);
-    store(key, image);
-}
-
 void VideoPosterCache::prefetch(const QStringList& video_paths)
 {
 #ifdef Q_OS_ANDROID
@@ -226,8 +243,10 @@ void VideoPosterCache::prefetch(const QStringList& video_paths)
     {
         std::lock_guard<std::mutex> lock(g_queue_mutex);
         for (const QString& path : video_paths) {
-            if (!path.isEmpty() && !g_queue.contains(path))
+            if (!path.isEmpty() && !g_queued.contains(path)) {
                 g_queue.append(path);
+                g_queued.insert(path);
+            }
         }
         // Not before the frontend is up (allow_prefetch): the start of the app comes first
         if (g_bulk_allowed && !g_worker_running && !g_queue.isEmpty()) {
@@ -271,6 +290,7 @@ void VideoPosterCache::prefetchOne(const QString& video_path)
         std::lock_guard<std::mutex> lock(g_queue_mutex);
         g_queue.removeAll(video_path);
         g_queue.prepend(video_path);
+        g_queued.insert(video_path);
         if (!g_worker_running) {
             g_worker_running = true;
             start = true;
@@ -283,27 +303,14 @@ void VideoPosterCache::prefetchOne(const QString& video_path)
 #endif
 }
 
-void VideoPosterCache::store(const QString& key, const QImage& image)
+void VideoPosterCache::pause_prefetch(const bool paused)
 {
-    if (!shows_picture(image))
-        return;
-
-    QImage poster = image;
-    if (poster.width() > POSTER_WIDTH)
-        poster = poster.scaledToWidth(POSTER_WIDTH, Qt::SmoothTransformation);
-
-    QDir dir(cacheDir());
-    if (!dir.exists() && !dir.mkpath(QStringLiteral("."))) {
-        Log::warning(LOGMSG("Video posters: cannot create the cache directory"));
-        return;
-    }
-
-    if (!poster.save(dir.filePath(key % SUFFIX), "JPG", 82)) {
-        Log::warning(LOGMSG("Video posters: cannot write a still"));
-        return;
-    }
-
-    trimToLimit();
+#ifdef Q_OS_ANDROID
+    // Only the flag is set: a sleeping thread costs nothing, and the loop picks the queue up again when it is cleared
+    g_paused = paused;
+#else
+    Q_UNUSED(paused);
+#endif
 }
 
 void VideoPosterCache::trimToLimit()
@@ -313,6 +320,15 @@ void VideoPosterCache::trimToLimit()
         return;
 
     const QString filter = QStringLiteral("*") % SUFFIX;
+
+    // The `.none` marks (clips that showed no picture) only mean something for a month (see the prefetch loop);
+    // older ones are garbage, and they are never counted with the stills, so they would just stay.
+    const QDateTime marker_limit = QDateTime::currentDateTime().addDays(-30);
+    for (const QFileInfo& marker : dir.entryInfoList({ filter % QStringLiteral(".none") }, QDir::Files)) {
+        if (marker.lastModified() < marker_limit)
+            QFile::remove(marker.absoluteFilePath());
+    }
+
     QFileInfoList files = dir.entryInfoList({ filter }, QDir::Files);
     if (files.isEmpty())
         return;
@@ -325,9 +341,14 @@ void VideoPosterCache::trimToLimit()
     for (const QFileInfo& file : std::as_const(files))
         total += file.size();
 
+    // A fixed limit would start throwing stills away again and again once there are more games than it was sized
+    // for (each of them is decoded again at every start), so it grows with the cache: about one still per game.
+    const qint64 limit = std::clamp<qint64>(
+        qint64(files.size()) * qint64(POSTER_BYTES_ALLOWED), CACHE_LIMIT_BYTES, CACHE_LIMIT_MAX_BYTES);
+
     // Oldest first: drop whole files until the rest fits in the limit
     for (const QFileInfo& file : std::as_const(files)) {
-        if (total <= CACHE_LIMIT_BYTES)
+        if (total <= limit)
             break;
         total -= file.size();
         QFile::remove(file.absoluteFilePath());

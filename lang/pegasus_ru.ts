@@ -523,8 +523,8 @@ in the following directories:</source>
         <translation>Автовоспроизведение видео-превью</translation>
     </message>
     <message>
-        <source>Play the selected game's preview video on the game page. When disabled, only a still of the video is shown.</source>
-        <translation>Воспроизводить видео-превью выбранной игры на её странице. Если выключено, показывается только кадр из видео.</translation>
+        <source>Play the selected game's preview video on the game page. When disabled, only a still image is shown.</source>
+        <translation>Воспроизводить видео-превью выбранной игры на её странице. Если выключено, показывается только статичное изображение.</translation>
     </message>
     <message>
         <source>Reload all games</source>

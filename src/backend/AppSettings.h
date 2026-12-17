@@ -43,8 +43,11 @@ struct General {
     bool mouse_support = true;
     bool verify_files = true;
     // Off by default: the game list is restored from the cache file, which is dropped as soon as the game
-    // directories or the metadata files change (see GameDataCache). A full scan at every launch costs several
+    // directories or the media in them change (see GameDataCache). A full scan at every launch costs several
     // seconds on a TV box, and only hides the list until it is done.
+    // Stored under the key `rescan-on-launch`: every version up to 1.1.0 wrote the same setting as
+    // `scan-on-launch` with `true` (that was the old default), so keeping the old name would let each upgraded
+    // settings file override this default again. The old key is ignored on purpose.
     bool scan_on_launch = false;
 #ifdef Q_OS_ANDROID
     // Android runs games as separate apps, so the frontend does not need to be torn down (and tearing it down

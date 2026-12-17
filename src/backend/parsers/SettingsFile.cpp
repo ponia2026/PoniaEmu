@@ -79,7 +79,7 @@ ConfigEntryMaps::ConfigEntryMaps()
         { QStringLiteral("fullscreen"), GeneralOption::FULLSCREEN },
         { QStringLiteral("input-mouse-support"), GeneralOption::MOUSE_SUPPORT },
         { QStringLiteral("verify-files"), GeneralOption::VERIFY_FILES },
-        { QStringLiteral("scan-on-launch"), GeneralOption::SCAN_ON_LAUNCH },
+        { QStringLiteral("rescan-on-launch"), GeneralOption::SCAN_ON_LAUNCH },
         { QStringLiteral("hide-delay-after-launch"), GeneralOption::HIDE_DELAY_AFTER_LAUNCH },
         { QStringLiteral("show-missing-games"), GeneralOption::SHOW_MISSING_GAMES },
         { QStringLiteral("autoplay-video-previews"), GeneralOption::AUTOPLAY_VIDEO_PREVIEWS },

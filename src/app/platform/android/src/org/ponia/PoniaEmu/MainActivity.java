@@ -97,7 +97,7 @@ public class MainActivity extends org.qtproject.qt.android.bindings.QtActivity {
     // white, then black, then into the frontend). The platform API that keeps the system splash screen on screen longer
     // is not available to apps, so the Qt surface is kept invisible instead, behind a plain dark view, until the
     // frontend reports its first frame (frontendReady).
-    private static final long COVER_MAX_MS = 10000;
+    private static final long COVER_MAX_MS = 5000;
     private static volatile android.view.SurfaceView m_surface;
     private static volatile android.view.View m_cover;
 
