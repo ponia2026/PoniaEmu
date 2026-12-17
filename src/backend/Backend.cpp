@@ -626,10 +626,11 @@ Backend::Backend(const CliArgs& args)
                      m_api_private->scannerPtr(), &model::ScannerState::onScanFinished);
     QObject::connect(m_providerman, &ProviderManager::scanProgressChanged,
                      m_api_private->scannerPtr(), &model::ScannerState::onScanProgressChanged);
-    // `this` as the context object matters: the scan runs on a worker thread, and without it the functor would
-    // run there as well and rebuild the game models (which the QML engine is reading) off the main thread.
+    // The receiver is given on purpose: the scan runs on a worker thread, and without one the functor would run
+    // there too and rebuild the game models (which the QML engine is reading) off the main thread. The Api lives
+    // in the main thread, and this class is not a QObject itself.
     QObject::connect(m_providerman, &ProviderManager::scanFinished,
-                     this, [this](){ onScanFinished(); });
+                     m_api_public, [this](){ onScanFinished(); });
     QObject::connect(m_api_public, &model::ApiObject::gamedataReady,
                      m_api_private->scannerPtr(), &model::ScannerState::onUiReady);
 
