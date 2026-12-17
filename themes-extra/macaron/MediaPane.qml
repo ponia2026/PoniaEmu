@@ -182,16 +182,23 @@ Item {
 
     // Widescreen systems (PSP/GC/DC) only use pure black (black bars inside the frame) when a picture is really shown; with no video and no screenshot (the system icon is shown),
     // use the same translucent background as the other systems, so that the system pages look consistent
-    Rectangle { anchors.fill: parent; color: (pane.letterbox && (pane.stillUrl !== "" || pane.playUrl !== "")) ? "#000000" : Qt.rgba(0, 0, 0, 0.18) }
+    // No video and no picture at all (many older systems ship neither screenshots nor covers): a placeholder card in the
+    // theme's own glass style with the system's icon on it, instead of a grey hole in the middle of the page.
+    readonly property bool bare: artUrl === ""
+    Rectangle {
+        anchors.fill: parent
+        color: (pane.letterbox && (pane.stillUrl !== "" || pane.playUrl !== "")) ? "#000000"
+             : (pane.bare ? Qt.rgba(1, 1, 1, 0.55) : Qt.rgba(0, 0, 0, 0.18))
+    }
 
     // fallback: system icon (kept on the screen while the player starts, so the pane is not empty; the video covers it)
     Image {
         anchors.centerIn: parent
-        width: parent.width * 0.4; height: parent.height * 0.5
-        visible: pane.artUrl === ""
+        width: parent.width * (pane.bare ? 0.46 : 0.4); height: parent.height * (pane.bare ? 0.6 : 0.5)
+        visible: pane.bare
         source: pane.fallbackIcon
         fillMode: Image.PreserveAspectFit
-        opacity: 0.9
+        opacity: pane.bare ? 0.85 : 0.9
         mipmap: true
     }
     // still: the video's own first frame when one is kept, otherwise the screenshot, otherwise the cover;
