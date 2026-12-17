@@ -16,9 +16,10 @@
 #include "CrashHandler.h"
 
 #include <csignal>
+#include <cstddef>
 #include <cstdio>
 
-#if defined(__GLIBC__) || defined(__ANDROID__)
+#if defined(__GLIBC__)
 #include <execinfo.h>
 #endif
 
@@ -47,10 +48,10 @@ void write_literal(const char* text)
 
 void print_backtrace()
 {
-#if defined(__GLIBC__) || defined(__ANDROID__)
+#if defined(__GLIBC__)
     // backtrace_symbols_fd() writes straight to the file descriptor, so it survives a broken heap.
-    // The names come from the dynamic symbol table, which -rdynamic (see src/app/CMakeLists.txt) exports;
-    // without it only the module and the offset are printed, and addr2line can still resolve them.
+    // The names come from the dynamic symbol table, which -rdynamic (see the CMake files) exports;
+    // without it only the module and the offset are printed, and addr2line can still resolve those.
     void* frames[MAX_FRAMES];
     const int count = ::backtrace(frames, MAX_FRAMES);
     ::backtrace_symbols_fd(frames, count, STDERR_FILENO);
@@ -59,15 +60,27 @@ void print_backtrace()
 #endif
 }
 
+const char* signal_name(int sig)
+{
+    switch (sig) {
+        case SIGSEGV: return "SIGSEGV";
+        case SIGABRT: return "SIGABRT";
+        case SIGILL:  return "SIGILL";
+        case SIGFPE:  return "SIGFPE";
+#ifdef SIGBUS
+        case SIGBUS:  return "SIGBUS";
+#endif
+        default:      return "signal";
+    }
+}
+
 void on_fatal_signal(int sig)
 {
     static volatile sig_atomic_t already_crashed = 0;
     if (!already_crashed) {
         already_crashed = 1;
-        write_literal("\n=== PoniaEmu crashed (");
-        write_literal(sig == SIGSEGV ? "SIGSEGV" : sig == SIGABRT ? "SIGABRT"
-                     : sig == SIGBUS ? "SIGBUS" : sig == SIGILL ? "SIGILL"
-                     : sig == SIGFPE ? "SIGFPE" : "signal");
+        write_literal("\n=== crashed (");
+        write_literal(signal_name(sig));
         write_literal("), backtrace of the dying thread: ===\n");
         print_backtrace();
         write_literal("=== end of backtrace ===\n");
@@ -84,9 +97,13 @@ namespace platform {
 
 void install_crash_handler()
 {
-    const int signals[] = { SIGSEGV, SIGABRT, SIGBUS, SIGILL, SIGFPE };
-    for (const int sig : signals)
-        std::signal(sig, on_fatal_signal);
+    std::signal(SIGSEGV, on_fatal_signal);
+    std::signal(SIGABRT, on_fatal_signal);
+    std::signal(SIGILL, on_fatal_signal);
+    std::signal(SIGFPE, on_fatal_signal);
+#ifdef SIGBUS
+    std::signal(SIGBUS, on_fatal_signal);
+#endif
 }
 
 } // namespace platform
