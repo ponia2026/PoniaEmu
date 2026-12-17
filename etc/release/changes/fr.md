@@ -1,16 +1,12 @@
 #### Nouveautés
-- Démarrage plus rapide : l'analyse des jeux s'exécute pendant la construction de la fenêtre, et l'écran de chargement affiche le logo Ponia et la progression au lieu d'un écran noir.
-- Démarrage plus rapide : la liste de jeux est conservée d'un lancement à l'autre et n'est reconstruite que si un dossier de jeux ou ses métadonnées changent ; elle apparaît en une ou deux secondes au lieu d'après une analyse complète.
-- En changeant de jeu, la vidéo du jeu précédent ne s'affiche plus : le panneau montre aussitôt l'image du nouveau jeu, puis la vidéo apparaît en fondu.
-- Plus de flash blanc au lancement, mais un fond sombre.
-- Mises à jour automatiques : au démarrage, PoniaEmu vérifie s’il existe une nouvelle version, affiche les nouveautés, puis la télécharge et l’installe en une seule étape.
-- Les packs de jeux Pegasus fonctionnent directement : lorsque vous ajoutez un dossier de ROM, sa liste de jeux est convertie automatiquement au format PoniaEmu, sans passer d’abord par PoniaMDM.
-- Les aperçus s’affichent instantanément : dès la sélection, la première image de la vidéo apparaît, puis la vidéo s’affiche en fondu par-dessus. Chaque vidéo conserve cette image et la montre aussitôt la fois suivante.
+- Mises à jour automatiques : PoniaEmu cherche une nouvelle version au démarrage, affiche les nouveautés, puis la télécharge et l'installe en une seule étape.
+- Les packs de jeux Pegasus fonctionnent directement : quand vous ajoutez un dossier ROM, sa liste de jeux est convertie au format PoniaEmu automatiquement, sans avoir à lancer PoniaMDM d'abord.
+- Les vidéos d’aperçu peuvent être désactivées : le nouveau commutateur « Lire les vidéos d’aperçu automatiquement » rend la navigation plus rapide quand il est désactivé.
 
 #### Corrections
-- Le réglage « Sources de données » n’affiche plus que les sources qui fonctionnent réellement.
-- Corrigé : après avoir choisi « Plus tard » pour le téléchargement des cœurs d’émulateur, un jeu se fermait aussitôt ; il propose maintenant à nouveau de télécharger le cœur manquant.
-- Corrigé : sous Android 11 et versions ultérieures, l’application pouvait ne pas s’installer.
-- Corrigé : sous Android 10 et versions ultérieures, l’application se fermait au lieu de redémarrer lors d’un changement de thème.
-- Corrigé : sur certains boîtiers TV sous Linux, le son HDMI était parfois absent.
-- Corrigé : l'application pouvait se fermer seule après un moment dans la liste de jeux (plantage en conservant la première image d'une vidéo).
+- Options « Activer/Désactiver les sources de données ... » remaniées dans les réglages.
+- Logique de téléchargement des cœurs d'émulateur améliorée.
+- Démarrage plus rapide et lecture des vidéos d’aperçu plus efficace.
+- Corrigé : l'application pouvait refuser de s'installer sur Android 11 et plus récent.
+- Corrigé : le HDMI n'avait parfois pas de son sur certains boîtiers TV Linux.
+- Corrigé : l'application pouvait revenir à l'écran d'accueil Android sur certains appareils.
