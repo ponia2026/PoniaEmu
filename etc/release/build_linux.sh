@@ -31,6 +31,7 @@ PREFIX=/usr/local
 BUNDLE_MAX_KB=1000
 CORES_URL=https://github.com/ponia2026/PoniaCore/releases/download/cores-latest
 DOLPHIN_SYS_URL=https://buildbot.libretro.com/assets/system/Dolphin.zip
+PPSSPP_SYS_URL=https://buildbot.libretro.com/assets/system/PPSSPP.zip
 
 say() { printf '\n=== %s\n' "$*"; }
 
@@ -93,6 +94,11 @@ done < "$BUILD/cores.txt"
 if grep -q '^dolphin ' "$BUILD/cores.txt"; then
     mkdir -p "$ROOT/share/poniaemu/packs"
     curl -fsSL --retry 3 -o "$ROOT/share/poniaemu/packs/Dolphin.zip" "$DOLPHIN_SYS_URL"
+fi
+# The PSP core needs its data files (PPSSPP/ppge_atlas.zim and the fonts), same deal
+if grep -q '^ppsspp ' "$BUILD/cores.txt"; then
+    mkdir -p "$ROOT/share/poniaemu/packs"
+    curl -fsSL --retry 3 -o "$ROOT/share/poniaemu/packs/PPSSPP.zip" "$PPSSPP_SYS_URL"
 fi
 
 say "Strip"
