@@ -1,0 +1,16 @@
+# Line endings: checkouts use LF everywhere (the build and release workflows run shell scripts, which must not get a
+# carriage return), while Windows-only scripts keep the endings their tools expect.
+* text=auto eol=lf
+
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.jar binary
+*.apk binary
+*.keystore binary

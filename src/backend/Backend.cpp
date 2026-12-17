@@ -556,6 +556,12 @@ Backend::Backend(const CliArgs& args)
             m_launcher->onAndroidReturned();
         }
     });
+
+    // Collecting stills for the whole game list is background work: while a game runs, or while the app is off
+    // the screen, it waits (the emulator needs the CPU then).
+    QObject::connect(qGuiApp, &QGuiApplication::applicationStateChanged, [this](Qt::ApplicationState){
+        updatePosterPrefetch();
+    });
 #endif
 
     // the following communication is required because process handling
@@ -620,8 +626,10 @@ Backend::Backend(const CliArgs& args)
                      m_api_private->scannerPtr(), &model::ScannerState::onScanFinished);
     QObject::connect(m_providerman, &ProviderManager::scanProgressChanged,
                      m_api_private->scannerPtr(), &model::ScannerState::onScanProgressChanged);
+    // `this` as the context object matters: the scan runs on a worker thread, and without it the functor would
+    // run there as well and rebuild the game models (which the QML engine is reading) off the main thread.
     QObject::connect(m_providerman, &ProviderManager::scanFinished,
-                     [this](){ onScanFinished(); });
+                     this, [this](){ onScanFinished(); });
     QObject::connect(m_api_public, &model::ApiObject::gamedataReady,
                      m_api_private->scannerPtr(), &model::ScannerState::onUiReady);
 
@@ -684,6 +692,9 @@ void Backend::onFavoritesChanged()
 
 void Backend::onProcessLaunched()
 {
+    m_game_running_for_prefetch = true;
+    updatePosterPrefetch();
+
     int delay_sec = AppSettings::general.hide_delay_after_launch;
     if (delay_sec != 0 && platform_requires_hiding()) {
         Log::info(LOGMSG("This platform allows only one program on the screen, hiding PoniaEmu immediately"));
@@ -767,6 +778,8 @@ void Backend::onProcessLaunchFailed()
 void Backend::onProcessFinished()
 {
     m_screen_released = false;
+    m_game_running_for_prefetch = false;
+    updatePosterPrefetch();
     m_hide_timer->stop();
 #if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
     if (QGuiApplication::platformName() == QLatin1String("eglfs"))
@@ -783,6 +796,14 @@ void Backend::onProcessFinished()
     }
 
     m_api_private->gamepad().start(m_args);
+}
+
+// The stills for the game list are collected on a background thread, which stops while something else needs the
+// CPU: a running game, or the app being off the screen.
+void Backend::updatePosterPrefetch()
+{
+    const bool on_screen = QGuiApplication::applicationState() == Qt::ApplicationActive;
+    model::VideoPosterCache::pause_prefetch(m_game_running_for_prefetch || !on_screen);
 }
 
 } // namespace backend

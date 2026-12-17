@@ -550,8 +550,8 @@ in the following directories:</source>
         <translation>ゲームのプレビュー動画を自動再生</translation>
     </message>
     <message>
-        <source>Play the selected game's preview video on the game page. When disabled, only a still of the video is shown.</source>
-        <translation>ゲームページで選択中のゲームのプレビュー動画を再生します。オフにすると動画の静止画のみを表示します。</translation>
+        <source>Play the selected game's preview video on the game page. When disabled, only a still image is shown.</source>
+        <translation>ゲームページで選択中のゲームのプレビュー動画を再生します。オフにすると静止画のみを表示します。</translation>
     </message>
     <message>
         <source>Reload all games</source>

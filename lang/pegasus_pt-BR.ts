@@ -529,8 +529,8 @@ nos seguintes diretórios:</translation>
         <translation>Reproduzir vídeos de prévia automaticamente</translation>
     </message>
     <message>
-        <source>Play the selected game's preview video on the game page. When disabled, only a still of the video is shown.</source>
-        <translation>Reproduz o vídeo de prévia do jogo selecionado na página do jogo. Quando desativado, apenas um quadro estático do vídeo é exibido.</translation>
+        <source>Play the selected game's preview video on the game page. When disabled, only a still image is shown.</source>
+        <translation>Reproduz o vídeo de prévia do jogo selecionado na página do jogo. Quando desativado, apenas uma imagem estática é exibida.</translation>
     </message>
     <message>
         <source>Reload all games</source>

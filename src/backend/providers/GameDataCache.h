@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <QJsonObject>
 #include <QString>
 #include <QStringList>
 #include <vector>
@@ -44,6 +45,10 @@ public:
         const std::vector<model::Game*>&);
 
     static void clear();
+
+    // What of one game directory goes into the fingerprint (its own timestamp, the system directories below it and
+    // the titles below media/): no game data is read, so the tests can check it without a scan
+    static QJsonObject gameDirFingerprint(const QString& game_dir);
 
 private:
     static QString cacheFilePath();

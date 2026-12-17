@@ -557,8 +557,8 @@ in den folgenden Verzeichnissen:</translation>
         <translation>Vorschauvideos automatisch abspielen</translation>
     </message>
     <message>
-        <source>Play the selected game's preview video on the game page. When disabled, only a still of the video is shown.</source>
-        <translation>Spielt das Vorschauvideos des ausgewählten Spiels auf der Spielseite ab. Ist dies aus, wird nur ein Standbild des Videos gezeigt.</translation>
+        <source>Play the selected game's preview video on the game page. When disabled, only a still image is shown.</source>
+        <translation>Spielt das Vorschauvideos des ausgewählten Spiels auf der Spielseite ab. Ist dies aus, wird nur ein Standbild gezeigt.</translation>
     </message>
     <message>
         <source>Reload all games</source>

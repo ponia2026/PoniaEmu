@@ -164,7 +164,7 @@ FocusScope {
         },
         SettingsEntry {
             label: QT_TR_NOOP("Autoplay game preview videos")
-            desc: QT_TR_NOOP("Play the selected game's preview video on the game page. When disabled, only a still of the video is shown.")
+            desc: QT_TR_NOOP("Play the selected game's preview video on the game page. When disabled, only a still image is shown.")
             type: SettingsEntry.Type.Bool
             boolValue: Internal.settings.autoplayVideoPreviews
             boolSetter: (val) => Internal.settings.autoplayVideoPreviews = val

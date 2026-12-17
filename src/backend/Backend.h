@@ -56,6 +56,7 @@ private:
     bool m_start_after_teardown = false;   // a program is held back until the frontend has given up the screen
     bool m_screen_released = false;        // the frontend was torn down before the program started
     bool m_frontend_once = false;          // the frontend has been built at least once (the splash screen is only for the first)
+    bool m_game_running_for_prefetch = false;   // the still prefetch waits while this is set
 
     void onScanRequested(bool force_refresh = false);
     void onScanFinished();
@@ -65,6 +66,7 @@ private:
     void onProcessLaunchFailed();
     void onProcessLaunched();
     void onProcessFinished();
+    void updatePosterPrefetch();
 };
 
 } // namespace backend

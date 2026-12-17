@@ -432,8 +432,8 @@ in the following directories:</source>
         <translation>自动播放游戏预览视频</translation>
     </message>
     <message>
-        <source>Play the selected game's preview video on the game page. When disabled, only a still of the video is shown.</source>
-        <translation>在游戏页面播放所选游戏的预览视频。关闭后只显示视频的一张静止帧。</translation>
+        <source>Play the selected game's preview video on the game page. When disabled, only a still image is shown.</source>
+        <translation>在游戏页面播放所选游戏的预览视频。关闭后只显示一张静止画面。</translation>
     </message>
     <message>
         <source>Reload all games</source>
