@@ -261,7 +261,12 @@ fi
 AS="${AUDIO_SETUP:-auto}"
 if [ "$AS" != 0 ] && [ "${DRY_RUN:-0}" != 1 ]; then
     $SUDO mkdir -p "$PREFIX/lib/poniaemu"
-    if curl -fsSL "https://raw.githubusercontent.com/$REPO/qt6/etc/linux/audiosetup.sh" | $SUDO tee "$PREFIX/lib/poniaemu/audiosetup.sh" >/dev/null; then
+    # The package carries the helper (src/app/CMakeLists.txt installs it), so use that copy: it always matches
+    # the build being installed. Only an older package, or a hand-made tree, still needs the download.
+    if [ ! -s "$PREFIX/lib/poniaemu/audiosetup.sh" ]; then
+        curl -fsSL "https://raw.githubusercontent.com/$REPO/qt6/etc/linux/audiosetup.sh" | $SUDO tee "$PREFIX/lib/poniaemu/audiosetup.sh" >/dev/null || true
+    fi
+    if [ -s "$PREFIX/lib/poniaemu/audiosetup.sh" ]; then
         $SUDO ln -sf "$PREFIX/lib/poniaemu/audiosetup.sh" "$PREFIX/bin/audiosetup"
         $SUDO chmod 755 "$PREFIX/lib/poniaemu/audiosetup.sh"
         # After an upgrade, a choice made earlier is kept: only its boot files are brought in line with this version (no beeps, no questions).
@@ -280,7 +285,7 @@ if [ "$AS" != 0 ] && [ "${DRY_RUN:-0}" != 1 ]; then
             say "To set up the HDMI sound later, run: audiosetup"
         fi
     else
-        say "note: the HDMI sound helper could not be downloaded, skipping."
+        say "note: the HDMI sound helper is missing from this package and could not be downloaded, skipping."
     fi
 fi
 

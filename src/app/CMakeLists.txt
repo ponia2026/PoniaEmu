@@ -154,8 +154,8 @@ if(INSTALL_THEMESDIR AND NOT PEGASUS_INSTALLDIR_NO_THEMES)
 endif()
 
 if(PEGASUS_ON_X11 OR PEGASUS_ON_EGLFS)
-    # poniaemu-audio.service runs this at every boot, so it has to be in the package as well: install.sh downloads it
-    # from the repository, but an upgrade that only unpacks the tarball would otherwise keep an old copy forever.
+    # poniaemu-audio.service runs this at every boot, so it has to be in the package as well: an upgrade that only
+    # unpacks the tarball would otherwise keep an old copy forever, and install.sh would have to download it.
     install(FILES "${PROJECT_SOURCE_DIR}/etc/linux/audiosetup.sh"
         DESTINATION "lib/poniaemu"
         USE_SOURCE_PERMISSIONS)
