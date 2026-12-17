@@ -96,6 +96,10 @@ Item {
         want("");
         polls = 0;
         storedStill = (cache && videoUrl !== "") ? cache.posterSource(videoUrl) : "";
+        // Take this game's still right away instead of waiting for the queue to come around to it: it is what the pane
+        // shows before the video runs, and what it opens on from the next visit on.
+        if (storedStill === "" && cache && cache.prefetchOne && videoUrl !== "")
+            cache.prefetchOne(videoUrl);
         delay.restart();
     }
     onVideoUrlChanged: reselect()
