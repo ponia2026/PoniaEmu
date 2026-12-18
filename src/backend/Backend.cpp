@@ -399,6 +399,9 @@ void set_drm_master(bool on)
             restore_crtcs(m.second, m.first, all_fds[m.first]);
     }
     Log::info(LOGMSG("DRM master %1 on %2 device(s)").arg(on ? QStringLiteral("taken") : QStringLiteral("released")).arg(handled));
+    if (on && handled == 0)
+        Log::warning(QLatin1String("Another program (most likely a second PoniaEmu) is using the display: "
+                                   "this window cannot show anything. Close it and start PoniaEmu again."));
 }
 #endif
 
