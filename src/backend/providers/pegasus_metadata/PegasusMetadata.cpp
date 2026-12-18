@@ -51,9 +51,9 @@ QStringList tokenize_by_comma(const QString& str)
 namespace providers {
 namespace pegasus {
 
-ParserState::ParserState(const QString& path_ref)
+ParserState::ParserState(const QString& path_ref, const QString& base_dir)
     : path(path_ref)
-    , dir(QFileInfo(path_ref).absoluteDir())
+    , dir(base_dir.isEmpty() ? QFileInfo(path_ref).absoluteDir() : QDir(base_dir))
 {}
 
 
@@ -554,24 +554,24 @@ void Metadata::apply_entry(ParserState& ps, const metafile::Entry& entry, Search
         apply_collection_entry(ps, entry);
 }
 
-std::vector<FileFilter> Metadata::apply_metafile(const QString& metafile_path, SearchContext& sctx) const
+std::vector<FileFilter> Metadata::apply_metafile(const QString& metafile_path, SearchContext& sctx, const QString& base_dir) const
 {
     // Ports (PC/Linux programs started through a launch command) are not supported: the whole folder is hidden
-    if (QFileInfo(metafile_path).dir().dirName().compare(QLatin1String("Ports"), Qt::CaseInsensitive) == 0)
+    if (QFileInfo(base_dir.isEmpty() ? metafile_path : base_dir + QStringLiteral("/x")).dir().dirName().compare(QLatin1String("Ports"), Qt::CaseInsensitive) == 0)
         return {};
 #ifdef Q_OS_ANDROID
 #endif
 #if defined(Q_OS_ANDROID) && defined(__arm__) && !defined(__aarch64__)
     // 32-bit ARM: the Dolphin GameCube core has no ARM JIT (officially dropped ARMv7 in 2015; the v7a build of the buildbot only has the cached interpreter, far too slow to play) -> the whole NGC folder is hidden
     {
-        const QString dir_name = QFileInfo(metafile_path).dir().dirName();
+        const QString dir_name = QFileInfo(base_dir.isEmpty() ? metafile_path : base_dir + QStringLiteral("/x")).dir().dirName();
         if (dir_name.compare(QLatin1String("NGC"), Qt::CaseInsensitive) == 0
             || dir_name.compare(QLatin1String("GC"), Qt::CaseInsensitive) == 0
             || dir_name.compare(QLatin1String("GameCube"), Qt::CaseInsensitive) == 0)
             return {};
     }
 #endif
-    ParserState ps(metafile_path);
+    ParserState ps(metafile_path, base_dir);
 
     const auto on_error = [&](const metafile::Error& error){
         print_error(ps, error);

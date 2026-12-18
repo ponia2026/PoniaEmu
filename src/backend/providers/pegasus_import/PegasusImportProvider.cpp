@@ -12,6 +12,10 @@
 #include <QDirIterator>
 #include <QFile>
 #include <QSaveFile>
+#include <QCryptographicHash>
+#include <QFileInfo>
+
+#include "Paths.h"
 
 
 namespace {
@@ -65,8 +69,22 @@ void PegasusImportProvider::prepare(SearchContext& sctx)
         QSaveFile dst(dst_path);
         const QByteArray bytes = content.toUtf8();
         if (!dst.open(QIODevice::WriteOnly) || dst.write(bytes) != bytes.size() || !dst.commit()) {
-            Log::warning(display_name(), LOGMSG("Cannot write `%1`; the original metadata is used instead")
-                .arg(::pretty_path(dst_path)));
+            // The folder is read-only for the app (a removable card on Android): keep the converted copy in the app's
+            // own folder instead; the metadata reader uses it for this folder, with paths relative to the folder
+            const QString clean_dir = QDir::cleanPath(dir.absolutePath());
+            const QString name = QString::fromLatin1(QCryptographicHash::hash(clean_dir.toUtf8(), QCryptographicHash::Sha1).toHex().left(16));
+            const QString copy_path = paths::writableConfigDir() + QStringLiteral("/imported/") + name + QStringLiteral(".metadata.ponia.txt");
+            QDir().mkpath(QFileInfo(copy_path).absolutePath());
+            QSaveFile copy(copy_path);
+            const QByteArray marked = QByteArray("# source-dir: ") + clean_dir.toUtf8() + '\n' + bytes;
+            if (!copy.open(QIODevice::WriteOnly) || copy.write(marked) != marked.size() || !copy.commit()) {
+                Log::warning(display_name(), LOGMSG("Cannot write `%1`; the original metadata is used instead")
+                    .arg(::pretty_path(dst_path)));
+                continue;
+            }
+            ++converted;
+            Log::info(display_name(), LOGMSG("Converted `%1` into the app folder (%2 values not understood, kept as they were)")
+                .arg(::pretty_path(src_path)).arg(warnings.size()));
             continue;
         }
         ++converted;
