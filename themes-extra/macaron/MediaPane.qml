@@ -118,7 +118,7 @@ Item {
             else if (++pane.polls > 30) poll.stop();
         }
     }
-    onSuspendedChanged: { if (suspended) { delay.stop(); want(""); } else delay.restart(); }
+    onSuspendedChanged: { if (suspended) { delay.stop(); hold.stop(); want(""); } else hold.restart(); }
     // Autoplay turned off in the settings menu while a video runs: stop it now, the still stays on the screen.
     // Turned back on: play the selected game's video again.
     onAutoplayAllowedChanged: { if (!autoplayAllowed) { delay.stop(); want(""); } else delay.restart(); }
@@ -160,6 +160,38 @@ Item {
     onFailedChanged: if (failed && playUrl !== "") recover()
     Timer { id: watchdog; interval: 2500; onTriggered: if (pane.playUrl !== "" && video.playbackState !== 1) pane.recover() }
 
+    // The end of a clip: hand the player a fresh copy of the same video instead of letting it loop by itself (see the
+    // note at `loops`). The player is left idle first, as for any other source change.
+    Connections {
+        target: video
+        function onStatusChanged() {
+            if (video.status === MediaPlayer.EndOfMedia && pane.playUrl !== "" && !pane.suspended)
+                pane.replay();
+        }
+    }
+    property bool replaying: false
+    function replay() {
+        if (replaying)
+            return;
+        replaying = true;
+        video.stop();
+        playUrl = "";
+        live = false;
+        replayGap.restart();
+    }
+    Timer {
+        id: replayGap
+        interval: 120
+        onTriggered: {
+            pane.replaying = false;
+            if (!pane.suspended && pane.playUrl === "")
+                step.restart();
+        }
+    }
+    // Back from a game: let the media service settle for a moment before the preview starts again; starting it at once
+    // is the state that got the player stuck (see the note at `loops`).
+    Timer { id: hold; interval: 1200; onTriggered: delay.restart() }
+
     // Keep the first frame of a running video as this game's still, so the pane can open on that frame from the next
     // selection on. The frame is decoded by the system retriever in the background, not read back from the screen:
     // grabbing the video item (grabToImage) crashes inside Qt's own scene graph readback on Android.
@@ -176,8 +208,8 @@ Item {
     Connections {
         target: Qt.application
         function onStateChanged() {
-            if (Qt.application.state === Qt.ApplicationActive) { if (!pane.suspended) delay.restart(); }
-            else { delay.stop(); video.pause(); pane.want(""); }
+            if (Qt.application.state === Qt.ApplicationActive) { if (!pane.suspended) hold.restart(); }
+            else { hold.stop(); delay.stop(); video.pause(); pane.want(""); }
         }
     }
 
@@ -219,7 +251,11 @@ Item {
         Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutQuad } }
         source: pane.playUrl
         autoPlay: true
-        loops: MediaPlayer.Infinite
+        // One pass at a time: the clip is loaded again when it ends (see below) instead of letting the player loop by
+        // itself. On Android the loop is done with a seek back to the beginning, which is a blocking call on the GUI
+        // thread; after a game has run, the media service sometimes never answers it, and the whole frontend freezes
+        // with it (TY1612, Android 9).
+        loops: 1
         volume: (pane.suspended || pane.playUrl === "") ? 0 : pane.vol   // when leaving/switching, set the volume to zero first (then pause, and clear source last); after playback starts, kick re-applies the volume once, so that "playing but the volume stuck at 0" does not happen after returning from a game
         fillMode: pane.letterbox ? VideoOutput.PreserveAspectFit : VideoOutput.Stretch
     }
