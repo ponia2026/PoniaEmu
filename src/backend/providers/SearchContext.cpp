@@ -44,6 +44,10 @@ QStringList read_game_dirs()
         const QFileInfo finfo(line);
         if (finfo.isDir())
             game_dirs.append(::clean_abs_path(finfo));
+        else
+            // A drive that is not mounted yet (or a folder that was removed) leaves the scan with nothing to find there.
+            // Say so once, otherwise "no games" looks like a bug in the program.
+            Log::warning(LOGMSG("Game directory `%1` is not available, skipping it").arg(line));
     });
 
     game_dirs.removeDuplicates();
