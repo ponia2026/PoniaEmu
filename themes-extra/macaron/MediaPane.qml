@@ -160,8 +160,8 @@ Item {
     onFailedChanged: if (failed && playUrl !== "") recover()
     Timer { id: watchdog; interval: 2500; onTriggered: if (pane.playUrl !== "" && video.playbackState !== 1) pane.recover() }
 
-    // The end of a clip: hand the player a fresh copy of the same video instead of letting it loop by itself (see the
-    // note at `loops`). The player is left idle first, as for any other source change.
+    // The end of a clip: hand the player the same video once more instead of letting it loop by itself (see the note at
+    // `loops`). The source change goes through the usual step, so the player is only given the new source while idle.
     Connections {
         target: video
         function onStatusChanged() {
@@ -169,24 +169,12 @@ Item {
                 pane.replay();
         }
     }
-    property bool replaying: false
     function replay() {
-        if (replaying)
-            return;
-        replaying = true;
+        // Clearing playUrl also stops a second end-of-media signal from starting another reload
         video.stop();
         playUrl = "";
         live = false;
-        replayGap.restart();
-    }
-    Timer {
-        id: replayGap
-        interval: 120
-        onTriggered: {
-            pane.replaying = false;
-            if (!pane.suspended && pane.playUrl === "")
-                step.restart();
-        }
+        step.restart();
     }
     // Back from a game: let the media service settle for a moment before the preview starts again; starting it at once
     // is the state that got the player stuck (see the note at `loops`).
