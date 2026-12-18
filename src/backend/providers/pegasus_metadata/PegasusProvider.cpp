@@ -26,6 +26,8 @@
 #include "utils/StdHelpers.h"
 
 #include <QDirIterator>
+#include <QFile>
+#include <QHash>
 
 
 namespace {
@@ -40,7 +42,27 @@ bool is_metadata_file(const QString& filename)
         || filename.endsWith(QLatin1String(".metadata.txt"));
 }
 
-std::vector<QString> find_metafiles_in(const QString& dir_path)
+// Converted copies of foreign metadata for folders the app cannot write to (a removable card on Android). The first
+// line of each names the folder it belongs to; see PegasusImportProvider.
+const QString SOURCE_MARK = QStringLiteral("# source-dir: ");
+
+QHash<QString, QString> find_imported_copies()
+{
+    QHash<QString, QString> result;   // folder -> converted file
+    QDirIterator it(paths::writableConfigDir() + QLatin1String("/imported"), QDir::Files | QDir::NoDotAndDotDot);
+    while (it.hasNext()) {
+        it.next();
+        QFile file(it.filePath());
+        if (!file.open(QIODevice::ReadOnly))
+            continue;
+        const QString first = QString::fromUtf8(file.readLine()).trimmed();
+        if (first.startsWith(SOURCE_MARK))
+            result.insert(QDir::cleanPath(first.mid(SOURCE_MARK.size())), ::clean_abs_path(it.fileInfo()));
+    }
+    return result;
+}
+
+std::vector<QString> find_metafiles_in(const QString& dir_path, const QHash<QString, QString>& imported, QHash<QString, QString>& base_dirs)
 {
     constexpr auto dir_filters = QDir::Files | QDir::NoDotAndDotDot;
     constexpr auto dir_flags = QDirIterator::FollowSymlinks;
@@ -67,7 +89,12 @@ std::vector<QString> find_metafiles_in(const QString& dir_path)
 
     // A folder that carries a Ponia metadata file is described by it alone: the Pegasus file next to it
     // may hold launch commands for another system, which would override the built-in launchers.
-    if (!has_ponia_file) {
+    const auto copy = imported.constFind(QDir::cleanPath(dir_path));
+    if (!has_ponia_file && copy != imported.cend()) {
+        result.emplace_back(copy.value());
+        base_dirs.insert(copy.value(), dir_path);
+    }
+    else if (!has_ponia_file) {
         result.insert(result.end(),
             std::make_move_iterator(other_files.begin()),
             std::make_move_iterator(other_files.end()));
@@ -76,14 +103,15 @@ std::vector<QString> find_metafiles_in(const QString& dir_path)
     return result;
 }
 
-std::vector<QString> find_all_metafiles(const QStringList& gamedirs)
+std::vector<QString> find_all_metafiles(const QStringList& gamedirs, QHash<QString, QString>& base_dirs)
 {
+    const QHash<QString, QString> imported = find_imported_copies();
     const QString global_metafile_dir = paths::writableConfigDir() + QLatin1String("/metafiles");
-    std::vector<QString> result = find_metafiles_in(global_metafile_dir);
+    std::vector<QString> result = find_metafiles_in(global_metafile_dir, QHash<QString, QString>(), base_dirs);
 
     result.reserve(result.size() + gamedirs.size());
     for (const QString& dir_path : gamedirs) {
-        std::vector<QString> local_metafiles = find_metafiles_in(dir_path);
+        std::vector<QString> local_metafiles = find_metafiles_in(dir_path, imported, base_dirs);
         result.insert(result.end(),
             std::make_move_iterator(local_metafiles.begin()),
             std::make_move_iterator(local_metafiles.end()));
@@ -93,7 +121,7 @@ std::vector<QString> find_all_metafiles(const QStringList& gamedirs)
         QDirIterator sub_it(dir_path, QDir::Dirs | QDir::NoDotAndDotDot);
         while (sub_it.hasNext()) {
             sub_it.next();
-            std::vector<QString> sub_metafiles = find_metafiles_in(sub_it.filePath());
+            std::vector<QString> sub_metafiles = find_metafiles_in(sub_it.filePath(), imported, base_dirs);
             result.insert(result.end(),
                 std::make_move_iterator(sub_metafiles.begin()),
                 std::make_move_iterator(sub_metafiles.end()));
@@ -115,7 +143,8 @@ PegasusProvider::PegasusProvider(QObject* parent)
 
 Provider& PegasusProvider::run(SearchContext& sctx)
 {
-    const std::vector<QString> metafile_paths = find_all_metafiles(sctx.root_game_dirs());
+    QHash<QString, QString> base_dirs;   // converted copy -> the folder its paths are relative to
+    const std::vector<QString> metafile_paths = find_all_metafiles(sctx.root_game_dirs(), base_dirs);
     if (metafile_paths.empty()) {
         Log::info(display_name(), LOGMSG("No metadata files found"));
         return *this;
@@ -130,7 +159,7 @@ Provider& PegasusProvider::run(SearchContext& sctx)
     for (const QString& path : metafile_paths) {
         Log::info(display_name(), LOGMSG("Found `%1`").arg(::pretty_path(path)));
 
-        std::vector<FileFilter> filters = metahelper.apply_metafile(path, sctx);
+        std::vector<FileFilter> filters = metahelper.apply_metafile(path, sctx, base_dirs.value(path));
         all_filters.insert(all_filters.end(),
             std::make_move_iterator(filters.begin()),
             std::make_move_iterator(filters.end()));

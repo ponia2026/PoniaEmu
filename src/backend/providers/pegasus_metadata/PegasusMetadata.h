@@ -48,7 +48,8 @@ struct ParserState {
     std::vector<model::Collection*> all_colls;
     size_t found_issues = 0;
 
-    explicit ParserState(const QString&);
+    // `base_dir`: the folder the paths of the file are relative to, when that is not the folder the file is in
+    explicit ParserState(const QString&, const QString& base_dir = QString());
     NO_COPY_NO_MOVE(ParserState)
 };
 
@@ -57,7 +58,7 @@ class Metadata {
 public:
     explicit Metadata(QString);
 
-    std::vector<FileFilter> apply_metafile(const QString&, SearchContext&) const;
+    std::vector<FileFilter> apply_metafile(const QString&, SearchContext&, const QString& base_dir = QString()) const;
 
 private:
     const QString m_log_tag;
