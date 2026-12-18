@@ -175,8 +175,49 @@ private:
 
 namespace {
 
+// Qt's eglfs backend never says the real reason when another program owns the display: it just fails every page flip and
+// repeats the same warning for every frame, which buries the rest of the log. Report the cause once, then keep count.
+struct QtMessageFilter {
+    bool master_reported = false;
+    bool flip_reported = false;
+    int flips_dropped = 0;
+};
+
+QtMessageFilter& qt_message_filter()
+{
+    static QtMessageFilter filter;
+    return filter;
+}
+
 void on_qt_message(QtMsgType type, const QMessageLogContext& context, const QString& msg)
 {
+    QtMessageFilter& filter = qt_message_filter();
+
+    if (msg.contains(QLatin1String("DRM master taken on 0 device(s)"))) {
+        if (!filter.master_reported) {
+            filter.master_reported = true;
+            Log::warning(QLatin1String("Another program (most likely a second PoniaEmu) is using the display: "
+                                       "this window cannot show anything. Close it and start PoniaEmu again."));
+        }
+        return;
+    }
+
+    if (type == QtMsgType::QtWarningMsg) {
+        if (msg.contains(QLatin1String("Could not queue DRM page flip"))
+            || msg.contains(QLatin1String("Could not set DRM mode"))) {
+            if (!filter.flip_reported) {
+                filter.flip_reported = true;
+                Log::warning(msg);
+                Log::warning(QLatin1String("The display cannot be updated (see above); further messages of this kind are left out."));
+                return;
+            }
+            ++filter.flips_dropped;
+            if (filter.flips_dropped == 1000)
+                Log::warning(QLatin1String("Still cannot update the display (1000 more warnings left out)"));
+            return;
+        }
+    }
+
     const QString prepared_msg = qFormatLogMessage(type, context, msg);
     switch (type) {
         case QtMsgType::QtDebugMsg:

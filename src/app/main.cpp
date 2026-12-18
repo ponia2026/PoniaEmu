@@ -46,7 +46,10 @@
 #include <QJsonObject>
 #include <QStandardPaths>
 #include <QTemporaryFile>
+#include <QThread>
 #include <QVector>
+#include <cstdio>
+#include <cstdlib>
 #include <memory>
 #endif
 
@@ -154,19 +157,42 @@ std::unique_ptr<QTemporaryFile> prepare_eglfs_output()
         QStringLiteral("DVI-D"), QStringLiteral("DVI-A"), QStringLiteral("VGA"), QStringLiteral("eDP"),
         QStringLiteral("DSI"), QStringLiteral("LVDS"),
     };
-    const DrmConnector* chosen = nullptr;
-    for (const QString& type : priority) {
-        for (const DrmConnector& connector : connectors) {
-            if (connector.connected && connector.type == type) {
-                chosen = &connector;
-                break;
+    // The connectors are reloaded while waiting, so the pick is a function instead of one pass over the list.
+    const auto pick_connected = [](const QVector<DrmConnector>& list) -> const DrmConnector* {
+        for (const QString& type : priority) {
+            for (const DrmConnector& connector : list) {
+                if (connector.connected && connector.type == type)
+                    return &connector;
             }
         }
-        if (chosen)
-            break;
-    }
-    if (!chosen)
         return nullptr;
+    };
+    const DrmConnector* chosen = pick_connected(connectors);
+    if (!chosen) {
+        // No output is active: the screen is unplugged, or the TV is still starting up while the box already is.
+        // Qt's eglfs backend aborts the program (with a backtrace) when it finds no screen, so wait a moment for the
+        // display to appear and leave quietly if it never does. PONIAEMU_WAIT_DISPLAY=0 skips the wait.
+        bool ok = false;
+        int wait_s = qEnvironmentVariableIntValue("PONIAEMU_WAIT_DISPLAY", &ok);
+        if (!ok)
+            wait_s = 15;
+        QVector<DrmConnector> current = connectors;
+        if (wait_s > 0) {
+            fprintf(stderr, "PoniaEmu: no display is connected yet, waiting up to %d s for one\n", wait_s);
+            fflush(stderr);
+            for (int i = 0; i < wait_s && !chosen; ++i) {
+                QThread::sleep(1);
+                current = list_drm_connectors();
+                chosen = pick_connected(current);
+            }
+        }
+        if (!chosen) {
+            fprintf(stderr, "PoniaEmu: no display is connected (%d DRM output(s) found, none active). "
+                            "Connect a screen and start PoniaEmu again.\n", int(current.size()));
+            fflush(stderr);
+            std::_Exit(0);
+        }
+    }
 
     // Low-end GPUs cannot drive a 4K desktop-sized scene smoothly, so use 1080p when the display offers it.
     // PONIAEMU_KMS_MODE overrides it, for example "3840x2160" or "preferred".
