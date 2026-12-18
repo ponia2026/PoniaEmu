@@ -417,6 +417,11 @@ void ProcessLauncher::onProcessFinished(int exitcode, QProcess::ExitStatus exits
         case QProcess::NormalExit:
             if (exitcode == 0)
                 Log::info(LOGMSG("The external program has finished cleanly"));
+            else if (exitcode == 42)
+                // poniaplay stopped before opening a window: the romset does not fit the core's version (files missing).
+                // Nothing failed, so say what is actually wrong instead of only the number.
+                Log::warning(QLatin1String("The game data does not match the emulator core (files of the romset are missing), "
+                                           "the core's error page was skipped"));
             else
                 Log::warning(LOGMSG("The external program has finished with error code %1").arg(exitcode));
             break;

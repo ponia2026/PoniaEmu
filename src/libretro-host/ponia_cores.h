@@ -27,6 +27,7 @@ inline const CoreInfo* core_table(int& n) {
         {"snes9x", nullptr, "Non-commercial", true, 870},
         {"genesis_plus_gx", nullptr, "Non-commercial", true, 1107},
         {"mednafen_pce_fast", nullptr, "GPLv2", false, 365},
+        {"mednafen_pce", nullptr, "GPLv2", false, 520},   // accurate PC Engine / SuperGrafx (the fast core cannot run SuperGrafx: white screen)
         {"fbneo", nullptr, "Non-commercial", true, 16383},
         {"mame2003_plus", nullptr, "MAME Noncommercial", true, 9651},
         {"mame2010", nullptr, "MAME Noncommercial", true, 14930},
@@ -107,7 +108,7 @@ inline const SystemCore* system_table(int& n) {
     static const SystemCore T[] = {
         {"fc", "fceumm"}, {"gb", "gambatte"}, {"gbc", "gambatte"}, {"gba", "mgba"}, {"nds", "melondsds"},
         {"sfc", "snes9x"}, {"genesis", "genesis_plus_gx"}, {"sms", "genesis_plus_gx"},
-        {"pce", "mednafen_pce_fast"}, {"neogeo", "fbneo"}, {"cps1", "fbneo"}, {"cps2", "fbneo"}, {"fbneo", "fbneo"},
+        {"pce", "mednafen_pce_fast"}, {"sgx", "mednafen_pce"}, {"neogeo", "fbneo"}, {"cps1", "fbneo"}, {"cps2", "fbneo"}, {"fbneo", "fbneo"},
         {"mame", "mamearcade"}, {"n64", "mupen64plus_next"}, {"ps1", "pcsx_rearmed"}, {"dc", "flycast"},
         {"gc", "dolphin"}, {"psp", "ppsspp"}, {"saturn", "yabasanshiro"}, {"atari2600", "stella"}, {"atari5200", "a5200"},
         {"atari7800", "prosystem"}, {"pico8", "fake08"}, {"apple2", "applewin"}, {"dos", "dosbox_pure"},

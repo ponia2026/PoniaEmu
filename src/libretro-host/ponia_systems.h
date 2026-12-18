@@ -4,7 +4,10 @@
 // The systems that go through the built-in Libretro player are listed (including PSP/Saturn: via libretro cores; currently no system uses a standalone emulator app),
 // followed by the systems that are recognised only to be hidden.
 #pragma once
+#include <array>
 #include <cctype>
+#include <cstdint>
+#include <cstdio>
 #include <string>
 
 namespace ponia {
@@ -14,7 +17,8 @@ struct SystemAlias { const char* key; const char* aliases; };   // aliases: comm
 inline const SystemAlias* system_aliases(int& count) {
     static const SystemAlias T[] = {
         {"fc", "fc,nes,famicom,fds,famicomdisksystem"},
-        {"pce", "pce,pcengine,tg16,turbografx16,turbografx,pcenginecd,tgcd,supergrafx,sgx"},
+        {"pce", "pce,pcengine,tg16,turbografx16,turbografx,pcenginecd,tgcd"},
+        {"sgx", "sgx,supergrafx,supergfx"},
         {"atari2600", "atari2600,a2600,atari,vcs"},
         {"atari5200", "atari5200,a5200,5200"},
         {"atari7800", "atari7800,a7800,7800,prosystem"},
@@ -95,6 +99,53 @@ inline std::string resolve_system(const std::string& short_name, const std::stri
         if (!best_key.empty()) return best_key;
     }
     return std::string();
+}
+
+// SuperGrafx titles run on PC Engine hardware with a second background chip. The fast PC Engine core has no SuperGrafx
+// code at all (the screen stays white), so these ROMs go to the accurate core instead. They sit in ordinary PC Engine
+// folders under the same extension, so they are recognised by their content: CRC32 against the few known SGX dumps.
+inline uint32_t crc32_of(const unsigned char* data, size_t len, size_t offset = 0) {
+    static const std::array<uint32_t, 256> table = []{
+        std::array<uint32_t, 256> t{};
+        for (uint32_t i = 0; i < 256; ++i) {
+            uint32_t c = i;
+            for (int k = 0; k < 8; ++k) c = (c & 1) ? (0xEDB88320u ^ (c >> 1)) : (c >> 1);
+            t[i] = c;
+        }
+        return t;
+    }();
+    uint32_t crc = 0xFFFFFFFFu;
+    for (size_t i = offset; i < len; ++i) crc = table[(crc ^ data[i]) & 0xFF] ^ (crc >> 8);
+    return crc ^ 0xFFFFFFFFu;
+}
+
+inline bool is_supergrafx_rom(const std::string& path) {
+    static const uint32_t known[] = {
+        0x8C4588E2u,   // 1941 Counter Attack
+        0x4C2126B0u,   // Aldynes
+        0x3B13AF61u,   // Battle Ace
+        0xB486A8EDu,   // Daimakaimura
+        0x1F041166u,   // Madou King Granzort
+    };
+    FILE* f = std::fopen(path.c_str(), "rb");
+    if (!f) return false;
+    std::fseek(f, 0, SEEK_END);
+    const long size = std::ftell(f);
+    std::fseek(f, 0, SEEK_SET);
+    if (size < 64 * 1024 || size > 4 * 1024 * 1024) { std::fclose(f); return false; }
+    std::string data((size_t)size, '\0');
+    const size_t got = std::fread(&data[0], 1, data.size(), f);
+    std::fclose(f);
+    if (got != data.size()) return false;
+
+    const auto* bytes = reinterpret_cast<const unsigned char*>(data.data());
+    // some rips carry a 512 byte copier header
+    const size_t offsets[2] = { size_t(0), (data.size() % 1024 == 512) ? size_t(512) : size_t(0) };
+    for (const size_t offset : offsets) {
+        const uint32_t crc = crc32_of(bytes, data.size(), offset);
+        for (const uint32_t known_crc : known) if (crc == known_crc) return true;
+    }
+    return false;
 }
 
 } // namespace ponia

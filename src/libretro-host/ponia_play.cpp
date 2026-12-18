@@ -248,10 +248,28 @@ struct Frontend {
     bool no_serialize = false;   // core crashes in retro_serialize (tmpfile): no rewind / save states
 } F;
 
+// Set when a core says that content it needs is missing. Cores report this in different words and some of them carry on
+// with an empty screen (FBNeo shows its own red error page), so the player has to notice it here, not by looking at the
+// picture. The text goes to the user in plain words; nothing is guessed from the video output.
+bool g_core_reported_missing_files = false;
+
+bool looks_like_missing_files(const char* msg) {
+    static const char* const patterns[] = {
+        "is required",                // FBNeo: "256-p1cq.p1 is required" (never printed for a romset that is complete:
+                                      // a sweep over 52 romsets showed it only on the 15 incomplete ones)
+        "NOT FOUND (tried in",        // MAME: "sm1.sm1 NOT FOUND (tried in mslug4 neogeo)"
+        "Required files are missing", // MAME: "Fatal error: Required files are missing"
+    };
+    for (const char* p : patterns) if (std::strstr(msg, p)) return true;
+    return false;
+}
+
 void log_cb(enum retro_log_level lvl, const char* fmt, ...) {
     static const char* n[] = {"DEBUG", "INFO", "WARN", "ERROR"};
     char msg[1024];
     va_list a; va_start(a, fmt); std::vsnprintf(msg, sizeof msg, fmt, a); va_end(a);
+    if (looks_like_missing_files(msg))
+        g_core_reported_missing_files = true;
     plog("[core %s] %s", n[lvl & 3], msg);   // go through plog: only then does it reach logcat on Android
 }
 
@@ -1690,6 +1708,11 @@ int ponia_play(int argc, char** argv) {
 #ifdef __ANDROID__
     g_tmp_dir = F.save_dir;
 #endif
+    // A SuperGrafx ROM is stored as a plain PC Engine game (same folder, same extension), so route it by its content:
+    // `poniaplay --system pce` then behaves exactly like the frontend, which does the same check.
+    if (!system_name.empty() && ponia::resolve_system(system_name) == "pce"
+        && file_exists(F.content_path) && ponia::is_supergrafx_rom(F.content_path))
+        system_name = "sgx";
     if (core_path.empty() && !system_name.empty()) core_path = resolve_core(system_name, cores_dirs);
     if (core_path.empty() || F.content_path.empty()) {
         plog("usage: poniaplay (--core X_libretro.so | --system fc) --content ROM [--cores-dir D] [--system-dir D] [--save-dir D] [--option k=v]\n");
@@ -1866,19 +1889,58 @@ int ponia_play(int argc, char** argv) {
         else if (sk == "pico8") alt = {"retro8"};
         else if (sk == "fbneo" || sk == "neogeo" || sk == "cps1" || sk == "cps2") alt = {"mamearcade", "mame2003_plus"};
         size_t ai = 0;
-        while (!core.load_game(&gi)) {
-            plog("poniaplay: core %s rejected content\n", F.core_name.c_str());
+        bool missing_files = false;   // the core took the content but complained about files it needs
+        bool any_missing = false;     // ... at least once, so the final verdict is "the romset does not fit", not "no core"
+        std::string staged_content;   // kept alive: gi.path may point into it
+        for (;;) {
+            g_core_reported_missing_files = false;
+            const bool loaded = core.load_game(&gi);
+            missing_files = loaded && g_core_reported_missing_files;
+            if (loaded && !missing_files)
+                break;
+            if (missing_files) {
+                any_missing = true;
+                // FBNeo accepts such a romset and paints its own error page; that is not a game, so treat it as a refusal.
+                plog("poniaplay: core %s has no files for this romset\n", F.core_name.c_str());
+                core.unload_game();
+            }
+            else {
+                plog("poniaplay: core %s rejected content\n", F.core_name.c_str());
+            }
             std::string np;
             while (ai < alt.size() && np.empty()) {
                 const std::string file = ponia::core_file(alt[ai++]);
                 np = find_core_file(file, cores_dirs);
                 if (np.find(F.core_name) != std::string::npos) np.clear();
             }
-            if (np.empty()) return 5;
+            if (np.empty()) {
+                if (missing_files || any_missing) {
+                    // 42: the romset does not match this core's version. The frontend words that for the user; here it is
+                    // only the fact, since the same text would have to be translated again inside the player.
+                    plog("poniaplay: giving up, the romset does not match the installed cores\n");
+                    return 42;
+                }
+                return 5;
+            }
             plog("poniaplay: fallback to %s\n", np.c_str());
             core.deinit();                      // leave the old library mapped (some cores crash on dlclose)
             if (!load_core(np.c_str()) || core.api_version() != RETRO_API_VERSION) return 3;
             { size_t q = np.find_last_of("/\\"); F.core_name = np.substr(q == std::string::npos ? 0 : q + 1); }
+            // MAME takes the BIOS from the directory of the game and splits the content path at spaces (the C source of
+            // the core looks for the driver by a substring of the path), so a folder such as "FBNEO STG hack" makes it
+            // look for a driver that does not exist. Staging links the game and the BIOS into a scratch folder without
+            // spaces: the same thing the earlier block does, which only ran for the first core.
+            if (np.find("mame") != std::string::npos && F.content_path.find("/.biosroms/") == std::string::npos) {
+                const std::string bios = ponia::find_bios_dir(F.content_path, bios_arg);
+                if (!bios.empty()) {
+                    staged_content = ponia::stage_mame_content(F.content_path, bios, F.save_dir + "/.biosroms");
+                    if (!staged_content.empty()) {
+                        plog("poniaplay: MAME content staged at %s\n", staged_content.c_str());
+                        F.content_path = staged_content;
+                        gi.path = F.content_path.c_str();
+                    }
+                }
+            }
             core.set_environment(env_cb); core.init();
             core.set_video_refresh(video_cb); core.set_audio_sample(audio_cb); core.set_audio_sample_batch(audio_batch_cb);
             core.set_input_poll(input_poll_cb); core.set_input_state(input_state_cb);
