@@ -66,7 +66,11 @@ inline std::string system_key_for_game(const model::Game& game, const QFileInfo*
     std::vector<std::pair<QString, QString>> collections;
     for (const model::Collection* col : game.collectionsModel()->entries())
         collections.emplace_back(col->shortName(), col->name());
-    return system_key_from_parts(game.extraMap(), fi, collections);
+    const std::string key = system_key_from_parts(game.extraMap(), fi, collections);
+    // A SuperGrafx ROM arrives as a plain PC Engine game (same folder, same extension): only its content tells.
+    if (key == "pce" && fi.isFile() && is_supergrafx_rom(fi.filePath().toStdString()))
+        return std::string("sgx");
+    return key;
 }
 
 } // namespace ponia

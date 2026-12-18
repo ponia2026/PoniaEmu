@@ -89,6 +89,8 @@ inline std::string find_bios_dir(const std::string& content_path, const std::str
     for (int i = 0; i < 6 && !cur.empty(); ++i, cur = parent_of(cur)) {
         const size_t s = cur.find_last_of('/');
         if (cur.substr(s == std::string::npos ? 0 : s + 1) == "Ponia.Roms" && is_dir(cur + "/BIOS")) return cur + "/BIOS";
+        // Libraries that keep the BIOS next to the game folders instead of above them (Roms.PC + Ponia.Roms side by side)
+        if (is_dir(cur + "/Ponia.Roms/BIOS")) return cur + "/Ponia.Roms/BIOS";
     }
     return std::string();
 }
