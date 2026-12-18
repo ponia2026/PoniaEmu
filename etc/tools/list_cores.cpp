@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 Equuleus Works
+// Copyright (C) 2026 ponia2026
 // Lists the cores of one target from the same tables the program uses (src/libretro-host/ponia_cores.h), so packaging
 // scripts never keep a second list.
 //

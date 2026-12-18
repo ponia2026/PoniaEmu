@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Equuleus Works
+// Copyright (C) 2026 ponia2026
 // Game list page (v0.2 design): static background + a single large rounded frosted-white card; inside the card, left = system title + plain-text list, right = video + cover + description.
 // A blank placeholder frame for "previous / next" shows at each side edge (no real cover is drawn, to save GPU). The video frame is always 4:3; widescreen systems get black bars above and below inside the frame.
 import QtQuick 2.15

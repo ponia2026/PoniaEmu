@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Equuleus Works
+// Copyright (C) 2026 ponia2026
 // Mirror-glass card (after the design draft): a very transparent glass body (the background shows through), a thin bright white rim, a highlight band at the top,
 // and a faint system-colour reflection at the bottom. Built only from native rounded rectangles: symmetric corners, no Canvas, no GraphicalEffects.
 import QtQuick 2.15
@@ -13,7 +13,7 @@ Item {
     readonly property color tintC: Qt.color(tint)
 
     // The five translucent layers never change while the card is shown, and drawing them again on every frame is too much for a
-    // small GPU (a Mali-G31 needed about 100 ms per frame for the system page). So they are drawn once into a texture.
+    // small GPU (about 100 ms per frame on the system page). So they are drawn once into a texture.
     // The stage is drawn at twice its design size, so the texture is made at twice the item size to stay sharp.
     layer.enabled: true
     layer.smooth: true

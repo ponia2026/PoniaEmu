@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Equuleus Works
+# Copyright (C) 2026 ponia2026
 #
 # The product name and the version are written here, and only here:
 #   - the About page of the frontend, the log header, the Android versionName and the APK file name all use them

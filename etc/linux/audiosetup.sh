@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Copyright (C) 2026 Equuleus Works
+# Copyright (C) 2026 ponia2026
 #
 # Finds out which HDMI audio route works on this board by playing short beeps and asking you which one you heard,
 # then makes that route the default for the menus (PulseAudio) and for the games (ALSA).
@@ -42,7 +42,7 @@ need() { command -v "$1" >/dev/null 2>&1 || { say "audiosetup: '$1' is missing (
 #
 # The device tree already says which outputs can feed HDMI: the sound card lists one DAI link per output, and the links that
 # reach the HDMI transmitter (the "tohdmitx" node) carry a dai-format. HDMI audio needs "i2s"; an output wired as "dsp_a" is the
-# one that produced a noisy right channel on a G12A box, so it is dropped when at least one "i2s" output exists.
+# one that can produce a noisy right channel on some Amlogic SoCs, so it is dropped when at least one "i2s" output exists.
 dt_hdmi_taps() {   # prints "<letter> <dai-format>" for every I2S/TDM output wired to the HDMI transmitter; nothing if unknown
     dt=/proc/device-tree
     [ -d "$dt" ] || return 0
@@ -97,7 +97,7 @@ candidates() {
                 done
                 [ -n "$good" ] && use="$good"
             fi
-            # Order: I2S B, then C, then A (then anything else). Observed on some Amlogic G12A devices: through I2S A the HDMI right channel is
+            # Order: I2S B, then C, then A (then anything else). On some Amlogic SoCs, through I2S A the HDMI right channel is
             # pure noise (the left channel is fine, so the beeps are still heard and every candidate looks like it works), through B and C
             # both channels are clean. B is the output the mainline kernel uses for HDMI.
             ordered=""

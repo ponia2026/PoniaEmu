@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Equuleus Works
+// Copyright (C) 2026 ponia2026
 
 #pragma once
 
@@ -33,11 +33,13 @@ public:
     void enqueueFirst(const QString& video_path);   // the game on the screen right now
     void setAllowed(bool allowed);                  // the frontend is up: the list may be worked through
     void setPaused(bool paused);                    // a game runs or the app is off the screen: nothing is taken
+    void setPreviewPlaying(bool playing);           // a preview video is on the screen: the decoder is left to it
 
 private:
     explicit StillGrabber(QObject* parent = nullptr);
 
     void pump();
+    void holdIfNeeded();
     void start(const QString& video_path, const QString& target);
     void finish(bool keep);
     void onFrame(const QVideoFrame& frame);
@@ -56,6 +58,7 @@ private:
     bool m_finishing = false;
     bool m_allowed = false;
     bool m_paused = false;
+    bool m_preview = false;
 };
 
 } // namespace model

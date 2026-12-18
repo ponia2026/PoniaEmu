@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 Equuleus Works
+// Copyright (C) 2026 ponia2026
 // ponia_play: minimal Libretro host (replaces RetroArch as the launcher of cores). Linux: thin exe (main.cpp); Android: called from PlayerActivity via JNI/SDL_main.
 // Software-rendered cores only for now (hardware GL cores: TODO). SDL2 for video/audio/input.
 //
@@ -254,9 +254,12 @@ struct Frontend {
 bool g_core_reported_missing_files = false;
 
 bool looks_like_missing_files(const char* msg) {
+    // Only the arcade cores word this in a way that cannot mean anything else: other cores print "... is required"
+    // for optional files (a BIOS) and carry on, and must not be stopped for it.
+    if (F.core_name.find("fbneo") == std::string::npos && F.core_name.find("mame") == std::string::npos)
+        return false;
     static const char* const patterns[] = {
-        "is required",                // FBNeo: "256-p1cq.p1 is required" (never printed for a romset that is complete:
-                                      // a sweep over 52 romsets showed it only on the 15 incomplete ones)
+        "is required",                // FBNeo: "256-p1cq.p1 is required"
         "NOT FOUND (tried in",        // MAME: "sm1.sm1 NOT FOUND (tried in mslug4 neogeo)"
         "Required files are missing", // MAME: "Fatal error: Required files are missing"
     };
@@ -660,8 +663,8 @@ void hw_teardown() {
     hw_enter();
     // No hw.context_destroy() call here: it would run after retro_unload_game(), and PPSSPP deletes its
     // graphics context inside retro_unload_game() while its context_destroy() dereferences that pointer
-    // without a null check (libretro/LibretroGraphicsContext.cpp:23). That unconditional call was the
-    // SIGSEGV on every exit with the arm64 ppsspp core. A core that cares frees its GL objects in
+    // without a null check (libretro/LibretroGraphicsContext.cpp:23), so calling it would crash on exit.
+    // A core that cares frees its GL objects in
     // retro_unload_game()/retro_deinit() while the context is still current, so there is nothing to announce.
     if (F.hud_ren) { SDL_DestroyRenderer(F.hud_ren); F.hud_ren = nullptr; }
     if (F.hud_surf) { SDL_FreeSurface(F.hud_surf); F.hud_surf = nullptr; }
@@ -672,7 +675,7 @@ void hw_teardown() {
 }
 
 // Software cores normally go through an SDL renderer. On the GLES boards started from the frontend on a console (KMS/DRM) that renderer
-// falls back to SDL's software renderer: a few percent of real speed, no picture and no sound to speak of (checked on a Mali board).
+// falls back to SDL's software renderer: a few percent of real speed, no picture and no sound to speak of.
 // There the frames are drawn like those of the hardware cores instead: uploaded to a texture and drawn by the zero-copy quad, with
 // nearest-neighbour sampling done in the shader (PONIA_FILTER). PONIA_SWGL=0 turns this off, PONIA_SWGL=1 forces it on other platforms.
 bool use_sw_gl() {
@@ -1738,7 +1741,7 @@ int ponia_play(int argc, char** argv) {
     {
         static const struct { const char* core; const char* key; const char* val; } CORE_DEFAULTS[] = {
             {"applewin", "applewin_machine", "Apple //e (enhanced)"},   // the first value "Apple II (original)" does not boot by itself and stops at the ??@@ screen
-            // PSP: 3-frame buffering (same as the standalone version). With the 2 frames that the core defaults to, a Mali-G31 class GPU only reaches 41-55 fps in 2X matches, while 3 frames hold about 60; the price is slightly more input latency
+            // PSP: 3-frame buffering (same as the standalone version). With the 2 frames that the core defaults to, a low-end GPU only reaches 41-55 fps in 2X matches, while 3 frames hold about 60; the price is slightly more input latency
             {"ppsspp", "ppsspp_inflight_frames", "Up to 2"},
             // PSP games mostly run at 30 fps: the default "render duplicate frames to 60 Hz" draws every frame twice, which doubles the GPU work on a small Mali; 16x anisotropic filtering is the core's default as well
             {"ppsspp", "ppsspp_frame_duplication", "disabled"},
@@ -1782,7 +1785,7 @@ int ponia_play(int argc, char** argv) {
 #endif
 #if !defined(__ANDROID__) && (defined(__aarch64__) || defined(__arm__))
         // Linux on ARM boards runs the open-source Mesa driver (Panfrost on Mali): every time PPSSPP reads a picture back from the GPU
-        // the whole GPU pipeline has to drain, which costs far more than on the vendor driver Android uses (a Mali-G31 game fell to
+        // the whole GPU pipeline has to drain, which costs far more than on the vendor driver Android uses (games can fall to
         // ~15 fps waiting on the GPU). Skip those read-backs and render the effect buffers at a lower resolution.
         static const struct { const char* key; const char* val; } PSP_MESA[] = {
             {"ppsspp_skip_gpu_readbacks", "enabled"},
@@ -1793,11 +1796,26 @@ int ponia_play(int argc, char** argv) {
                 if (!F.opt_user.count(d.key)) F.opt_user[d.key] = d.val;
 #endif
     }
-    // Data files some cores need and the BIOS folder often does not have: the package (or the APK's assets) carries them as
-    // packs/<name>.zip, and the first run of that core unpacks them into the system directory.
+    // Data files some cores need and the BIOS folder often does not have: the frontend downloads them with the core (or the
+    // package or the APK's assets carry them) as packs/<name>.zip, and the first run of that core unpacks them into the
+    // system directory.
     {
         auto unpack_pack = [&](const char* pack_name) -> bool {
             std::string err;
+            // The pack the frontend downloaded together with the core: <cores folder>/../packs/<name>
+            {
+                std::vector<std::string> run_dirs;
+                for (const auto& cd : cores_dirs) run_dirs.push_back(cd + "/../packs");
+                if (const char* e = std::getenv("PONIA_CORES_DIR")) run_dirs.push_back(std::string(e) + "/../packs");
+                if (const char* home = std::getenv("HOME")) run_dirs.push_back(std::string(home) + "/.config/poniaemu/packs");
+                for (const auto& d : run_dirs) {
+                    const std::string f = d + "/" + pack_name;
+                    if (file_exists(f) && ponia::archive_extract_all(f, F.system_dir, err, 256ull << 20)) {
+                        plog("poniaplay: %s unpacked into %s\n", pack_name, F.system_dir.c_str());
+                        return true;
+                    }
+                }
+            }
 #ifdef __ANDROID__
             const std::string rel = std::string("packs/") + pack_name;
             SDL_RWops* rw = SDL_RWFromFile(rel.c_str(), "rb");

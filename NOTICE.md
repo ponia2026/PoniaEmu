@@ -2,7 +2,7 @@
 
 ## PoniaFE
 
-Copyright (C) 2026 Equuleus Works.
+Copyright (C) 2026 ponia2026.
 
 PoniaFE is a derivative work of Pegasus Frontend (https://github.com/mmatyas/pegasus-frontend),
 Copyright (C) 2017-2020 Mátyás Mustoha, and is distributed under the GNU General Public License,
@@ -12,7 +12,7 @@ Copyright notices in the original source files are retained as required by the G
 
 ## PoniaPlay: built-in Libretro player (`src/libretro-host`, Android `PlayerActivity.java`)
 
-- Written from scratch (no Pegasus code), Copyright (C) 2026 Equuleus Works, GPL-2.0-or-later
+- Written from scratch (no Pegasus code), Copyright (C) 2026 ponia2026, GPL-2.0-or-later
   (`SPDX-License-Identifier: GPL-2.0-or-later`). This lets it load GPLv2-only and GPLv3 Libretro cores alike.
   The frontend (Pegasus-derived, GPL-3.0-or-later) and PoniaPlay are separate programs that only exchange
   command-line arguments / Android Intents.
@@ -22,9 +22,9 @@ Copyright notices in the original source files are retained as required by the G
 
 ## Bundled theme: Macaron (`themes-extra/macaron`)
 
-- Source code (QML/JavaScript) and design: Copyright (C) 2026 Equuleus Works, GPL-3.0-or-later
+- Source code (QML/JavaScript) and design: Copyright (C) 2026 ponia2026, GPL-3.0-or-later
   (`SPDX-License-Identifier: GPL-3.0-or-later` in each file).
-- The name "Ponia" and the Ponia logo (`assets/images/ponia_mark.svg`) are the property of Equuleus Works.
+- The name "Ponia" and the Ponia logo (`assets/images/ponia_mark.svg`) are the property of ponia2026.
   All rights reserved; see the trademark terms in `LICENSE.md`.
 - System icons (`assets/icons/*.png`) were drawn with the help of an AI image generator and then edited.
   No copyright is claimed on them beyond the editing work, and they are provided as is.

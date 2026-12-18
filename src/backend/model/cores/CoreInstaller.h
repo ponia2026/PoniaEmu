@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Equuleus Works
+// Copyright (C) 2026 ponia2026
 // First-run Libretro core downloader: finds the cores the collections need but the device lacks, asks the theme to
 // show a consent dialog (api.cores.needed), downloads them from the Libretro buildbot and unpacks them into the
 // cores directory that PoniaPlay searches.
@@ -66,6 +66,8 @@ private:
     void downloadNext();
     void onReplyFinished();
     void installZip(const QByteArray& zip);   // unpack + write the .so, then continue with the next core
+    void installPack(const QByteArray& zip);  // store a data pack (a core's data files) as it is, then continue
+    void finishDownload(const QByteArray& data);   // a core or a data pack, by the item being downloaded
     void pollAndroidDownload();
     void finish(const QString& state, const QString& error = QString());
     QString signature() const;

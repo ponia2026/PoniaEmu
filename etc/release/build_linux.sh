@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Equuleus Works
+# Copyright (C) 2026 ponia2026
 #
 # Build, test and package PoniaEmu for Linux. Runs inside Debian 12 (bookworm) for the target architecture, which sets
 # the oldest supported system (Qt 6.4.2, glibc 2.36): natively in CI (a container on an x86_64 or arm64 machine), or in a
@@ -31,7 +31,6 @@ PREFIX=/usr/local
 BUNDLE_MAX_KB=1000
 CORES_URL=https://github.com/ponia2026/PoniaCore/releases/download/cores-latest
 DOLPHIN_SYS_URL=https://buildbot.libretro.com/assets/system/Dolphin.zip
-PPSSPP_SYS_URL=https://buildbot.libretro.com/assets/system/PPSSPP.zip
 
 say() { printf '\n=== %s\n' "$*"; }
 
@@ -94,11 +93,6 @@ done < "$BUILD/cores.txt"
 if grep -q '^dolphin ' "$BUILD/cores.txt"; then
     mkdir -p "$ROOT/share/poniaemu/packs"
     curl -fsSL --retry 3 -o "$ROOT/share/poniaemu/packs/Dolphin.zip" "$DOLPHIN_SYS_URL"
-fi
-# The PSP core needs its data files (PPSSPP/ppge_atlas.zim and the fonts), same deal
-if grep -q '^ppsspp ' "$BUILD/cores.txt"; then
-    mkdir -p "$ROOT/share/poniaemu/packs"
-    curl -fsSL --retry 3 -o "$ROOT/share/poniaemu/packs/PPSSPP.zip" "$PPSSPP_SYS_URL"
 fi
 
 say "Strip"

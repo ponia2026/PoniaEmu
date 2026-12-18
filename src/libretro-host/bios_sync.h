@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 Equuleus Works
+// Copyright (C) 2026 ponia2026
 // Ponia.Roms/BIOS folder: the user (or the installer) puts BIOS/firmware into BIOS under Ponia.Roms, with the same structure as Libretro's system directory;
 //   BIOS/fbneo/neogeo.zip    BIOS/dc/dc_boot.bin    BIOS/scph5501.bin    BIOS/applewin/*.rom ...
 // when the player starts it "links" them into the system directory of the core (copying only if linking fails); what a core writes (saves, caches) stays in the app's own directory,

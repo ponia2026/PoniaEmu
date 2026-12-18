@@ -74,7 +74,7 @@ MenuScreen {
                         + " · <tt>" + Internal.meta.commit + "</tt>"
 
                     text: programInfo
-                        + "<br>Copyright \u00a9 2026 Equuleus Works"
+                        + "<br>Copyright \u00a9 2026 ponia2026"
                         + "<br>Based on Pegasus Frontend. Copyright © 2017-2020 Mátyás Mustoha"
                         + "<br>Ponia is an independent project. It is not affiliated with, or endorsed by, the author of Pegasus Frontend."
                     color: "#eee"
@@ -228,7 +228,7 @@ MenuScreen {
                     }
                 }
                 Text {
-                    text: "Bundled theme: Macaron, copyright © 2026 Equuleus Works. "
+                    text: "Bundled theme: Macaron, copyright © 2026 ponia2026. "
                         + "Fonts: Noto Sans TC (copyright © 2014-2021 Adobe) and "
                         + "Varela Round (copyright © 2023 The Varela Round Project Authors), "
                         + "both under the SIL Open Font License 1.1."

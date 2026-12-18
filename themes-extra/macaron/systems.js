@@ -1,6 +1,6 @@
 .pragma library
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Equuleus Works
+// Copyright (C) 2026 ponia2026
 // Ponia theme: system data table, recognition, sorting, colours
 // Sort order: home consoles -> arcade -> handhelds -> computers -> other; by release year within a category; unknown years last, then by name.
 // A user's own collection that is not in the table: generic gamepad icon + the original collection name + category "other", no year shown.

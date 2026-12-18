@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Equuleus Works
+// Copyright (C) 2026 ponia2026
 // Right side of the top white bar: connection state (wired / wireless / offline), battery (only on machines with a battery), time.
 // Only reads properties of api.device that may be missing on either side: when a property is missing it falls back to "wireless icon + time", so the original Pegasus works too.
 import QtQuick 2.15

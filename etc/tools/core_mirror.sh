@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Copyright (C) 2026 Equuleus Works
+# Copyright (C) 2026 ponia2026
 #
 # Test helper: download every core a Linux target uses into one folder, under the file names PoniaEmu asks a core mirror for,
 # so test boxes on a slow connection fetch them from the local network instead (see core_mirror() in CoreInstaller.cpp).

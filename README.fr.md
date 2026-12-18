@@ -142,7 +142,7 @@ Le cœur PICO-8 `fake-08` n'a pas de binaire Android précompilé ; les commenta
 
 ## Licence et droit d'auteur
 
-Copyright (C) 2026 Equuleus Works.
+Copyright (C) 2026 ponia2026.
 
 - **PoniaFE** (le frontend) est une œuvre dérivée de Pegasus Frontend, Copyright (C) 2017-2020 Mátyás Mustoha, et est distribué sous la
   **licence publique générale GNU v3.0 ou ultérieure**, avec les conditions supplémentaires de [`LICENSE.md`](LICENSE.md).
@@ -152,7 +152,7 @@ Copyright (C) 2026 Equuleus Works.
   et Intents Android. `libretro.h` est sous licence MIT, Copyright (C) 2010-2020 The RetroArch team.
 - Les **cœurs Libretro** sont des œuvres distinctes, sous leurs propres licences. Seuls les cœurs dont la licence autorise
   la distribution commerciale sont inclus.
-- Le nom « Ponia » et le logo Ponia sont la propriété d'Equuleus Works. Voir les conditions relatives aux marques dans `LICENSE.md`.
+- Le nom « Ponia » et le logo Ponia sont la propriété de ponia2026. Voir les conditions relatives aux marques dans `LICENSE.md`.
 - Toutes les autres marques, noms de produits et logos appartiennent à leurs propriétaires respectifs et ne sont utilisés qu'à des fins d'identification.
   Ce projet est indépendant et n'est ni affilié aux auteurs de Pegasus Frontend ni approuvé par eux.
 

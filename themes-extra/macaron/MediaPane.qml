@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Equuleus Works
+// Copyright (C) 2026 ponia2026
 // Top right of the game page: play the video if there is one, otherwise show the screenshot, and when there is neither,
 // a placeholder card with the system's icon. The cover is not part of this frame: it has its own box beside it.
 // A still of the video's first frame (kept by the app, see VideoPosterCache, and taken ahead of time for the whole game
@@ -69,6 +69,11 @@ Item {
 
     // Re-apply the volume: set 0.59 first and then 0.6 again, which forces the volume value to be sent to the player once more
     Timer { id: kick; interval: 400; onTriggered: { if (pane.playUrl !== "" && !pane.suspended) { pane.vol = 0.59; pane.vol = 0.6; } } }
+    // While a preview video plays, the stills of the other games wait: two decoders at once stutter the preview
+    readonly property bool previewRunning: video.playbackState === 1
+    onPreviewRunningChanged: { if (cache && cache.setPreviewPlaying) cache.setPreviewPlaying(previewRunning) }
+    Component.onDestruction: { if (cache && cache.setPreviewPlaying) cache.setPreviewPlaying(false) }
+
     Connections {
         target: video
         function onPlaybackStateChanged() {
@@ -242,7 +247,7 @@ Item {
         // One pass at a time: the clip is loaded again when it ends (see below) instead of letting the player loop by
         // itself. On Android the loop is done with a seek back to the beginning, which is a blocking call on the GUI
         // thread; after a game has run, the media service sometimes never answers it, and the whole frontend freezes
-        // with it (TY1612, Android 9).
+        // with it.
         loops: 1
         volume: (pane.suspended || pane.playUrl === "") ? 0 : pane.vol   // when leaving/switching, set the volume to zero first (then pause, and clear source last); after playback starts, kick re-applies the volume once, so that "playing but the volume stuck at 0" does not happen after returning from a game
         fillMode: pane.letterbox ? VideoOutput.PreserveAspectFit : VideoOutput.Stretch

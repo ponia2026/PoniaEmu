@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 Equuleus Works
+// Copyright (C) 2026 ponia2026
 // poniaplay command-line wrapper (Linux/desktop).
 #include <cstdio>
 #include <cstdlib>
@@ -11,10 +11,9 @@ int main(int argc, char** argv)
 {
     platform::install_crash_handler();   // a core or the host dying on a signal should leave a stack behind
     const int rc = ponia_play(argc, argv);
-    // A core can leave C++ static destructors behind that crash while the process exits (flycast jumps through a
-    // stale pointer there, so every Dreamcast session ended with SIGSEGV and the frontend reported "the external
-    // program has crashed"). Everything the player owns is already torn down at this point, so leave without
-    // running the remaining atexit work.
+    // A core can leave C++ static destructors behind that crash while the process exits (the Dreamcast core does).
+    // Everything the player owns is already torn down at this point, so leave without running the remaining atexit
+    // work.
     std::fflush(nullptr);
     std::_Exit(rc);
 }

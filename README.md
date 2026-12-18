@@ -142,7 +142,7 @@ The PICO-8 core `fake-08` has no prebuilt Android binary; the comments in `fetch
 
 ## License and copyright
 
-Copyright (C) 2026 Equuleus Works.
+Copyright (C) 2026 ponia2026.
 
 - **PoniaFE** (the frontend) is a derivative work of Pegasus Frontend, Copyright (C) 2017-2020 Mátyás Mustoha, and is
   licensed under the **GNU General Public License v3.0 or later**, with the supplementary terms in [`LICENSE.md`](LICENSE.md).
@@ -152,7 +152,7 @@ Copyright (C) 2026 Equuleus Works.
   Intents. `libretro.h` is MIT-licensed, Copyright (C) 2010-2020 The RetroArch team.
 - **Libretro cores** are separate works under their own licenses. Only cores whose licenses allow commercial
   distribution are bundled.
-- The name "Ponia" and the Ponia logo are the property of Equuleus Works. See the trademark terms in `LICENSE.md`.
+- The name "Ponia" and the Ponia logo are the property of ponia2026. See the trademark terms in `LICENSE.md`.
 - All other trademarks, product names and logos are the property of their respective owners and are used for
   identification only. This project is independent and is not affiliated with or endorsed by the Pegasus Frontend authors.
 

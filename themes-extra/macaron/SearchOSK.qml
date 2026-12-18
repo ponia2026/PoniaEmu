@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Equuleus Works
+// Copyright (C) 2026 ponia2026
 // On-screen keyboard for search (A-Z, 0-9, space, backspace, clear, done). Gamepad: D-pad + accept; a physical keyboard types directly (forwarded by theme.qml).
 import QtQuick 2.15
 

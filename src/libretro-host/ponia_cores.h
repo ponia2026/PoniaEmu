@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 Equuleus Works
+// Copyright (C) 2026 ponia2026
 // System -> Libretro core mapping, plus the license class and the estimated size of each core. Shared by poniaplay and the "first download" of the frontend.
-// License source: the license field of each core's .info in libretro-core-info (checked on 2026-11-15); check each core's original repository once more before an official release.
+// License source: the license field of each core's .info in libretro-core-info; check each core's original repository once more before an official release.
 #pragma once
 #include <cstring>
 #include <string>

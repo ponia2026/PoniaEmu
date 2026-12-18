@@ -142,7 +142,7 @@ O núcleo de PICO-8 `fake-08` não tem binário pré-compilado para Android; os 
 
 ## Licença e direitos autorais
 
-Copyright (C) 2026 Equuleus Works.
+Copyright (C) 2026 ponia2026.
 
 - O **PoniaFE** (o frontend) é uma obra derivada do Pegasus Frontend, Copyright (C) 2017-2020 Mátyás Mustoha, e é distribuído sob a
   **Licença Pública Geral GNU v3.0 ou posterior**, com os termos suplementares em [`LICENSE.md`](LICENSE.md).
@@ -152,7 +152,7 @@ Copyright (C) 2026 Equuleus Works.
   e Intents do Android. O `libretro.h` tem licença MIT, Copyright (C) 2010-2020 The RetroArch team.
 - Os **núcleos Libretro** são obras separadas, com suas próprias licenças. Só são incluídos os núcleos cujas licenças permitem
   a distribuição comercial.
-- O nome “Ponia” e o logotipo da Ponia são propriedade da Equuleus Works. Veja os termos de marca em `LICENSE.md`.
+- O nome “Ponia” e o logotipo da Ponia são propriedade de ponia2026. Veja os termos de marca em `LICENSE.md`.
 - As demais marcas, nomes de produtos e logotipos pertencem aos seus respectivos donos e são usados apenas para identificação.
   Este projeto é independente e não é afiliado nem endossado pelos autores do Pegasus Frontend.
 

@@ -140,7 +140,7 @@ PICO-8 核心 `fake-08` 沒有現成的 Android 執行檔，編譯方式寫在 `
 
 ## 授權與版權
 
-Copyright (C) 2026 Equuleus Works.
+Copyright (C) 2026 ponia2026.
 
 - **PoniaFE**（前端）是 Pegasus Frontend 的衍生作品，原作 Copyright (C) 2017-2020 Mátyás Mustoha，
   依 **GNU General Public License v3.0 或更新版本**散布，補充條款見 [`LICENSE.md`](LICENSE.md)。
@@ -149,7 +149,7 @@ Copyright (C) 2026 Equuleus Works.
   Libretro 核心。它與前端之間只透過命令列參數和 Android Intent 溝通。`libretro.h` 為 MIT 授權，
   Copyright (C) 2010-2020 The RetroArch team。
 - **Libretro 核心**是各自獨立的作品，有自己的授權。安裝包只內建授權允許商業散布的核心。
-- 「Ponia」名稱與 Ponia 標誌為 Equuleus Works 所有，商標條款見 `LICENSE.md`。
+- 「Ponia」名稱與 Ponia 標誌為 ponia2026 所有，商標條款見 `LICENSE.md`。
 - 其他商標、產品名稱和標誌屬於各自的所有人，僅用於識別。本專案為獨立專案，
   與 Pegasus Frontend 作者無關，也未獲其背書。
 
