@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 Equuleus Works
+// Copyright (C) 2026 ponia2026
 // Decide which system key a game belongs to (this decides which Libretro core is used automatically).
 // Order: the x-system of the game -> name of the folder holding the ROM -> collection short name -> collection name.
 // Reason: several folders can be merged into one collection (for example ATARI2600/5200/7800 -> ATARI),
@@ -67,8 +67,9 @@ inline std::string system_key_for_game(const model::Game& game, const QFileInfo*
     for (const model::Collection* col : game.collectionsModel()->entries())
         collections.emplace_back(col->shortName(), col->name());
     const std::string key = system_key_from_parts(game.extraMap(), fi, collections);
-    // A SuperGrafx ROM arrives as a plain PC Engine game (same folder, same extension): only its content tells.
-    if (key == "pce" && fi.isFile() && is_supergrafx_rom(fi.filePath().toStdString()))
+    // A SuperGrafx ROM arrives as a plain PC Engine game (same folder, same extension): only its content tells. The
+    // file is read only when it is about to be opened (`file` given), never while the whole library is classified.
+    if (file && key == "pce" && fi.isFile() && is_supergrafx_rom(fi.filePath().toStdString()))
         return std::string("sgx");
     return key;
 }

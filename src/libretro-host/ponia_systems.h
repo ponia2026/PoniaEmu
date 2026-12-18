@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 Equuleus Works
+// Copyright (C) 2026 ponia2026
 // System alias -> system key (matches the icon key of systems.js in the theme). Shared by the frontend (which adds a default launch command automatically) and poniaplay.
 // The systems that go through the built-in Libretro player are listed (including PSP/Saturn: via libretro cores; currently no system uses a standalone emulator app),
 // followed by the systems that are recognised only to be hidden.
@@ -120,6 +120,11 @@ inline uint32_t crc32_of(const unsigned char* data, size_t len, size_t offset = 
 }
 
 inline bool is_supergrafx_rom(const std::string& path) {
+    // Plain ROM files only: a zip or 7z has the CRC of the archive, not of the ROM inside (those are not recognised)
+    const size_t dot = path.find_last_of('.');
+    std::string ext = dot == std::string::npos ? std::string() : path.substr(dot + 1);
+    for (char& c : ext) c = (char)std::tolower((unsigned char)c);
+    if (ext != "pce" && ext != "sgx") return false;
     static const uint32_t known[] = {
         0x8C4588E2u,   // 1941 Counter Attack
         0x4C2126B0u,   // Aldynes

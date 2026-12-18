@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Equuleus Works
+// Copyright (C) 2026 ponia2026
 
 #include "VideoPosterCache.h"
 
@@ -320,6 +320,15 @@ void VideoPosterCache::pause_prefetch(const bool paused)
     g_paused = paused;
 #else
     StillGrabber::instance().setPaused(paused);
+#endif
+}
+
+void VideoPosterCache::setPreviewPlaying(const bool playing)
+{
+#ifdef Q_OS_ANDROID
+    Q_UNUSED(playing)
+#else
+    StillGrabber::instance().setPreviewPlaying(playing);
 #endif
 }
 

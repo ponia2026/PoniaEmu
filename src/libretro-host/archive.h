@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 Equuleus Works
+// Copyright (C) 2026 ponia2026
 // Reads ZIP (zlib) and 7z (the bundled LZMA SDK decoder).
 // Many Libretro cores (need_fullpath=false) cannot unpack archives themselves; as with RetroArch, the frontend unpacks first and hands the result to the core.
 #pragma once

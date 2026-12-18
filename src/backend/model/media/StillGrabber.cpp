@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Equuleus Works
+// Copyright (C) 2026 ponia2026
 
 #include "StillGrabber.h"
 
@@ -108,7 +108,21 @@ void StillGrabber::setPaused(const bool paused)
         return;
 
     m_paused = paused;
-    if (paused && m_running && !m_finishing) {
+    holdIfNeeded();
+}
+
+void StillGrabber::setPreviewPlaying(const bool playing)
+{
+    if (m_preview == playing)
+        return;
+
+    m_preview = playing;
+    holdIfNeeded();
+}
+
+void StillGrabber::holdIfNeeded()
+{
+    if ((m_paused || m_preview) && m_running && !m_finishing) {
         // Nothing is thrown away: the video this was working on goes back to the front of the queue
         m_timeout->stop();
         m_player->stop();
@@ -119,14 +133,14 @@ void StillGrabber::setPaused(const bool paused)
         m_target.clear();
         m_best = QImage();
         m_running = false;
-    } else if (!paused) {
+    } else if (!m_paused && !m_preview) {
         pump();
     }
 }
 
 void StillGrabber::pump()
 {
-    if (m_running || m_paused || !m_allowed)
+    if (m_running || m_paused || m_preview || !m_allowed)
         return;
 
     while (!m_queue.isEmpty()) {

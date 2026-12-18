@@ -45,9 +45,8 @@ struct General {
     // Off by default: the game list is restored from the cache file, which is dropped as soon as the game
     // directories or the media in them change (see GameDataCache). A full scan at every launch costs several
     // seconds on a TV box, and only hides the list until it is done.
-    // Stored under the key `rescan-on-launch`: every version up to 1.1.0 wrote the same setting as
-    // `scan-on-launch` with `true` (that was the old default), so keeping the old name would let each upgraded
-    // settings file override this default again. The old key is ignored on purpose.
+    // Stored under the key `rescan-on-launch`. The former key `scan-on-launch` is ignored on purpose: settings files
+    // saved earlier hold its old default (`true`), which would otherwise override the default above.
     bool scan_on_launch = false;
 #ifdef Q_OS_ANDROID
     // Android runs games as separate apps, so the frontend does not need to be torn down (and tearing it down
@@ -60,11 +59,10 @@ struct General {
     // Play the selected game's preview video in the game page. On by default: it is what the game page is
     // for, and the pane shows the video's still until the player really runs. Themes may ignore this.
     bool autoplay_video_previews = true;
-    // Squeeze the frontend's colours into 16..235 so a capture stick or a streaming tool that expands the
-    // range back to 0..255 (OBS does, always) shows the theme as it was designed. It only helps when the box
-    // sends full range down a chain that expands it a second time (the Allwinner H618 on Android 12 does),
-    // so it stays off; the theme decides what to do with it. There is no settings menu entry for it yet:
-    // write `general.compress-colour-range: true` in settings.txt and restart.
+    // Squeeze the frontend's colours into 16..235 so a capture device or a streaming tool that expands the
+    // range back to 0..255 shows the theme as it was designed. It only helps when the source sends full range
+    // down a chain that expands it a second time, so it stays off; the theme decides what to do with it. There is
+    // no settings menu entry for it: write `general.compress-colour-range: true` in settings.txt and restart.
     bool compress_colour_range = false;
     QString locale;
     QString theme;

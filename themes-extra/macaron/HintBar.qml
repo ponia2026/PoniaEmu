@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Equuleus Works
+// Copyright (C) 2026 ponia2026
 // Hints at the bottom: one beige rounded rectangle with "icon + text" items in a row
 // icon can be: dpad_lr / dpad_ud (D-pad with left-right or up-down filled black), dot_up/right/down/left (four-dot pad), l1r1 (two small shoulder-button squares)
 import QtQuick 2.15

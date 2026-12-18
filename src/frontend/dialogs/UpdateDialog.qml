@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Equuleus Works
+// Copyright (C) 2026 ponia2026
 
 // Mandatory app update: shown when a newer release was found at startup. It only offers to update;
 // after a failure the user may retry or go on with the old version until the next start.

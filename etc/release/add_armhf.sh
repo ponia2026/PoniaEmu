@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Equuleus Works
+# Copyright (C) 2026 ponia2026
 #
 # Fallback, normally not needed (the workflow builds armhf too): add an armhf Linux package built on a build machine to a
 # release the workflow has already published, for example when the cloud armhf build is broken.
@@ -9,9 +9,8 @@
 #   sh etc/release/add_armhf.sh <tag> <path to PoniaEmu_v..._linux-armhf.tar.gz>
 #
 # Build the package first, from the tagged commit, in a Debian 12 armhf chroot (see etc/release/build_linux.sh), e.g.:
-#   sudo mkdir -p /chroot/bookworm-armhf/src && sudo mount --bind "$PWD" /chroot/bookworm-armhf/src
-#   sudo chroot /chroot/bookworm-armhf sh -c 'cd /src && sh etc/release/build_linux.sh armhf'
-#   sudo umount /chroot/bookworm-armhf/src
+#   sudo chroot <debian-12-armhf-root> sh -c 'cd /src && sh etc/release/build_linux.sh armhf'
+# with the checkout mounted at /src inside that root.
 set -eu
 
 R=ponia2026/PoniaEmu

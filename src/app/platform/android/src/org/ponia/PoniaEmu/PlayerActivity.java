@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 Equuleus Works
+// Copyright (C) 2026 ponia2026
 // Built-in Libretro player (replaces launching RetroArch). Runs in its own process (":player", see the manifest),
 // so a crashing core cannot take the frontend down. The native side is libponia_player.so -> ponia_play().
 

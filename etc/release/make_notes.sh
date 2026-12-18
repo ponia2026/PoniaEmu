@@ -1,13 +1,13 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Copyright (C) 2026 Equuleus Works
+# Copyright (C) 2026 ponia2026
 #
 # Fill in the release notes template (etc/release/notes.md.in) and check them against the files that are going to be attached.
 #
 #   sh etc/release/make_notes.sh <tag> <file-id> [dist-folder] > notes.md
 #
 #   tag      release tag, for example v1.1.0 or v1.1.0-rc1 (the title shows it without the "v"; download links use it)
-#   file-id  what follows "PoniaEmu_" in the file names, for example v1.1.0-20261216.6f307d95. It comes from the files, not
+#   file-id  what follows "PoniaEmu_" in the file names, for example v1.1.0-20260101.0123abcd. It comes from the files, not
 #            from the tag: a pre-release tag (v1.1.0-rc1) still carries files named after the program version (v1.1.0).
 #   dist     optional: folder holding the files to attach; every file name the notes mention must exist there
 set -eu

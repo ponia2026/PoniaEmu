@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Equuleus Works
+// Copyright (C) 2026 ponia2026
 
 #include "CoreInstaller.h"
 
@@ -67,10 +67,53 @@ bool core_installed(const std::string& id)
     return false;
 }
 
+// Data files a core needs next to its library (PPSSPP: the on-screen text atlas and fonts, about 10 MB). They are not
+// part of the installation package: they are fetched together with the core. The player unpacks them from
+// <cores folder>/../packs the first time the core runs.
+struct DataPack { const char* core; const char* id; const char* file; const char* url; unsigned kb; };
+const DataPack DATA_PACKS[] = {
+    { "ppsspp", "ppsspp-data", "PPSSPP.zip", "https://buildbot.libretro.com/assets/system/PPSSPP.zip", 10000 },
+};
+
+const DataPack* pack_by_id(const QString& id)
+{
+    for (const DataPack& p : DATA_PACKS) {
+        if (id == QLatin1String(p.id))
+            return &p;
+    }
+    return nullptr;
+}
+
+const DataPack* pack_of_core(const std::string& core)
+{
+    for (const DataPack& p : DATA_PACKS) {
+        if (core == p.core)
+            return &p;
+    }
+    return nullptr;
+}
+
+QString packs_dir()
+{
+    return QDir::cleanPath(cores_dir() + QStringLiteral("/../packs"));
+}
+
+bool pack_present(const DataPack& p)
+{
+    if (QFileInfo::exists(packs_dir() + QLatin1Char('/') + QLatin1String(p.file)))
+        return true;
+#ifndef Q_OS_ANDROID
+    // A package of an earlier build carried the file itself
+    if (QFileInfo::exists(QCoreApplication::applicationDirPath() + QStringLiteral("/../share/poniaemu/packs/") + QLatin1String(p.file)))
+        return true;
+#endif
+    return false;
+}
+
 QString official_url(const ponia::CoreInfo& ci);
 
 // For testing on a slow connection: when a core mirror is set, every core is fetched from there by its file name instead
-// (e.g. http://192.168.8.186:8090/mame_libretro.so.zip). The mirror is the environment variable PONIA_CORE_MIRROR, or the first
+// (e.g. http://mirror.example/mame_libretro.so.zip). The mirror is the environment variable PONIA_CORE_MIRROR, or the first
 // line of core_mirror.txt next to the cores folder (~/.config/poniaemu/core_mirror.txt on Linux). Without either: the normal sources.
 QString core_mirror()
 {
@@ -92,6 +135,14 @@ QString download_url(const ponia::CoreInfo& ci)
     if (mirror.isEmpty())
         return url;
     return mirror + QLatin1Char('/') + QUrl(url).fileName();
+}
+
+QString pack_download_url(const DataPack& p)
+{
+    const QString mirror = core_mirror();
+    if (mirror.isEmpty())
+        return QString::fromLatin1(p.url);
+    return mirror + QLatin1Char('/') + QLatin1String(p.file);
 }
 
 QString official_url(const ponia::CoreInfo& ci)
@@ -185,6 +236,7 @@ int CoreInstaller::totalKb() const
     int kb = 0;
     for (const QString& id : m_missing) {
         if (const ponia::CoreInfo* ci = ponia::core_info(id.toStdString())) kb += int(ci->approx_kb);
+        else if (const DataPack* pk = pack_by_id(id)) kb += int(pk->kb);
     }
     return kb;
 }
@@ -199,6 +251,7 @@ QStringList CoreInstaller::missingNames() const
 void CoreInstaller::scan(const std::vector<model::Collection*>& collections)
 {
     QSet<QString> wanted;
+    QSet<QString> used;   // every core the games need, installed or not (their data packs follow)
     QSet<QString> seen_systems;
     const auto want_system = [&](const std::string& sys) {
         if (sys.empty()) return;
@@ -206,6 +259,8 @@ void CoreInstaller::scan(const std::vector<model::Collection*>& collections)
         if (seen_systems.contains(key)) return;
         seen_systems.insert(key);
         const std::string cid = ponia::core_id_for_system(sys);
+        if (!cid.empty() && ponia::core_info(cid))
+            used.insert(QString::fromStdString(cid));
         if (!cid.empty() && ponia::core_info(cid) && !core_installed(cid))
             wanted.insert(QString::fromStdString(cid));
     };
@@ -217,6 +272,10 @@ void CoreInstaller::scan(const std::vector<model::Collection*>& collections)
         }
         for (const model::Game* game : games)   // merged collections (such as ATARI) are judged game by game, which is the only way to tell 2600/5200/7800 apart
             want_system(ponia::system_key_for_game(*game));
+    }
+    for (const DataPack& p : DATA_PACKS) {
+        if (used.contains(QString::fromLatin1(p.core)) && !pack_present(p))
+            wanted.insert(QString::fromLatin1(p.id));
     }
     m_missing.assign(wanted.cbegin(), wanted.cend());
     std::sort(m_missing.begin(), m_missing.end());
@@ -247,16 +306,26 @@ bool CoreInstaller::requestForGame(const model::GameFile& file)
     if (key.empty() || key == "ports")
         return false;
     const std::string cid = ponia::core_id_for_system(key);
-    if (cid.empty() || !ponia::core_info(cid) || core_installed(cid))
+    if (cid.empty() || !ponia::core_info(cid))
+        return false;
+    const DataPack* pack = pack_of_core(cid);
+    const bool core_missing = !core_installed(cid);
+    const bool pack_missing = pack && !pack_present(*pack);
+    if (!core_missing && !pack_missing)
         return false;
 
-    // The core is missing: ask again, even if the dialog was answered with "Later" before
+    // The core (or its data) is missing: ask again, even if the dialog was answered with "Later" before
     if (m_state != QLatin1String("downloading")) {
-        const QString id = QString::fromStdString(cid);
-        if (std::find(m_missing.cbegin(), m_missing.cend(), id) == m_missing.cend()) {
-            m_missing.push_back(id);
-            std::sort(m_missing.begin(), m_missing.end());
+        QStringList need;
+        if (core_missing)
+            need << QString::fromStdString(cid);
+        if (pack_missing)
+            need << QString::fromLatin1(pack->id);
+        for (const QString& id : std::as_const(need)) {
+            if (std::find(m_missing.cbegin(), m_missing.cend(), id) == m_missing.cend())
+                m_missing.push_back(id);
         }
+        std::sort(m_missing.begin(), m_missing.end());
         QFile::remove(cores_dir() + QStringLiteral("/.declined"));
         m_declined = false;
         if (m_state != QLatin1String("idle")) {   // a finished or failed earlier round: start over
@@ -304,7 +373,7 @@ void CoreInstaller::start()
 {
     if (m_state == QLatin1String("downloading") || m_missing.empty())
         return;
-    if (!QDir().mkpath(cores_dir())) {
+    if (!QDir().mkpath(cores_dir()) || !QDir().mkpath(packs_dir())) {
         finish(QStringLiteral("error"), tr("Cannot create the cores folder."));
         return;
     }
@@ -326,18 +395,20 @@ void CoreInstaller::downloadNext()
         return;
     }
     const QString id = m_queue[m_index];
-    const ponia::CoreInfo* ci = ponia::core_info(id.toStdString());
-    if (!ci) { ++m_index; downloadNext(); return; }
+    const DataPack* pack = pack_by_id(id);
+    const ponia::CoreInfo* ci = pack ? nullptr : ponia::core_info(id.toStdString());
+    if (!ci && !pack) { ++m_index; downloadNext(); return; }
 
     m_current = id;
     emit progressChanged();
 
-    const QUrl url(download_url(*ci));
-    Log::info(LOGMSG("Downloading core %1 from %2").arg(id, url.toString()));
+    const QUrl url(pack ? pack_download_url(*pack) : download_url(*ci));
+    Log::info(LOGMSG("Downloading %1 from %2").arg(id, url.toString()));
 
 #ifdef Q_OS_ANDROID
     // Qt 6.4 on Android cannot do HTTPS without bundled OpenSSL: let Java download it, then poll.
-    m_zip_path = cores_dir() + QLatin1Char('/') + id + QStringLiteral(".zip.part");
+    m_zip_path = pack ? packs_dir() + QLatin1Char('/') + QLatin1String(pack->file) + QStringLiteral(".dl")
+                      : cores_dir() + QLatin1Char('/') + id + QStringLiteral(".zip.part");
     android::start_download(url.toString(), m_zip_path);
     if (!m_poll) {
         m_poll = new QTimer(this);
@@ -371,7 +442,7 @@ void CoreInstaller::onReplyFinished()
         finish(QStringLiteral("error"), tr("Download failed (%1): %2").arg(id, reply->errorString()));
         return;
     }
-    installZip(reply->readAll());
+    finishDownload(reply->readAll());
 }
 
 void CoreInstaller::pollAndroidDownload()
@@ -401,7 +472,7 @@ void CoreInstaller::pollAndroidDownload()
         zip = zf.readAll();
     zf.close();
     QFile::remove(m_zip_path);
-    installZip(zip);
+    finishDownload(zip);
 #endif
 }
 
@@ -424,6 +495,40 @@ void CoreInstaller::installZip(const QByteArray& zip)
     f.rename(path);
     QFile::setPermissions(path, QFile::permissions(path) | QFileDevice::ExeOwner | QFileDevice::ExeGroup | QFileDevice::ExeOther);
     Log::info(LOGMSG("Installed core %1 (%2 bytes)").arg(path).arg(so.size()));
+
+    ++m_index;
+    m_progress = qreal(m_index) / qreal(m_queue.size());
+    emit progressChanged();
+    downloadNext();
+}
+
+void CoreInstaller::finishDownload(const QByteArray& data)
+{
+    if (pack_by_id(m_queue[m_index]))
+        installPack(data);
+    else
+        installZip(data);
+}
+
+void CoreInstaller::installPack(const QByteArray& zip)
+{
+    const QString id = m_queue[m_index];
+    const DataPack* pack = pack_by_id(id);
+    if (!pack || zip.size() < 1024 || !zip.startsWith("PK")) {
+        finish(QStringLiteral("error"), tr("Unpacking failed (%1).").arg(id));
+        return;
+    }
+    const QString path = packs_dir() + QLatin1Char('/') + QLatin1String(pack->file);
+    QDir().mkpath(packs_dir());
+    QFile f(path + QStringLiteral(".part"));
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate) || f.write(zip) != zip.size()) {
+        finish(QStringLiteral("error"), tr("Cannot write %1.").arg(path));
+        return;
+    }
+    f.close();
+    QFile::remove(path);
+    f.rename(path);
+    Log::info(LOGMSG("Installed data pack %1 (%2 bytes)").arg(path).arg(zip.size()));
 
     ++m_index;
     m_progress = qreal(m_index) / qreal(m_queue.size());

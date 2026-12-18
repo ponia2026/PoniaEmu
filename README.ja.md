@@ -141,7 +141,7 @@ PICO-8 のコア `fake-08` には Android 用のビルド済みバイナリが�
 
 ## ライセンスと著作権
 
-Copyright (C) 2026 Equuleus Works.
+Copyright (C) 2026 ponia2026.
 
 - **PoniaFE** (フロントエンド) は、Pegasus Frontend (Copyright (C) 2017-2020 Mátyás Mustoha) の派生物で、
   **GNU General Public License v3.0 以降** のもとで提供されます。補足条件は [`LICENSE.md`](LICENSE.md) にあります。
@@ -150,7 +150,7 @@ Copyright (C) 2026 Equuleus Works.
   GPLv3 のコアも読み込めます。フロントエンドとはコマンドライン引数と Android の Intent だけでやり取りします。
   `libretro.h` は MIT ライセンスで、Copyright (C) 2010-2020 The RetroArch team です。
 - **Libretro コア** は、それぞれ独自のライセンスを持つ別の著作物です。商用配布が認められているライセンスのコアだけを同梱しています。
-- 「Ponia」という名称と Ponia のロゴは Equuleus Works の所有物です。商標に関する条件は `LICENSE.md` をご覧ください。
+- 「Ponia」という名称と Ponia のロゴは ponia2026 の所有物です。商標に関する条件は `LICENSE.md` をご覧ください。
 - そのほかの商標、製品名、ロゴは、それぞれの所有者に帰属し、識別のためだけに使用しています。
   このプロジェクトは独立したもので、Pegasus Frontend の作者とは無関係であり、承認も受けていません。
 

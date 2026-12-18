@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Equuleus Works
+// Copyright (C) 2026 ponia2026
 // System page (v0.2 design): static low-poly background + depth-of-field carousel. A large rounded frosted card in the centre; the cards on both sides shrink, fade and turn slightly with distance.
 // Design coordinates 960x540; the top and bottom bars (44 / 56) are laid over it by theme.qml (translucent, blending into the background).
 import QtQuick 2.15

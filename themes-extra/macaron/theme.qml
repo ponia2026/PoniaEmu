@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Equuleus Works
+// Copyright (C) 2026 ponia2026
 // Ponia theme (written for PoniaEmu; uses only APIs that exist in both Pegasus and Ponia, so the original Pegasus can load it too)
 // System page: five-panel macaron background + fixed layout; systems are sorted by "Favorites (virtual) -> home consoles -> arcade -> handhelds -> multi-platform", then by year.
 // Game page: list on the left + video/description/cover on the right; the layout is 4:3 / 16:9 depending on the system.

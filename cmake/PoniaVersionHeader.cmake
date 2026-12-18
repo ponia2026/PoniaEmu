@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Equuleus Works
+# Copyright (C) 2026 ponia2026
 #
 # Run with `cmake -P`: look up git, get the build date and write ponia_version.h (not overwritten when the content is unchanged).
 # Inputs: PONIA_SRC_DIR, PONIA_OUT_FILE, PONIA_PRODUCT_NAME, PONIA_VERSION

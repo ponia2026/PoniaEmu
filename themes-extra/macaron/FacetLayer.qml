@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Equuleus Works
+// Copyright (C) 2026 ponia2026
 // One layer of the "macaron triangle-grid background": opaque polygon patches, drawn at once on a Canvas (not hundreds of Items).
 // The pattern and the parameters come from FACET in systems.js (tuned with facet_tool.html); offsetX/offsetY decide which part of the layer space is taken.
 import QtQuick 2.15

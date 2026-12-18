@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Equuleus Works
+# Copyright (C) 2026 ponia2026
 #
 # Print the file name for this build: PoniaEmu_v<version>-<build date>.<commit><suffix>.<extension>
 # Example: PoniaEmu_v1.0.0-20261119.4f0ca498_v7a.apk
@@ -9,8 +9,8 @@
 # Usage: apk-name.sh [build dir] [suffix] [extension]
 #   suffix: _v8a for 64-bit Android, _v7a for 32-bit Android, _linux-x86_64 / _linux-arm64 / _linux-armhf for Linux (default: empty)
 #   extension: apk by default, tar.gz for the Linux archives
-#   the build dir defaults to ~/work/poniaemu-android/build
-BUILD=${1:-$HOME/work/poniaemu-android/build}
+#   the build dir defaults to ./build
+BUILD=${1:-build}
 H="$BUILD/generated/ponia_version.h"
 [ -f "$H" ] || { echo "no $H" >&2; exit 1; }
 get() { sed -n "s/^#define $1 \"\(.*\)\"$/\1/p" "$H"; }

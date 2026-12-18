@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Equuleus Works
+// Copyright (C) 2026 ponia2026
 // Small tag of a search condition: magnifier icon (drawn by ourselves, independent of font glyphs) + keyword
 import QtQuick 2.15
 

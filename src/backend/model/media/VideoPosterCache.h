@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Equuleus Works
+// Copyright (C) 2026 ponia2026
 
 #pragma once
 
@@ -46,6 +46,8 @@ public:
     static void allow_prefetch();
     // Hold the queue while a game runs or the app is off the screen (the thread sleeps, nothing is thrown away)
     static void pause_prefetch(bool paused);
+    // A preview video is playing: the stills wait until it stops (where the player takes them; no effect on Android)
+    Q_INVOKABLE void setPreviewPlaying(bool playing);
 
     static QString cacheDir();
     static QString keyFor(const QString& video_path);

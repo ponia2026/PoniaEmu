@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Equuleus Works
+# Copyright (C) 2026 ponia2026
 #
 # Download the Libretro cores that are bundled with the APK into the Android project's libs/arm64-v8a/. The file names must be lib<core>_libretro.so
 # (native libraries inside an APK must be named lib*.so; the frontend and the player both look for the lib-prefixed name and, when found, do not ask to download).
@@ -51,14 +51,6 @@ case "$USED" in
         curl -fsSL -m 300 -o "$ASSETS/Dolphin.zip" https://buildbot.libretro.com/assets/system/Dolphin.zip
         echo "assets/packs/Dolphin.zip  $(wc -c < "$ASSETS/Dolphin.zip") bytes" ;;
     *) echo "skip assets/packs/Dolphin.zip: Dolphin is not used on $PONIA_TARGET" ;;
-esac
-# Data files needed by the PSP (PPSSPP core): the atlas and the fonts it draws its own OSD with (about 10 MB, GPL); no
-# games run without them, they only cost the missing on-screen text, so this one is optional for the APK size
-case "$USED" in
-    *" ppsspp "*)
-        curl -fsSL -m 300 -o "$ASSETS/PPSSPP.zip" https://buildbot.libretro.com/assets/system/PPSSPP.zip
-        echo "assets/packs/PPSSPP.zip  $(wc -c < "$ASSETS/PPSSPP.zip") bytes" ;;
-    *) echo "skip assets/packs/PPSSPP.zip: PPSSPP is not used on $PONIA_TARGET" ;;
 esac
 
 # ---- fake08 (the main PICO-8 core; the buildbot has no Android build, so it must be built by yourself) ----
