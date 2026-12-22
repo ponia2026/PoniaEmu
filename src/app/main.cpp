@@ -51,6 +51,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
+#include <dlfcn.h>
+#include <fcntl.h>
+#include <unistd.h>
 #endif
 
 #ifdef Q_OS_ANDROID
@@ -62,6 +65,7 @@
 namespace {
 
 struct DrmConnector {
+    QString card;       // graphics card the connector belongs to, for example "card1"
     QString type;       // kernel connector type, for example "HDMI-A"
     QString qt_name;    // name that Qt's eglfs KMS code gives the output, for example "HDMI1"
     bool connected = false;
@@ -119,6 +123,7 @@ QVector<DrmConnector> list_drm_connectors()
             continue;
 
         DrmConnector connector;
+        connector.card = this_card;
         connector.type = rest.left(last_dash);
         const QString prefix = qt_output_prefix(connector.type);
         if (prefix.isEmpty())
@@ -139,6 +144,9 @@ QVector<DrmConnector> list_drm_connectors()
 // display controller to the first output it finds, which leaves HDMI without one: the program runs, but the
 // screen stays black. Write a KMS configuration that drives the connected digital output and switches the others off.
 // A user supplied QT_QPA_EGLFS_KMS_CONFIG or ~/.config/poniaemu/kms.json takes precedence.
+// The graphics card eglfs was pointed at; empty when the user supplied the configuration.
+QString g_kms_card;
+
 std::unique_ptr<QTemporaryFile> prepare_eglfs_output()
 {
     if (!qEnvironmentVariableIsEmpty("QT_QPA_EGLFS_KMS_CONFIG"))
@@ -208,6 +216,10 @@ std::unique_ptr<QTemporaryFile> prepare_eglfs_output()
         outputs.append(output);
     }
     QJsonObject root;
+    // Qt opens card0 unless told otherwise, but the card with the display is not always the first one: on boards where a
+    // render-only GPU (no outputs) comes first, the display controller is card1 and Qt would find no screen.
+    root[QStringLiteral("device")] = QStringLiteral("/dev/dri/") + chosen->card;
+    g_kms_card = chosen->card;
     root[QStringLiteral("hwcursor")] = false;
     root[QStringLiteral("outputs")] = outputs;
 
@@ -218,6 +230,57 @@ std::unique_ptr<QTemporaryFile> prepare_eglfs_output()
     file->flush();
     qputenv("QT_QPA_EGLFS_KMS_CONFIG", file->fileName().toUtf8());
     return file;
+}
+
+// Does the GPU offer OpenGL ES 3.0 on that card? Mali-4xx (lima) stops at ES 2.0, and asking such a driver for 3.0 leaves Qt
+// without a usable EGL configuration, so the program would abort at start. The libraries are loaded at run time so that
+// the program still starts where they are missing; an unclear answer counts as "yes" (the usual case).
+bool gpu_supports_es3(const QString& card)
+{
+    using EGLDisplayT = void*;
+    using EGLConfigT = void*;
+    using GetPlatformDisplayFn = EGLDisplayT (*)(unsigned, void*, const int*);
+    using InitializeFn = unsigned (*)(EGLDisplayT, int*, int*);
+    using ChooseConfigFn = unsigned (*)(EGLDisplayT, const int*, EGLConfigT*, int, int*);
+    using TerminateFn = unsigned (*)(EGLDisplayT);
+    using GbmCreateFn = void* (*)(int);
+    using GbmDestroyFn = void (*)(void*);
+
+    void* egl = dlopen("libEGL.so.1", RTLD_NOW | RTLD_LOCAL);
+    void* gbm = dlopen("libgbm.so.1", RTLD_NOW | RTLD_LOCAL);
+    if (!egl || !gbm)
+        return true;
+    const auto get_display = reinterpret_cast<GetPlatformDisplayFn>(dlsym(egl, "eglGetPlatformDisplay"));
+    const auto initialize = reinterpret_cast<InitializeFn>(dlsym(egl, "eglInitialize"));
+    const auto choose_config = reinterpret_cast<ChooseConfigFn>(dlsym(egl, "eglChooseConfig"));
+    const auto terminate = reinterpret_cast<TerminateFn>(dlsym(egl, "eglTerminate"));
+    const auto gbm_create = reinterpret_cast<GbmCreateFn>(dlsym(gbm, "gbm_create_device"));
+    const auto gbm_destroy = reinterpret_cast<GbmDestroyFn>(dlsym(gbm, "gbm_device_destroy"));
+    if (!get_display || !initialize || !choose_config || !terminate || !gbm_create || !gbm_destroy)
+        return true;
+
+    const int fd = open(("/dev/dri/" + card).toLocal8Bit().constData(), O_RDWR | O_CLOEXEC);
+    if (fd < 0)
+        return true;
+    bool result = true;
+    if (void* device = gbm_create(fd)) {
+        const unsigned EGL_PLATFORM_GBM = 0x31D7;
+        if (EGLDisplayT display = get_display(EGL_PLATFORM_GBM, device, nullptr)) {
+            int major = 0, minor = 0;
+            if (initialize(display, &major, &minor)) {
+                const int EGL_SURFACE_TYPE = 0x3033, EGL_WINDOW_BIT = 0x0004;
+                const int EGL_RENDERABLE_TYPE = 0x3040, EGL_OPENGL_ES3_BIT = 0x0040, EGL_NONE = 0x3038;
+                const int attributes[] = { EGL_SURFACE_TYPE, EGL_WINDOW_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT, EGL_NONE };
+                EGLConfigT config = nullptr;
+                int count = 0;
+                result = choose_config(display, attributes, &config, 1, &count) && count > 0;
+                terminate(display);
+            }
+        }
+        gbm_destroy(device);
+    }
+    ::close(fd);
+    return result;
 }
 
 // Is a mouse (or anything else that moves a pointer) connected? The kernel lists the handlers of every input device.
@@ -313,7 +376,15 @@ int main(int argc, char *argv[])
         }
         QSurfaceFormat fmt = QSurfaceFormat::defaultFormat();
         bool set = true;
-        if (choice == QLatin1String("es3")) {
+        // A GPU that stops at OpenGL ES 2.0 (Mali-4xx) cannot give ES 3.0: ask for what it has. Only checked when the
+        // choice was made automatically and eglfs was pointed at a card by this program.
+        if (choice == QLatin1String("es3") && qEnvironmentVariableIsEmpty("PONIA_GL_FORMAT")
+            && !g_kms_card.isEmpty() && !gpu_supports_es3(g_kms_card))
+            choice = QStringLiteral("es2");
+        if (choice == QLatin1String("es2")) {
+            fmt.setRenderableType(QSurfaceFormat::OpenGLES);
+            fmt.setVersion(2, 0);
+        } else if (choice == QLatin1String("es3")) {
             fmt.setRenderableType(QSurfaceFormat::OpenGLES);
             fmt.setVersion(3, 0);
         } else if (choice == QLatin1String("core")) {
@@ -325,6 +396,13 @@ int main(int argc, char *argv[])
             fmt.setProfile(QSurfaceFormat::CompatibilityProfile);
         } else {
             set = false;
+        }
+        // Some display controllers (meson) accept only formats with an alpha channel on their primary plane, and Qt then fails
+        // to create the screen buffer ("Failed to create KMS FB") for the default XRGB one. An alpha channel in the format makes
+        // EGL pick ARGB, which every plane takes.
+        if (qgetenv("QT_QPA_PLATFORM").startsWith("eglfs")) {
+            fmt.setAlphaBufferSize(8);
+            set = true;
         }
         if (set)
             QSurfaceFormat::setDefaultFormat(fmt);
