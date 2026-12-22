@@ -47,6 +47,9 @@ if [ "${1:-}" = "--uninstall" ]; then
         case "$f" in */) ;; *) run $SUDO rm -f "$PREFIX/$f" ;; esac
     done < "$MANIFEST"
     run $SUDO rm -f "$MANIFEST"
+    # The Qt 6.4 runtime of an armhf box whose own Qt is another version, see below
+    run $SUDO rm -rf "$PREFIX/lib/poniaemu/qt64"
+    run $SUDO rm -f "$PREFIX/bin/poniaemu.real"
     # The HDMI sound helper is not part of the package; take back what it configured too.
     if [ -f "$PREFIX/lib/poniaemu/audiosetup.sh" ]; then
         run $SUDO sh "$PREFIX/lib/poniaemu/audiosetup.sh" --reset || true
@@ -114,7 +117,7 @@ if [ "${NO_DEPS:-0}" != 1 ]; then
         for p in libsdl2-2.0-0 libgles2 libegl1 libgbm1 libgl1 fontconfig \
                  libqt6core6 libqt6gui6 libqt6network6 libqt6qml6 libqt6quick6 libqt6core5compat6 \
                  libqt6sql6 libqt6sql6-sqlite libqt6svg6 qt6-image-formats-plugins qt6-qpa-plugins qt6-wayland libxcb-cursor0 \
-                 gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav gstreamer1.0-alsa gstreamer1.0-pulseaudio \
+                 gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav gstreamer1.0-alsa gstreamer1.0-pulseaudio libgstreamer-gl1.0-0 \
                  qml6-module-qtqml qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts \
                  qml6-module-qtquick-window qml6-module-qtquick-templates qml6-module-qtquick-timeline \
                  qml6-module-qtqml-workerscript qml6-module-qtqml-models qml6-module-qt-labs-qmlmodels \
@@ -169,6 +172,41 @@ $SUDO rm -f "$PREFIX"/lib/poniaemu/cores/*_libretro.so 2>/dev/null || true
 $SUDO tar -xzf "$TMP/$FILE" -C "$PREFIX"
 $SUDO mkdir -p "$(dirname "$MANIFEST")"
 $SUDO cp "$TMP/manifest.txt" "$MANIFEST"
+
+# The armhf package is built against Qt 6.4 (Debian 12). On a system with another Qt (Debian 13 has 6.8) it crashes in the first
+# folder scan, because the Qt classes it was built with do not match the library it runs against. Such a system gets the Qt 6.4
+# runtime next to the program (the system Qt is not touched) and the program is started through a small launcher.
+QT64="$PREFIX/lib/poniaemu/qt64"
+SYSQT="$(dpkg-query -W -f='${Version}\n' libqt6core6t64 libqt6core6 2>/dev/null | head -1 || true)"
+if [ "$ARCH" = armhf ] && [ -n "$SYSQT" ]; then
+    case "$SYSQT" in
+        6.4.*) $SUDO rm -rf "$QT64" "$PREFIX/bin/poniaemu.real" ;;
+        *)
+            say "This system has Qt $SYSQT; adding the Qt 6.4 runtime that PoniaEmu is built against ..."
+            QBASE="https://github.com/$REPO/releases/download/runtime-qt64"
+            curl -fL --retry 3 -o "$TMP/qt64.tar.gz" "$QBASE/PoniaEmu-qt64-armhf.tar.gz"
+            curl -fsSL --retry 3 -o "$TMP/qt64.sha256" "$QBASE/PoniaEmu-qt64-armhf.tar.gz.sha256"
+            ( cd "$TMP" && sed 's| .*| qt64.tar.gz|' qt64.sha256 | sha256sum -c - ) || die "checksum mismatch (Qt 6.4 runtime), not installing."
+            $SUDO rm -rf "$QT64"
+            $SUDO mkdir -p "$PREFIX/lib/poniaemu"
+            $SUDO tar -xzf "$TMP/qt64.tar.gz" -C "$PREFIX/lib/poniaemu"
+            # bin/poniaemu stays the name people start; the real program sits beside it
+            $SUDO mv -f "$PREFIX/bin/poniaemu" "$PREFIX/bin/poniaemu.real"
+            $SUDO tee "$PREFIX/bin/poniaemu" >/dev/null <<'EOC'
+#!/bin/sh
+# Starts PoniaEmu with the Qt 6.4 runtime it was built against (see install.sh).
+D="$(dirname "$(readlink -f "$0")")"
+Q="$D/../lib/poniaemu/qt64"
+export LD_LIBRARY_PATH="$Q/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export QT_PLUGIN_PATH="$Q/plugins"
+export QML_IMPORT_PATH="$Q/qml"
+export QML2_IMPORT_PATH="$Q/qml"
+exec "$D/poniaemu.real" "$@"
+EOC
+            $SUDO chmod 755 "$PREFIX/bin/poniaemu"
+            ;;
+    esac
+fi
 
 # The program registers its fonts itself, but a system without any CJK font (a minimal Debian, a fresh Ubuntu) can show boxes for the
 # language names in the first menus. A font in the system font directory is found by every fallback lookup at any time, so also put the
@@ -292,7 +330,9 @@ fi
 command -v update-desktop-database >/dev/null 2>&1 && $SUDO update-desktop-database "$PREFIX/share/applications" >/dev/null 2>&1 || true
 # Make sure every shared library is there; a missing one would only show up as an error when starting the program.
 if command -v ldd >/dev/null 2>&1; then
-    MISSING="$(ldd "$PREFIX/bin/poniaemu" 2>/dev/null | grep "not found" | awk '{print $1}' | tr '\n' ' ')"
+    REAL="$PREFIX/bin/poniaemu"
+    [ -x "$PREFIX/bin/poniaemu.real" ] && REAL="$PREFIX/bin/poniaemu.real"
+    MISSING="$(LD_LIBRARY_PATH="$QT64/lib" ldd "$REAL" 2>/dev/null | grep "not found" | awk '{print $1}' | tr '\n' ' ')"
     if [ -n "$MISSING" ]; then
         say ""
         say "PoniaEmu is installed, but these libraries are missing, so it cannot start yet:"
