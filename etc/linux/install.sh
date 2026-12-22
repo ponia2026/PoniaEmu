@@ -177,7 +177,8 @@ $SUDO cp "$TMP/manifest.txt" "$MANIFEST"
 # folder scan, because the Qt classes it was built with do not match the library it runs against. Such a system gets the Qt 6.4
 # runtime next to the program (the system Qt is not touched) and the program is started through a small launcher.
 QT64="$PREFIX/lib/poniaemu/qt64"
-SYSQT="$(dpkg-query -W -f='${Version}\n' libqt6core6t64 libqt6core6 2>/dev/null | head -1 || true)"
+# One name per call: when any of several names is unknown, dpkg-query prints nothing at all.
+SYSQT="$(dpkg-query -W -f='${Version}\n' libqt6core6t64 2>/dev/null || dpkg-query -W -f='${Version}\n' libqt6core6 2>/dev/null || true)"
 if [ "$ARCH" = armhf ] && [ -n "$SYSQT" ]; then
     case "$SYSQT" in
         6.4.*) $SUDO rm -rf "$QT64" "$PREFIX/bin/poniaemu.real" ;;

@@ -28,6 +28,7 @@
 #include "platform/AndroidHelpers.h"
 #endif
 
+#include <QFileInfo>
 #include <QLibraryInfo>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
@@ -74,8 +75,18 @@ void FrontendLayer::rebuild(bool after_game)
     // On Android the plugins are libqml_*.so inside the APK, so the replacement qmldir of QtMultimedia must be the Android one (the plugin names differ)
     m_engine->addImportPath(QStringLiteral("qrc:/qmlcompat-android"));
 #else
-    // The replacement QtMultimedia module still loads the plugin of the real one
-    m_engine->addPluginPath(QLibraryInfo::path(QLibraryInfo::QmlImportsPath) + QStringLiteral("/QtMultimedia"));
+    // The replacement QtMultimedia module still loads the plugin of the real one.
+    // Look for it in every import directory, keeping the import priority, so a bundled
+    // Qt runtime (QML_IMPORT_PATH) wins over the system Qt that QLibraryInfo reports.
+    // addPluginPath() prepends, so walk the list from the lowest priority entry.
+    const QStringList import_dirs = m_engine->importPathList();
+    for (auto it = import_dirs.crbegin(); it != import_dirs.crend(); ++it) {
+        if (it->startsWith(QLatin1String("qrc:")) || it->startsWith(QLatin1Char(':')))
+            continue;
+        const QString dir = *it + QStringLiteral("/QtMultimedia");
+        if (QFileInfo::exists(dir + QStringLiteral("/qmldir")))
+            m_engine->addPluginPath(dir);
+    }
 #endif
     m_engine->setNetworkAccessManagerFactory(new DiskCachedNAMFactory);
 
