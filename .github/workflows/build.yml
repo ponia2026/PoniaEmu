@@ -135,6 +135,9 @@ jobs:
 
       - name: Get the bundled Libretro cores
         run: |
+          # the cores that go with the APK are one compressed 7z (assets/packs/Cores.7z)
+          command -v 7z >/dev/null 2>&1 || command -v 7zz >/dev/null 2>&1 || command -v 7za >/dev/null 2>&1 \
+            || { sudo apt-get update -qq && sudo apt-get install -y -qq p7zip-full; }
           ABI="${{ matrix.abi }}" sh etc/android/fetch-bundled-cores.sh "src/app/platform/android/libs/${{ matrix.abi }}"
 
       - name: Build the fake-08 core (PICO-8)

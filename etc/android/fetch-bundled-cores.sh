@@ -5,11 +5,12 @@
 # Download the Libretro cores that are bundled with the APK into the Android project's libs/arm64-v8a/. The file names must be lib<core>_libretro.so
 # (native libraries inside an APK must be named lib*.so; the frontend and the player both look for the lib-prefixed name and, when found, do not ask to download).
 #
-# Bundling rule: SIZE only. PoniaEmu is free of charge, without ads, purchases or donations, so a core's non-commercial license (snes9x,
-# genesis_plus_gx, fbneo, mame2003_plus, mame2010) is no longer a reason to keep it out of the package; the license text still goes with it.
-# What is bundled today is the small commercial-ok cores, about 10 MB compressed in total, so the APK stays below 40 MB.
-# Not bundled, downloaded on first launch: the non-commercial cores above (not moved into the package yet: that needs the compressed core pack
-# unpacked at first start, which is not done for Android), and the big ones (flycast 17 MB, ppsspp, dolphin).
+# Bundling rule: a platform packs the cores of every system it offers. PoniaEmu is free of charge, without ads, purchases or donations,
+# so a core's non-commercial license (snes9x, genesis_plus_gx, fbneo, mame2003_plus, mame2010) is no longer a reason to keep it out of the
+# package (the license text still goes with it), and size is not either: 32-bit Android is not a weak platform.
+# Two forms: the small commercial-ok cores stay lib*.so in the APK (about 10 MB compressed); all the others (fbneo, snes9x, genesis_plus_gx,
+# mame2003_plus, flycast, ppsspp, dolphin, melondsds, mednafen_pce, and mame2010 as an extra) are ONE 7z, assets/packs/Cores.7z, unpacked
+# by the app at the first start (see the end of this script).
 # Full MAME (mamearcade, 257 MB) is neither bundled nor offered by default: it recognises only a handful of romsets the other cores miss.
 #
 # Usage: fetch-bundled-cores.sh [output dir]   default: src/app/platform/android/libs/arm64-v8a
@@ -56,6 +57,38 @@ case "$USED" in
         echo "assets/packs/Dolphin.zip  $(wc -c < "$ASSETS/Dolphin.zip") bytes" ;;
     *) echo "skip assets/packs/Dolphin.zip: Dolphin is not used on $PONIA_TARGET" ;;
 esac
+
+# ---- the compressed core pack ----
+# Every other core this ABI uses (the ones above are the small ones that stay as lib*.so) travels as ONE 7z (LZMA2) in
+# assets/packs/Cores.7z, which is about a third smaller than the same cores as zip files. The app unpacks it into its cores folder the first
+# time after an install or an update (src/backend/model/cores/CorePack.cpp). Inside the archive the cores have the names the app looks for
+# (<id>_libretro.so), not lib*.so, so Android does not load them from the APK by itself.
+# Which of them: what this ABI uses (list_cores above) - the rule is that a platform packs the cores of every system it offers - plus
+# mame2010, an optional extra that recognises old romsets the others do not. Full MAME is not packed. A core that cannot be fetched is left
+# out with a warning; the app then downloads it when a game needs it, as it did before.
+SEVENZ=$(command -v 7z || command -v 7zz || command -v 7za || true)
+PACK_DIR="$TMP/pack"; mkdir -p "$PACK_DIR"
+PACK_N=0
+for core in fbneo snes9x genesis_plus_gx mame2003_plus flycast ppsspp dolphin melondsds mednafen_pce mame2010; do
+    case "$USED" in
+        *" $core "*) ;;
+        *) if [ "$core" != mame2010 ]; then echo "skip $core: not used on $PONIA_TARGET"; continue; fi ;;
+    esac
+    if curl -fsSL -m 600 -o "$TMP/$core.zip" "$BASE/${core}_libretro_android.so.zip" \
+       && unzip -oq "$TMP/$core.zip" -d "$TMP" && [ -f "$TMP/${core}_libretro_android.so" ]; then
+        mv "$TMP/${core}_libretro_android.so" "$PACK_DIR/${core}_libretro.so"
+        PACK_N=$((PACK_N + 1))
+        echo "pack: $core $(wc -c < "$PACK_DIR/${core}_libretro.so") bytes"
+    else
+        echo "warning: $core is not available for $ABI, left out of the pack"
+    fi
+done
+rm -f "$ASSETS/Cores.7z"
+if [ "$PACK_N" -gt 0 ]; then
+    [ -n "$SEVENZ" ] || { echo "7z is needed to make assets/packs/Cores.7z (package p7zip-full)" >&2; exit 1; }
+    (cd "$PACK_DIR" && "$SEVENZ" a -t7z -m0=lzma2 -mx=9 -ms=on "$ASSETS/Cores.7z" ./*_libretro.so >/dev/null)
+    echo "assets/packs/Cores.7z  $(wc -c < "$ASSETS/Cores.7z") bytes ($PACK_N cores)"
+fi
 
 # ---- fake08 (the main PICO-8 core; the buildbot has no Android build, so it must be built by yourself) ----
 # Source: https://github.com/jtothebell/fake-08 (MIT). NDK r25:

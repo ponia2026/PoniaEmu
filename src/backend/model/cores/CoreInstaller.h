@@ -6,6 +6,7 @@
 #pragma once
 
 #include <QObject>
+#include <QSet>
 #include <QStringList>
 #include <QString>
 #include <vector>
@@ -63,6 +64,8 @@ signals:
     void progressChanged();
 
 private:
+    void evaluate();                 // which of the systems seen by scan() lack their core
+    void unpackBundled();            // Android: the cores that came with the APK (see CorePack.h), unpacked in the background
     void downloadNext();
     void onReplyFinished();
     void installZip(const QByteArray& zip);   // unpack + write the .so, then continue with the next core
@@ -84,6 +87,8 @@ private:
     bool m_requested = false;
     bool m_prompt_supported = false;
     std::vector<QString> m_queue;
+    QSet<QString> m_systems;           // the systems the games need, kept so the check can be made again once the bundled cores are unpacked
+    bool m_unpacking = false;          // the bundled cores are being unpacked: nothing is "missing" before that is done
     QTimer* m_poll = nullptr;          // Android: polls the Java downloader
     QString m_zip_path;
 };

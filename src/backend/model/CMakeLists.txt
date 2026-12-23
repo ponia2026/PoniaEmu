@@ -4,6 +4,8 @@ target_sources(pegasus-backend PRIVATE
     ObjectListModel.h
     cores/CoreInstaller.cpp
     cores/CoreInstaller.h
+    cores/CorePack.cpp
+    cores/CorePack.h
     device/DeviceInfo.cpp
     device/DeviceInfo.h
     gaming/Assets.cpp

@@ -3,6 +3,7 @@
 
 #include "CoreInstaller.h"
 
+#include "CorePack.h"
 #include "Log.h"
 #include "model/gaming/Collection.h"
 #include "model/gaming/Game.h"
@@ -16,6 +17,7 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QPointer>
 #include <QFile>
 #include <QFileInfo>
 #include <QNetworkAccessManager>
@@ -28,6 +30,7 @@
 #include <QUrl>
 
 #include <algorithm>
+#include <thread>
 #include <zlib.h>
 
 
@@ -216,7 +219,33 @@ bool unzip_first(const QByteArray& zip, QByteArray& out)
 namespace model {
 CoreInstaller::CoreInstaller(QObject* parent)
     : QObject(parent)
-{}
+{
+#ifdef Q_OS_ANDROID
+    unpackBundled();
+#endif
+}
+
+// The cores that came with the APK sit in one compressed file and are unpacked here the first time after an install or an update.
+// Until that is done nothing counts as missing (scan() only notes the systems), otherwise the download dialog would ask for cores
+// that are about to appear.
+void CoreInstaller::unpackBundled()
+{
+    m_unpacking = true;
+    const QString dir = cores_dir();
+    QPointer<CoreInstaller> self(this);
+    std::thread([self, dir]{
+        const bool did = corepack::unpack_bundled(dir);
+        QMetaObject::invokeMethod(qApp, [self, did]{
+            if (!self)
+                return;
+            self->m_unpacking = false;
+            if (did)
+                Log::info(LOGMSG("The cores that came with the app are ready"));
+            if (!self->m_systems.isEmpty())
+                self->evaluate();
+        }, Qt::QueuedConnection);
+    }).detach();
+}
 
 QString CoreInstaller::signature() const
 {
@@ -250,19 +279,10 @@ QStringList CoreInstaller::missingNames() const
 
 void CoreInstaller::scan(const std::vector<model::Collection*>& collections)
 {
-    QSet<QString> wanted;
-    QSet<QString> used;   // every core the games need, installed or not (their data packs follow)
     QSet<QString> seen_systems;
     const auto want_system = [&](const std::string& sys) {
-        if (sys.empty()) return;
-        const QString key = QString::fromStdString(sys);
-        if (seen_systems.contains(key)) return;
-        seen_systems.insert(key);
-        const std::string cid = ponia::core_id_for_system(sys);
-        if (!cid.empty() && ponia::core_info(cid))
-            used.insert(QString::fromStdString(cid));
-        if (!cid.empty() && ponia::core_info(cid) && !core_installed(cid))
-            wanted.insert(QString::fromStdString(cid));
+        if (!sys.empty())
+            seen_systems.insert(QString::fromStdString(sys));
     };
     for (const model::Collection* col : collections) {
         const auto& games = col->gameList()->entries();
@@ -272,6 +292,24 @@ void CoreInstaller::scan(const std::vector<model::Collection*>& collections)
         }
         for (const model::Game* game : games)   // merged collections (such as ATARI) are judged game by game, which is the only way to tell 2600/5200/7800 apart
             want_system(ponia::system_key_for_game(*game));
+    }
+    m_systems = seen_systems;
+    if (m_unpacking)
+        return;   // evaluate() runs when the bundled cores are unpacked
+    evaluate();
+}
+
+void CoreInstaller::evaluate()
+{
+    QSet<QString> wanted;
+    QSet<QString> used;   // every core the games need, installed or not (their data packs follow)
+    for (const QString& key : m_systems) {
+        const std::string cid = ponia::core_id_for_system(key.toStdString());
+        if (cid.empty() || !ponia::core_info(cid))
+            continue;
+        used.insert(QString::fromStdString(cid));
+        if (!core_installed(cid))
+            wanted.insert(QString::fromStdString(cid));
     }
     for (const DataPack& p : DATA_PACKS) {
         if (used.contains(QString::fromLatin1(p.core)) && !pack_present(p))
