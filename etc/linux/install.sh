@@ -82,7 +82,7 @@ else
     esac
 fi
 
-# Package names carry the version, date and commit (PoniaEmu_v1.0.0-20261119.4f0ca498_linux-arm64.tar.gz),
+# Package names carry the version, date and commit (PoniaEmu_v1.0.0-YYYYMMDD.<commit>_linux-arm64.tar.gz),
 # so look the exact name up in the release instead of guessing it.
 if [ "$VERSION" = latest ]; then
     API="https://api.github.com/repos/$REPO/releases/latest"

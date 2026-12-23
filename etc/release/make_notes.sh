@@ -7,7 +7,7 @@
 #   sh etc/release/make_notes.sh <tag> <file-id> [dist-folder] > notes.md
 #
 #   tag      release tag, for example v1.1.0 or v1.1.0-rc1 (the title shows it without the "v"; download links use it)
-#   file-id  what follows "PoniaEmu_" in the file names, for example v1.1.0-20260101.0123abcd. It comes from the files, not
+#   file-id  what follows "PoniaEmu_" in the file names, for example v1.1.0-YYYYMMDD.<commit>. It comes from the files, not
 #            from the tag: a pre-release tag (v1.1.0-rc1) still carries files named after the program version (v1.1.0).
 #   dist     optional: folder holding the files to attach; every file name the notes mention must exist there
 set -eu

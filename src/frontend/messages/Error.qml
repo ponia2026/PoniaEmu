@@ -29,7 +29,7 @@ Rectangle {
     property string logInfo: ""
 
     readonly property int titleTextSize: vpx(50)
-    readonly property int detailsTextSize: vpx(20)       // one size for every paragraph (used to be 18 / 20 / 18)
+    readonly property int detailsTextSize: vpx(20)       // one size for every paragraph
     readonly property int instructionTextSize: detailsTextSize
 
     readonly property color titleColor: "#eee"

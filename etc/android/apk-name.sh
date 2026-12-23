@@ -3,7 +3,7 @@
 # Copyright (C) 2026 ponia2026
 #
 # Print the file name for this build: PoniaEmu_v<version>-<build date>.<commit><suffix>.<extension>
-# Example: PoniaEmu_v1.0.0-20261119.4f0ca498_v7a.apk
+# Example: PoniaEmu_v1.0.0-YYYYMMDD.<commit>_v7a.apk
 # It reads ponia_version.h, generated at build time (the same data as the About page).
 # The commit is preceded by "." instead of parentheses: GitHub turns parentheses into dots when a release asset is uploaded, so the name would differ from the local one.
 # Usage: apk-name.sh [build dir] [suffix] [extension]
