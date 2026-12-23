@@ -54,6 +54,9 @@ class ApiObject : public QObject {
     // Not in the settings menu yet, so it cannot change while the app runs: it is read from settings.txt at
     // startup. Themes that do not want the narrow range simply ignore it.
     Q_PROPERTY(bool compressColourRange READ compressColourRange CONSTANT)
+    // The last problem with starting or running a game, worded for the person playing (empty = none). The frontend is rebuilt
+    // after a game, so a signal sent while it was away would be lost: this stays until a theme calls clearLaunchError().
+    Q_PROPERTY(QString launchError READ launchError NOTIFY launchErrorChanged)
 
     // retranslate on locale change
     Q_PROPERTY(QString tr READ emptyString NOTIFY retranslationRequested)
@@ -71,7 +74,12 @@ public:
     bool autoplayVideoPreviews() const;
     bool compressColourRange() const;
 
+    const QString& launchError() const { return m_launch_error; }
+    Q_INVOKABLE void clearLaunchError();
+
 signals:
+    void launchErrorChanged();
+
     // loading
     void gamedataReady();
 
@@ -98,6 +106,8 @@ public slots:
     void onGameLaunchOk();
     void onGameLaunchError(QString);
     void onGameProcessFinished();
+    // the built-in player stopped because of a problem (it had started, so the launch itself did not fail)
+    void onPlayerStoppedWithProblem(QString);
 
     // setting changes
     void onLocaleChanged();
@@ -113,6 +123,7 @@ private slots:
 private:
     // game launching
     model::GameFile* m_launch_game_file;
+    QString m_launch_error;
 
     // used to trigger re-rendering of texts on locale change
     QString emptyString() const { return QString(); }

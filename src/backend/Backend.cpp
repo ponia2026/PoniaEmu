@@ -587,6 +587,8 @@ Backend::Backend(const CliArgs& args)
 
     QObject::connect(m_launcher, &ProcessLauncher::processLaunchError,
                      m_api_public, &model::ApiObject::onGameLaunchError);
+    QObject::connect(m_launcher, &ProcessLauncher::playerStoppedWithProblem,
+                     m_api_public, &model::ApiObject::onPlayerStoppedWithProblem);
 
     QObject::connect(m_launcher, &ProcessLauncher::processLaunchOk,
                      [this](){ onProcessLaunched(); });

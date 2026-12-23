@@ -89,6 +89,15 @@ FocusScope {
         cores.state === "error" ? cores.errorText :
         (qsTr("%1 emulator cores are needed for your games (about %2 MB). Download them now?") + api.tr)
             .arg(cores.missingCount).arg(Math.max(1, Math.round(cores.totalKb / 1024)))
+    // ---- a game that could not start, or whose player stopped with a problem ----
+    // The app asks every theme for this: with `handlesLaunchError` set, it leaves the message to us (otherwise it shows its own plain dialog).
+    // api.launchError is already worded for the person playing; the dialog stays until it is closed, so a missed one is not lost.
+    readonly property bool handlesLaunchError: true
+    readonly property string launchErrorText: (typeof api.launchError !== "undefined") ? api.launchError : ""
+    readonly property bool errOpen: launchErrorText !== ""
+    readonly property string tErrTitle: (qsTr("This game could not be played") + api.tr)
+    readonly property var errHints: [ { icon: "dot_down", label: (qsTr("OK") + api.tr) } ]
+
     readonly property var coreHints: !cores ? [] :
         cores.state === "downloading" ? [] :
         cores.state === "done" ? [ { icon: "dot_down", label: (qsTr("OK") + api.tr) } ] :
@@ -417,6 +426,45 @@ FocusScope {
             }
         }
 
+        // ---- launch error: same look as the core dialog, the text comes from the app in plain words ----
+        Item {
+            id: errDlg
+            anchors.fill: parent
+            z: 30
+            visible: root.errOpen
+            Rectangle { anchors.fill: parent; color: Qt.rgba(0.12, 0.13, 0.15, 0.45) }
+            MouseArea { anchors.fill: parent; onClicked: api.clearLaunchError() }
+
+            Rectangle {
+                width: 560; height: 276; radius: 28
+                anchors.centerIn: parent
+                color: Qt.rgba(1, 1, 1, 0.985)
+                border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.9)
+
+                Text {
+                    x: 32; y: 24; width: parent.width - 64; height: 34
+                    text: root.tErrTitle
+                    font.family: root.uiFamily; font.pixelSize: 24; font.bold: true
+                    color: "#1F2329"; verticalAlignment: Text.AlignVCenter
+                }
+                Text {
+                    x: 32; y: 66; width: parent.width - 64; height: 130
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideRight
+                    maximumLineCount: 5
+                    text: root.launchErrorText
+                    font.family: root.uiFamily; font.pixelSize: 16; lineHeight: 1.4
+                    color: "#4A4F57"
+                }
+                HintBar {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: parent.height - 62
+                    fontUi: root.uiFamily
+                    hints: root.errHints
+                }
+            }
+        }
+
         SearchOSK {
             id: osk
             z: 10
@@ -449,6 +497,12 @@ FocusScope {
     // ================= keys =================
     // Pegasus key semantics: A=isAccept, B=isCancel, X=isDetails (search), Y=isFilters (add to favourites), L1/R1=isPrevPage/isNextPage
     Keys.onPressed: (event) => {
+        if (errDlg.visible) {   // launch error: accept or cancel closes it, every other key is swallowed
+            event.accepted = true;
+            if (!event.isAutoRepeat && (api.keys.isAccept(event) || api.keys.isCancel(event)))
+                api.clearLaunchError();
+            return;
+        }
         if (coreDlg.visible) {   // first-download dialog for cores: accept = download / close / retry, cancel = later / close
             event.accepted = true;
             if (event.isAutoRepeat) return;

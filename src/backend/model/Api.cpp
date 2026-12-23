@@ -115,7 +115,24 @@ void ApiObject::onGameLaunchError(QString msg)
 {
     Q_ASSERT(m_launch_game_file);
     m_launch_game_file = nullptr;
+    m_launch_error = msg;
+    emit launchErrorChanged();
     emit eventLaunchError(msg);
+}
+
+void ApiObject::onPlayerStoppedWithProblem(QString msg)
+{
+    // No event here: the frontend is being rebuilt after the game, and it reads launchError when it is back
+    m_launch_error = msg;
+    emit launchErrorChanged();
+}
+
+void ApiObject::clearLaunchError()
+{
+    if (m_launch_error.isEmpty())
+        return;
+    m_launch_error.clear();
+    emit launchErrorChanged();
 }
 
 void ApiObject::onGameProcessFinished()

@@ -49,6 +49,8 @@ signals:
     void processLaunchOk();
     void processLaunchError(QString);
     void processRuntimeError(QString);
+    // The built-in player stopped by itself because of a problem. The text is written for the person playing, not for the log.
+    void playerStoppedWithProblem(QString);
     void processFinished();
 
 public slots:
@@ -66,6 +68,7 @@ private slots:
 private:
     QProcess* m_process;
     bool m_waiting_after_teardown;
+    bool m_running_player = false;   // the running process is the built-in player, whose exit codes have a meaning
 
     std::function<bool()> m_before_start;
     bool m_has_pending = false;

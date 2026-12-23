@@ -36,6 +36,22 @@ Window {
         Internal.system.quit();
     }
 
+    // A game that could not start, or the player stopped with a problem: api.launchError holds the words for the person playing.
+    // A theme that sets `handlesLaunchError: true` shows it in its own style and calls api.clearLaunchError(); any other theme
+    // gets this plain dialog.
+    function presentLaunchError() {
+        if (api.launchError === "")
+            return;
+        if (theme.item && theme.item.handlesLaunchError === true)
+            return;
+        if (!theme.item)
+            return;   // the theme is not up yet: its onLoaded asks again
+        genericMessage.setSource("dialogs/GenericOkDialog.qml",
+            { "title": qsTr("Error"), "message": api.launchError });
+        genericMessage.focus = true;
+        api.clearLaunchError();
+    }
+
     FontLoader { id: sansFont; source: "/fonts/Roboto-Regular.ttf" }
     FontLoader { id: sansBoldFont; source: "/fonts/Roboto-Bold.ttf" }
     FontLoader { id: monoFont; source: "/fonts/RobotoMono-Regular.ttf" }
@@ -123,7 +139,7 @@ Window {
                     source = "messages/ThemeError.qml";
             }
             onSourceChanged: shownTheme = (String(source) === String(apiThemePath)) ? source : ""
-            onLoaded: item.focus = focus
+            onLoaded: { item.focus = focus; appWindow.presentLaunchError(); }
             onFocusChanged: if (item) item.focus = focus
         }
 
@@ -210,11 +226,10 @@ Window {
             multifileSelector.setSource("dialogs/MultifileSelector.qml", {"game": game})
             multifileSelector.focus = true;
         }
-        function onEventLaunchError(msg) {
-            genericMessage.setSource("dialogs/GenericOkDialog.qml",
-                { "title": qsTr("Error"), "message": msg });
-            genericMessage.focus = true;
-        }
+    }
+    Connections {
+        target: api
+        function onLaunchErrorChanged() { appWindow.presentLaunchError(); }
     }
     Connections {
         target: Internal.scanner

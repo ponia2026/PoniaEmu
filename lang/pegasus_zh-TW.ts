@@ -532,6 +532,10 @@ in the following directories:</source>
 <context>
     <name>theme</name>
     <message>
+        <source>This game could not be played</source>
+        <translation>這款遊戲無法遊玩</translation>
+    </message>
+    <message>
         <source>Browse</source>
         <translation>瀏覽</translation>
     </message>
@@ -777,6 +781,45 @@ in the following directories:</source>
     <message>
         <source>The update is installed. Please start PoniaEmu again.</source>
         <translation>更新已安裝，請重新啟動 PoniaEmu。</translation>
+    </message>
+</context>
+<context>
+    <name>ProcessLauncher</name>
+    <message>
+        <source>The game could not be started because its emulator core was not found. Install the core, then try again.</source>
+        <translation>找不到這款遊戲要用的模擬核心，請先安裝核心後再試一次。</translation>
+    </message>
+    <message>
+        <source>The emulator core could not be loaded. It may be damaged or built for another system; installing it again usually helps.</source>
+        <translation>模擬核心載入失敗，可能已損壞或不是這個系統用的，重新安裝通常有幫助。</translation>
+    </message>
+    <message>
+        <source>The screen or the sound could not be set up for the game. Close other programs that use the display or the audio, then try again.</source>
+        <translation>無法為遊戲準備畫面或聲音，請關閉其他占用螢幕或音訊的程式後再試一次。</translation>
+    </message>
+    <message>
+        <source>The game file could not be opened. It may be damaged, made for another system, or in a folder that cannot be read.</source>
+        <translation>遊戲檔案打不開，可能已損壞、不是這個系統的遊戲，或所在資料夾讀不到。</translation>
+    </message>
+    <message>
+        <source>The game files do not match the version of the emulator core (some files of the game are missing). Use a game set made for this core, or try another core.</source>
+        <translation>遊戲檔案和模擬核心的版本對不上（少了部分檔案），請改用適合這個核心的遊戲檔，或換一個核心。</translation>
+    </message>
+    <message>
+        <source>The game could not be started: the program that runs it was not found, or it is not allowed to run. Check that PoniaEmu is installed completely.</source>
+        <translation>遊戲無法啟動：找不到執行它的程式，或沒有權限執行。請確認 PoniaEmu 已完整安裝。</translation>
+    </message>
+    <message>
+        <source>The game did not start in a reasonable time. Please try again.</source>
+        <translation>遊戲在合理時間內沒有啟動，請再試一次。</translation>
+    </message>
+    <message>
+        <source>The game could not be started because of an unknown problem. Please try again.</source>
+        <translation>遊戲因為不明原因無法啟動，請再試一次。</translation>
+    </message>
+    <message>
+        <source>This game cannot be started because no program is set to run it.</source>
+        <translation>這款遊戲無法啟動，因為沒有設定要用哪個程式來執行。</translation>
     </message>
 </context>
 </TS>

@@ -116,6 +116,47 @@ QString processerror_to_string(QProcess::ProcessError error)
     }
 }
 
+// What the person playing should read when the built-in player stops with one of its exit codes (see ponia_play.cpp).
+// Empty = nothing to tell.
+QString player_exit_message(int exitcode)
+{
+    switch (exitcode) {
+        case 2:
+            return QCoreApplication::translate("ProcessLauncher",
+                "The game could not be started because its emulator core was not found. Install the core, then try again.");
+        case 3:
+            return QCoreApplication::translate("ProcessLauncher",
+                "The emulator core could not be loaded. It may be damaged or built for another system; installing it again usually helps.");
+        case 4:
+            return QCoreApplication::translate("ProcessLauncher",
+                "The screen or the sound could not be set up for the game. Close other programs that use the display or the audio, then try again.");
+        case 5:
+            return QCoreApplication::translate("ProcessLauncher",
+                "The game file could not be opened. It may be damaged, made for another system, or in a folder that cannot be read.");
+        case 42:
+            return QCoreApplication::translate("ProcessLauncher",
+                "The game files do not match the version of the emulator core (some files of the game are missing). Use a game set made for this core, or try another core.");
+        default:
+            return QString();
+    }
+}
+
+// The same for a program that did not start at all: the log keeps the technical sentence, the person playing gets this one.
+QString start_failure_message(QProcess::ProcessError error)
+{
+    switch (error) {
+        case QProcess::FailedToStart:
+            return QCoreApplication::translate("ProcessLauncher",
+                "The game could not be started: the program that runs it was not found, or it is not allowed to run. Check that PoniaEmu is installed completely.");
+        case QProcess::Timedout:
+            return QCoreApplication::translate("ProcessLauncher",
+                "The game did not start in a reasonable time. Please try again.");
+        default:
+            return QCoreApplication::translate("ProcessLauncher",
+                "The game could not be started because of an unknown problem. Please try again.");
+    }
+}
+
 #ifdef Q_OS_ANDROID
 QString pretty_android_exception(const QString& error)
 {
@@ -232,7 +273,8 @@ void ProcessLauncher::onLaunchRequested(const model::GameFile* q_gamefile)
         const QString message = LOGMSG("Cannot launch the game `%1` because there is no launch command defined for it.")
             .arg(game.title());
         Log::warning(message);
-        emit processLaunchError(message);
+        emit processLaunchError(QCoreApplication::translate("ProcessLauncher",
+            "This game cannot be started because no program is set to run it."));
         return;
     }
     // Built-in Libretro player: the bare command `poniaplay` prefers the copy next to the main program (found wherever it is installed)
@@ -334,6 +376,7 @@ void ProcessLauncher::startProcessNow(const QString& command, const QStringList&
             this, &ProcessLauncher::onProcessFinished);
 
     // run the command
+    m_running_player = (QFileInfo(command).completeBaseName() == QLatin1String("poniaplay"));
     m_process->setProcessChannelMode(QProcess::ForwardedChannels);
     m_process->setInputChannelMode(QProcess::ForwardedInputChannel);
     m_process->setWorkingDirectory(workdir);
@@ -397,7 +440,7 @@ void ProcessLauncher::onProcessError(QProcess::ProcessError error)
                 emit processRuntimeError(message);
                 break;
             }
-            emit processLaunchError(message);
+            emit processLaunchError(start_failure_message(error));
             Log::warning(message);
             afterRun(); // finished() won't run
             break;
@@ -424,6 +467,11 @@ void ProcessLauncher::onProcessFinished(int exitcode, QProcess::ExitStatus exits
                                            "the core's error page was skipped"));
             else
                 Log::warning(LOGMSG("The external program has finished with error code %1").arg(exitcode));
+            if (m_running_player && exitcode != 0) {
+                const QString text = player_exit_message(exitcode);
+                if (!text.isEmpty())
+                    emit playerStoppedWithProblem(text);
+            }
             break;
         case QProcess::CrashExit:
             Log::warning(LOGMSG("The external program has crashed"));
