@@ -17,6 +17,7 @@
 
 #include "ProcessLauncher.h"
 
+#include "IdentService.h"
 #include "Log.h"
 #include "ponia_systems.h"
 #include "model/cores/GameSystem.h"
@@ -157,6 +158,25 @@ QString start_failure_message(QProcess::ProcessError error)
     }
 }
 
+// PoniaIdent's answer for an arcade ROM as player options (" --try-cores a,b,c"), empty when it has none. Either way the answer
+// pack is let go afterwards: the game that is about to start needs that memory more.
+QString try_cores_option(const model::GameFile& file, const std::string& system_key)
+{
+    QString option;
+    const QFileInfo info = file.fileinfo();
+    IdentService::Advice advice;
+    if (IdentService::instance().advise(info.absoluteFilePath(), system_key, QDir(info.absolutePath()).dirName(), advice)) {
+        QStringList ids;
+        for (const std::string& core : advice.cores)
+            ids << QString::fromStdString(core);
+        option = QStringLiteral(" --try-cores ") + ids.join(QLatin1Char(','));
+        Log::info(LOGMSG("PoniaIdent: `%1` is the set `%2` (%3), cores to try: %4")
+            .arg(info.fileName(), advice.set, advice.confidence, ids.join(QStringLiteral(", "))));
+    }
+    IdentService::instance().release();
+    return option;
+}
+
 #ifdef Q_OS_ANDROID
 QString pretty_android_exception(const QString& error)
 {
@@ -250,7 +270,8 @@ void ProcessLauncher::onLaunchRequested(const model::GameFile* q_gamefile)
                 launch_cmd_str = QString::fromUtf8(standalone);
             else
                 launch_cmd_str = QStringLiteral("poniaplay --system ") + QString::fromStdString(key)
-                               + QStringLiteral(" --content \"{file.path}\"");
+                               + QStringLiteral(" --content \"{file.path}\"")
+                               + try_cores_option(gamefile, key);
         }
     }
 

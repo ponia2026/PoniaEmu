@@ -44,6 +44,14 @@ Copyright notices in the original source files are retained as required by the G
 - Qt Toolkit, LGPLv3, Copyright (C) The Qt Company Ltd.
 - SDL2, zlib license. The Android build includes its Java sources in `src/app/platform/android/src/org/libsdl/app/`.
 - Roboto fonts, Apache License 2.0, Copyright (C) Google Inc.
+- PoniaIdent (https://github.com/ponia2026/PoniaIdent), the ROM identification library, Copyright (c) 2026 Ponia. It is offered under
+  AGPL-3.0-or-later or a commercial license; PoniaEmu uses it under the AGPL-3.0-or-later option, which this program's GPL-3.0-or-later
+  can be combined with. It is fetched by CMake at the release tag named in `src/backend/CMakeLists.txt` and linked as a library; its source is
+  not part of this tree.
+- PoniaIdent answer pack (`poniaident-arcade.pidb`, release `pack-arcade-mame0289-r1` of the PoniaIdent repository), embedded in the
+  program when the build could fetch it. It holds facts (set names, titles, file names, sizes and CRC32 values) taken from MAME 0.289 and from
+  the MAME 2003-Plus list of the libretro-database, and is licensed CC BY-SA 4.0. The terms and the attribution text are in `PACK-LICENSE.md` and
+  `ATTRIBUTION.md` of that release; they apply to the pack only, not to the rest of the program.
 
 ## Trademarks
 

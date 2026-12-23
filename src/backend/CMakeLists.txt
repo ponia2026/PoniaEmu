@@ -12,6 +12,8 @@ add_library(pegasus-backend
     CliArgs.h
     FrontendLayer.cpp
     FrontendLayer.h
+    IdentService.cpp
+    IdentService.h
     Log.cpp
     Log.h
     Paths.cpp
@@ -59,6 +61,48 @@ target_link_libraries(pegasus-backend PUBLIC
 # zlib: unpack the Libretro core packages downloaded on first run (model/cores/CoreInstaller)
 find_package(ZLIB REQUIRED)
 target_link_libraries(pegasus-backend PRIVATE ZLIB::ZLIB)
+
+# ROM identification: PoniaIdent (https://github.com/ponia2026/PoniaIdent). It is fetched here at configure time and linked as a
+# library, never copied into this tree (the dependency goes one way only: PoniaIdent -> PoniaEmu). Turn it off for a build that
+# has no network or git; the program then behaves as it did before (see IdentService).
+option(PONIA_ENABLE_IDENT "Identify arcade romsets with PoniaIdent (fetches it with git while configuring)" ON)
+if(PONIA_ENABLE_IDENT)
+    include(FetchContent)
+    FetchContent_Declare(poniaident
+        GIT_REPOSITORY https://github.com/ponia2026/PoniaIdent.git
+        GIT_TAG        v1.0.0-rc1
+        SOURCE_SUBDIR  prototype)
+    # The library has install rules of its own (the .a and its headers); they do not belong in this program's package
+    set(PONIA_SAVED_SKIP_INSTALL_RULES "${CMAKE_SKIP_INSTALL_RULES}")
+    set(CMAKE_SKIP_INSTALL_RULES ON)
+    FetchContent_MakeAvailable(poniaident)
+    set(CMAKE_SKIP_INSTALL_RULES "${PONIA_SAVED_SKIP_INSTALL_RULES}")
+    target_link_libraries(pegasus-backend PRIVATE poniaident)
+    target_compile_definitions(pegasus-backend PRIVATE PONIA_WITH_IDENT)
+
+    # The answer pack (MAME 0.289 and MAME 2003-Plus facts, CC BY-SA 4.0, terms in PACK-LICENSE.md of that release) is not in this
+    # repository. It is fetched once into the build folder, checked against its SHA-256 and embedded as a resource.
+    set(PONIA_IDENT_PACK_URL "https://github.com/ponia2026/PoniaIdent/releases/download/pack-arcade-mame0289-r1/poniaident-arcade.pidb")
+    set(PONIA_IDENT_PACK_SHA256 "3d5f70eb476aa567c9862a224ae89024d18ec297082a01eed558b51f03c8b125")
+    set(PONIA_IDENT_PACK "${CMAKE_BINARY_DIR}/ident/poniaident-arcade.pidb")
+    if(NOT EXISTS "${PONIA_IDENT_PACK}")
+        file(DOWNLOAD "${PONIA_IDENT_PACK_URL}" "${PONIA_IDENT_PACK}"
+            EXPECTED_HASH SHA256=${PONIA_IDENT_PACK_SHA256}
+            TLS_VERIFY ON
+            STATUS PONIA_IDENT_PACK_STATUS)
+        list(GET PONIA_IDENT_PACK_STATUS 0 PONIA_IDENT_PACK_CODE)
+        if(NOT PONIA_IDENT_PACK_CODE EQUAL 0)
+            file(REMOVE "${PONIA_IDENT_PACK}")
+            message(WARNING "PoniaIdent answer pack not available (${PONIA_IDENT_PACK_STATUS}): this build will not identify ROMs")
+        endif()
+    endif()
+    if(EXISTS "${PONIA_IDENT_PACK}")
+        file(WRITE "${CMAKE_BINARY_DIR}/ident/poniaident_pack.qrc"
+            "<RCC>\n  <qresource prefix=\"/poniaident\">\n    <file alias=\"poniaident-arcade.pidb\">${PONIA_IDENT_PACK}</file>\n  </qresource>\n</RCC>\n")
+        target_sources(pegasus-backend PRIVATE "${CMAKE_BINARY_DIR}/ident/poniaident_pack.qrc")
+        target_compile_definitions(pegasus-backend PRIVATE PONIA_HAS_IDENT_PACK)
+    endif()
+endif()
 
 include(PegasusCommonProps)
 pegasus_add_common_props_optimized(pegasus-backend)

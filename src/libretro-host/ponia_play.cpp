@@ -1689,10 +1689,21 @@ int ponia_play(int argc, char** argv) {
     std::string core_path, system_name;
     std::vector<std::string> cores_dirs;
     std::string bios_arg;
+    std::vector<std::string> try_cores;   // --try-cores a,b,c: core ids in the order to try them (the frontend's answer from PoniaIdent)
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
         auto next = [&]() -> std::string { return i + 1 < argc ? argv[++i] : ""; };
         if (a == "--core") core_path = next();
+        else if (a == "--try-cores") {
+            const std::string list = next();
+            size_t from = 0;
+            while (from <= list.size()) {
+                size_t comma = list.find(',', from);
+                if (comma == std::string::npos) comma = list.size();
+                if (comma > from) try_cores.push_back(list.substr(from, comma - from));
+                from = comma + 1;
+            }
+        }
         else if (a == "--system") system_name = next();
         else if (a == "--cores-dir") cores_dirs.push_back(next());
         else if (a == "--content") F.content_path = next();
@@ -1716,6 +1727,17 @@ int ponia_play(int argc, char** argv) {
     if (!system_name.empty() && ponia::resolve_system(system_name) == "pce"
         && file_exists(F.content_path) && ponia::is_supergrafx_rom(F.content_path))
         system_name = "sgx";
+    // An ordered list from the frontend wins over the system's default core: the first one that is installed starts, the rest stay
+    // for the fallback below. Ids nobody installed are skipped; when none is installed the system's own core is used as before.
+    size_t try_next = 0;
+    if (core_path.empty() && !try_cores.empty()) {
+        while (try_next < try_cores.size() && core_path.empty()) {
+            const std::string id = try_cores[try_next++];
+            core_path = find_core_file(ponia::core_file(id), cores_dirs, system_name);
+            if (core_path.empty()) plog("poniaplay: core %s from the list is not installed\n", id.c_str());
+        }
+        if (core_path.empty()) try_next = 0;
+    }
     if (core_path.empty() && !system_name.empty()) core_path = resolve_core(system_name, cores_dirs);
     if (core_path.empty() || F.content_path.empty()) {
         plog("usage: poniaplay (--core X_libretro.so | --system fc) --content ROM [--cores-dir D] [--system-dir D] [--save-dir D] [--option k=v]\n");
@@ -1906,6 +1928,8 @@ int ponia_play(int argc, char** argv) {
         if (sk == "mame") alt = {"mame2003_plus", "fbneo"};
         else if (sk == "pico8") alt = {"retro8"};
         else if (sk == "fbneo" || sk == "neogeo" || sk == "cps1" || sk == "cps2") alt = {"mamearcade", "mame2003_plus"};
+        if (!try_cores.empty() && try_next > 0)   // the frontend's own order replaces the built-in guesses
+            alt.assign(try_cores.begin() + std::min(try_next, try_cores.size()), try_cores.end());
         size_t ai = 0;
         bool missing_files = false;   // the core took the content but complained about files it needs
         bool any_missing = false;     // ... at least once, so the final verdict is "the romset does not fit", not "no core"
