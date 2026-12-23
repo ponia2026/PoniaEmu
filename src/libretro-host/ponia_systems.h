@@ -30,7 +30,10 @@ inline const SystemAlias* system_aliases(int& count) {
         {"n64", "n64,nintendo64"},
         {"dc", "dc,dreamcast,segadreamcast"},
         {"gc", "gc,gamecube,ngc,nintendogamecube"},
-        {"fbneo", "fbneo,fba,fbalpha,finalburnneo,finalburnalpha"},
+        // PGM (IGS PolyGame Master, e.g. Knights of Valour) is played by FB Neo, so its collections reuse this key
+        // rather than adding a system key that no icon key or core entry knows about. The prefix rule only considers
+        // aliases of 4+ characters, so "PGM ACT" / "IGS ACT" have to be spelled out as pgmact / igsact.
+        {"fbneo", "fbneo,fba,fbalpha,finalburnneo,finalburnalpha,pgm,pgmact,igs,igsact,polygamemaster"},
         {"cps1", "cps1,cps"},
         {"cps2", "cps2,cps3"},
         {"mame", "mame,arcade,mame2003,mame2010,mame2003plus"},
