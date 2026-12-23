@@ -12,7 +12,7 @@
 #   BUILD_DIR        work folder (default build-cores-<arch>)
 #   PACK_MAX_KB      leave out the cores bigger than this (default 60000: the full MAME core is about 250 MB and stays a download)
 #
-# Pack: dist/PoniaCores_v<version>_linux-<arch>.tar.gz holding lib/poniaemu/cores/*_libretro.so, relative to the installation
+# Pack: dist/PoniaCores_v<version>_linux-<arch>.tar.xz holding lib/poniaemu/cores/*_libretro.so, relative to the installation
 # prefix, so it unpacks the same way as the program package. Cores are separate programs and do not link Qt, so one pack
 # serves every package of that architecture (the armhf qt6.4 and qt6.8 packages share it).
 #
@@ -84,10 +84,10 @@ cp "$BUILD/included.txt" "$ROOT/share/poniaemu/cores-in-pack.txt"
 [ -f "$SRC/NOTICE.md" ] && { mkdir -p "$ROOT/share/poniaemu/licenses/cores"; cp "$SRC/NOTICE.md" "$ROOT/share/poniaemu/licenses/cores/NOTICE.md"; }
 
 say "Package"
-NAME="PoniaCores_v${VERSION}_linux-${ARCH}.tar.gz"
+NAME="PoniaCores_v${VERSION}_linux-${ARCH}.tar.xz"
 mkdir -p "$DIST"
-tar -C "$ROOT" --owner=0 --group=0 -czf "$DIST/$NAME" lib share
-tar -tzf "$DIST/$NAME" | grep -q '^lib/poniaemu/cores/.*_libretro\.so$' || { echo "no core in the pack" >&2; exit 1; }
+XZ_OPT="-9e -T0" tar -C "$ROOT" --owner=0 --group=0 -cJf "$DIST/$NAME" lib share
+tar -tJf "$DIST/$NAME" | grep -q '^lib/poniaemu/cores/.*_libretro\.so$' || { echo "no core in the pack" >&2; exit 1; }
 ( cd "$DIST" && sha256sum "$NAME" > "$NAME.sha256" )
 ls -l "$DIST/$NAME"
 echo "$DIST/$NAME"

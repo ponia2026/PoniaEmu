@@ -123,7 +123,7 @@ if [ "${NO_DEPS:-0}" != 1 ]; then
                  qml6-module-qtquick-window qml6-module-qtquick-templates qml6-module-qtquick-timeline \
                  qml6-module-qtqml-workerscript qml6-module-qtqml-models qml6-module-qt-labs-qmlmodels \
                  qml6-module-qtmultimedia qml6-module-qt5compat-graphicaleffects \
-                 libbluetooth3 libudev1 libcurl4 libpugixml1v5 alsa-utils; do
+                 libbluetooth3 libudev1 libcurl4 libpugixml1v5 alsa-utils xz-utils; do
             if q="$(pick_pkg "$p")"; then PKGS="$PKGS $q"; else say "note: package $p is not available here, skipping."; fi
         done
         # Optional packages: some releases ship them as a separate package, others fold them into another one (the SVG plugins are inside
@@ -195,9 +195,12 @@ $SUDO rm -rf "$PREFIX/lib/poniaemu/qt64" "$PREFIX/bin/poniaemu.real" 2>/dev/null
 # some countries). The pack belongs to the same release as the program and is the same for every package of this architecture.
 #   CORE_PACK=0          skip the pack (cores are then downloaded by the program when a game needs one)
 #   CORE_PACK_URL=...    take the pack from this address instead (a mirror, or a file server in the local network); a .sha256 file next to it is used when present
-if [ "${CORE_PACK:-1}" = 1 ]; then
+if [ "${CORE_PACK:-1}" = 1 ] && ! command -v xz >/dev/null 2>&1; then
+    # The pack is xz compressed (about a third smaller than gzip, which matters on a slow line)
+    say "note: xz is not installed (package xz-utils), so the core pack is skipped; cores will be downloaded by the program when a game needs one."
+elif [ "${CORE_PACK:-1}" = 1 ]; then
     PACK_URL="${CORE_PACK_URL:-}"
-    [ -n "$PACK_URL" ] || PACK_URL="$(printf '%s' "$RELEASE_JSON" | grep -o "https://[^\"]*/PoniaCores_v[^\"/]*_linux-$ARCH\\.tar\\.gz" | head -1 || true)"
+    [ -n "$PACK_URL" ] || PACK_URL="$(printf '%s' "$RELEASE_JSON" | grep -o "https://[^\"]*/PoniaCores_v[^\"/]*_linux-$ARCH\\.tar\\.xz" | head -1 || true)"
     if [ -z "$PACK_URL" ]; then
         say "note: this release has no core pack for $ARCH; cores will be downloaded by the program when a game needs one."
     else
@@ -212,8 +215,8 @@ if [ "${CORE_PACK:-1}" = 1 ]; then
             else
                 die "no checksum for the core pack $PACK, not installing it. (CORE_PACK=0 skips the pack.)"
             fi
-            tar -tzf "$TMP/$PACK" >> "$TMP/manifest.txt"
-            $SUDO tar -xzf "$TMP/$PACK" -C "$PREFIX"
+            tar -tJf "$TMP/$PACK" >> "$TMP/manifest.txt"
+            $SUDO tar -xJf "$TMP/$PACK" -C "$PREFIX"
             $SUDO cp "$TMP/manifest.txt" "$MANIFEST"
         else
             say "note: the core pack could not be downloaded; cores will be downloaded by the program when a game needs one."

@@ -284,12 +284,14 @@ jobs:
         if: matrix.image == 'debian:bookworm'
         run: |
           docker run --rm --platform ${{ matrix.platform }} -v "$PWD:/src" -w /src ${{ matrix.image }} sh -c \
-            'apt-get update -qq && apt-get install -y -qq --no-install-recommends g++ curl ca-certificates unzip binutils tar gzip >/dev/null && sh etc/release/build_core_pack.sh ${{ matrix.arch }}'
+            'apt-get update -qq && apt-get install -y -qq --no-install-recommends g++ curl ca-certificates unzip binutils tar xz-utils >/dev/null && sh etc/release/build_core_pack.sh ${{ matrix.arch }}'
           sudo chown -R "$(id -u):$(id -g)" dist
 
       - uses: actions/upload-artifact@v4
         with:
           name: linux-${{ matrix.arch }}-${{ matrix.image == 'debian:trixie' && 'qt68' || 'qt64' }}
-          path: dist/*.tar.gz
+          path: |
+            dist/*.tar.gz
+            dist/*.tar.xz
           if-no-files-found: error
           retention-days: 365   # see the APK upload above

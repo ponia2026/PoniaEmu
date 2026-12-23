@@ -18,7 +18,7 @@ for the supported systems, setup and build instructions.
 | [PoniaEmu_@FILEID@_linux-arm64.tar.gz](https://github.com/ponia2026/PoniaEmu/releases/download/@TAG@/PoniaEmu_@FILEID@_linux-arm64.tar.gz) | Linux, ARM 64-bit |
 | [PoniaEmu_@FILEID@_linux-armhf-qt6.4.tar.gz](https://github.com/ponia2026/PoniaEmu/releases/download/@TAG@/PoniaEmu_@FILEID@_linux-armhf-qt6.4.tar.gz) | Linux, ARM 32-bit, for systems with Qt 6.4 (Debian 12 and the like) |
 | [PoniaEmu_@FILEID@_linux-armhf-qt6.8.tar.gz](https://github.com/ponia2026/PoniaEmu/releases/download/@TAG@/PoniaEmu_@FILEID@_linux-armhf-qt6.8.tar.gz) | Linux, ARM 32-bit, for systems with Qt 6.8 (Debian 13, Armbian trixie and the like) |
-| `PoniaCores_v<version>_linux-<arch>.tar.gz` | The game cores of one Linux architecture in one file, so the first run downloads nothing big. `install.sh` fetches it for you |
+| `PoniaCores_v<version>_linux-<arch>.tar.xz` | The game cores of one Linux architecture in one file, so the first run downloads nothing big. `install.sh` fetches it for you |
 | [SHA256SUMS.txt](https://github.com/ponia2026/PoniaEmu/releases/download/@TAG@/SHA256SUMS.txt) | Checksums of all files above |
 
 ### Install on Android (directly on the device, no PC, no root, no adb)

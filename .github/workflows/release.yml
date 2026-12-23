@@ -79,7 +79,7 @@ jobs:
             echo "::error::The files of the build of $SHA cannot be downloaded any more (they are kept for a year). Push the commit to dev to build it again, then publish the tag again."
             exit 1
           fi
-          find raw -type f \( -name '*.apk' -o -name '*.tar.gz' \) -exec cp -v {} dist/ \;
+          find raw -type f \( -name '*.apk' -o -name '*.tar.gz' -o -name '*.tar.xz' \) -exec cp -v {} dist/ \;
           rm -rf raw
           ls -l dist
 
@@ -93,13 +93,13 @@ jobs:
             compgen -G "dist/*_$suffix" >/dev/null || MISSING="$MISSING $suffix"
           done
           for arch in x86_64 arm64 armhf; do
-            compgen -G "dist/PoniaCores_v*_linux-$arch.tar.gz" >/dev/null || MISSING="$MISSING core-pack-$arch"
+            compgen -G "dist/PoniaCores_v*_linux-$arch.tar.xz" >/dev/null || MISSING="$MISSING core-pack-$arch"
           done
           if [ -n "$MISSING" ]; then
             echo "::error::The build of $TAG has no:$MISSING - nothing is published."
             exit 1
           fi
-          (cd dist && sha256sum *.apk *.tar.gz > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          (cd dist && sha256sum *.apk *.tar.gz *.tar.xz > SHA256SUMS.txt && cat SHA256SUMS.txt)
           # Notes from the template (etc/release/notes.md.in + changes.md). File names come from the files themselves
           # (version-date.commit), which differ from a pre-release tag; every name the notes mention must be in dist.
           FILEID=$(basename dist/*_v8a.apk | sed -e 's/^PoniaEmu_//' -e 's/_v8a\.apk$//')
