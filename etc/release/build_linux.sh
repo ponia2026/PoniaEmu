@@ -77,6 +77,10 @@ STAGE="$BUILD/stage"
 rm -rf "$STAGE"
 DESTDIR="$STAGE" cmake --install "$BUILD"
 ROOT="$STAGE$PREFIX"
+# PoniaIdent is linked into the program; its own install rules also drop the static library and its headers here
+rm -f "$ROOT/lib/libponiaident.a"
+rm -rf "$ROOT/include/poniaident"
+rmdir "$ROOT/include" 2>/dev/null || true
 [ -x "$ROOT/bin/poniaemu" ] && [ -x "$ROOT/bin/poniaplay" ] || { echo "poniaemu or poniaplay missing from the install" >&2; exit 1; }
 
 say "Bundled cores"

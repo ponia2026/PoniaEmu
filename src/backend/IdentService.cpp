@@ -126,6 +126,7 @@ void IdentService::preload()
         else {
             ident.reset(new poniaident::Identifier);
             ident->set_target(build_target());
+            ident->set_use_full_mame(false);   // PoniaEmu does not ship full MAME; its answers then name the cores we do have
             std::string err;
             if (!ident->load_pack_memory(bytes.constData(), std::size_t(bytes.size()), err)) {
                 log = "the answer pack could not be read (" + err + "), ROM identification is off";

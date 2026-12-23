@@ -62,6 +62,13 @@ target_link_libraries(pegasus-backend PUBLIC
 find_package(ZLIB REQUIRED)
 target_link_libraries(pegasus-backend PRIVATE ZLIB::ZLIB)
 
+# Android: the cores that go with the APK are one compressed 7z, unpacked at the first start (model/cores/CorePack). The player's own
+# archive reader and the LZMA decoder it uses (both in src/libretro-host) do that, so the same code is not written twice.
+if(PEGASUS_ON_ANDROID)
+    target_sources(pegasus-backend PRIVATE "${PROJECT_SOURCE_DIR}/src/libretro-host/archive.cpp")
+    target_link_libraries(pegasus-backend PRIVATE ponia_lzma)
+endif()
+
 # ROM identification: PoniaIdent (https://github.com/ponia2026/PoniaIdent). It is fetched here at configure time and linked as a
 # library, never copied into this tree (the dependency goes one way only: PoniaIdent -> PoniaEmu). Turn it off for a build that
 # has no network or git; the program then behaves as it did before (see IdentService).
@@ -70,13 +77,12 @@ if(PONIA_ENABLE_IDENT)
     include(FetchContent)
     FetchContent_Declare(poniaident
         GIT_REPOSITORY https://github.com/ponia2026/PoniaIdent.git
-        GIT_TAG        v1.0.0-rc1
+        GIT_TAG        v1.0.0-rc2   # d3c910d; rc1 lacks the full MAME switch, so it must not be used
         SOURCE_SUBDIR  prototype)
-    # The library has install rules of its own (the .a and its headers); they do not belong in this program's package
-    set(PONIA_SAVED_SKIP_INSTALL_RULES "${CMAKE_SKIP_INSTALL_RULES}")
-    set(CMAKE_SKIP_INSTALL_RULES ON)
+    # The library has install rules of its own: `cmake --install` also puts libponiaident.a and its headers under the prefix. They do
+    # not belong in this program's package; etc/release/build_linux.sh removes them after the install. (CMAKE_SKIP_INSTALL_RULES does
+    # not work here: the parent's install script still includes the library's, which then does not exist, and the install fails.)
     FetchContent_MakeAvailable(poniaident)
-    set(CMAKE_SKIP_INSTALL_RULES "${PONIA_SAVED_SKIP_INSTALL_RULES}")
     target_link_libraries(pegasus-backend PRIVATE poniaident)
     target_compile_definitions(pegasus-backend PRIVATE PONIA_WITH_IDENT)
 
