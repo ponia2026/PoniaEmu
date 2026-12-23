@@ -72,6 +72,25 @@ while read -r core source license kb; do
     echo "$core $license" >> "$BUILD/included.txt"
 done < "$BUILD/cores.txt"
 
+say "Optional cores"
+# No system uses these by default, but they recognise romsets the others do not (the old MAME cores; PoniaIdent names them in the order
+# to try). Full MAME is not one of them: it is too big and only adds a handful of romsets. A core that cannot be had for this target is
+# left out with a warning instead of failing the whole pack.
+for core in ${EXTRA_CORES:-mame2010}; do
+    got=0
+    for url in "$CORES_URL/${core}_libretro_${TARGET}.so.zip" "https://buildbot.libretro.com/nightly/linux/$BB/latest/${core}_libretro.so.zip"; do
+        if curl -fsSL --retry 2 -o "$BUILD/dl/$core.zip" "$url" 2>/dev/null \
+           && unzip -o -q "$BUILD/dl/$core.zip" -d "$CORE_DIR" 2>/dev/null \
+           && [ -f "$CORE_DIR/${core}_libretro.so" ]; then
+            echo "added    $core ($url)"
+            echo "$core optional" >> "$BUILD/included.txt"
+            got=1
+            break
+        fi
+    done
+    [ "$got" = 1 ] || echo "warning: $core is not available for $TARGET, left out of the pack"
+done
+
 say "Strip"
 for f in "$CORE_DIR"/*.so; do
     [ -f "$f" ] && strip --strip-unneeded "$f" 2>/dev/null || true

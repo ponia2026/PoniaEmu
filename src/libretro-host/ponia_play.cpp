@@ -1925,9 +1925,10 @@ int ponia_play(int argc, char** argv) {
         std::vector<std::string> alt;
         const std::string sk0 = ponia::resolve_system(system_name);
         const std::string sk = sk0.empty() ? system_name : sk0;
-        if (sk == "mame") alt = {"mame2003_plus", "fbneo"};
+        // Only cores that are installed are tried; the one that is running is skipped. Full MAME is last: nobody gets it by default any more.
+        if (sk == "mame") alt = {"mame2003_plus", "fbneo", "mame2010", "mamearcade"};
         else if (sk == "pico8") alt = {"retro8"};
-        else if (sk == "fbneo" || sk == "neogeo" || sk == "cps1" || sk == "cps2") alt = {"mamearcade", "mame2003_plus"};
+        else if (sk == "fbneo" || sk == "neogeo" || sk == "cps1" || sk == "cps2") alt = {"mame2003_plus", "mame2010", "mamearcade"};
         if (!try_cores.empty() && try_next > 0)   // the frontend's own order replaces the built-in guesses
             alt.assign(try_cores.begin() + std::min(try_next, try_cores.size()), try_cores.end());
         size_t ai = 0;

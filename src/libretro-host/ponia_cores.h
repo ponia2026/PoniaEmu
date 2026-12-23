@@ -31,7 +31,7 @@ inline const CoreInfo* core_table(int& n) {
         {"fbneo", nullptr, "Non-commercial", true, 16383},
         {"mame2003_plus", nullptr, "MAME Noncommercial", true, 9651},
         {"mame2010", nullptr, "MAME Noncommercial", true, 14930},
-        {"mamearcade", nullptr, "GPLv2+", false, 256938},   // full MAME: the arcade romsets of the community are from recent MAME, which mame2003_plus does not recognise
+        {"mamearcade", nullptr, "GPLv2+", false, 256938},   // full MAME (375 MB unpacked): no system uses it by default any more, it only recognises a handful of romsets that FBNeo and the old MAME cores do not; a user can still install it by hand
         {"mupen64plus_next", "mupen64plus_next_gles3", "GPLv2", false, 2150},
         {"pcsx_rearmed", nullptr, "GPLv2", false, 520},
         {"flycast", nullptr, "GPLv2", false, 4795},
@@ -109,7 +109,7 @@ inline const SystemCore* system_table(int& n) {
         {"fc", "fceumm"}, {"gb", "gambatte"}, {"gbc", "gambatte"}, {"gba", "mgba"}, {"nds", "melondsds"},
         {"sfc", "snes9x"}, {"genesis", "genesis_plus_gx"}, {"sms", "genesis_plus_gx"},
         {"pce", "mednafen_pce_fast"}, {"sgx", "mednafen_pce"}, {"neogeo", "fbneo"}, {"cps1", "fbneo"}, {"cps2", "fbneo"}, {"fbneo", "fbneo"},
-        {"mame", "mamearcade"}, {"n64", "mupen64plus_next"}, {"ps1", "pcsx_rearmed"}, {"dc", "flycast"},
+        {"mame", "fbneo"}, {"n64", "mupen64plus_next"}, {"ps1", "pcsx_rearmed"}, {"dc", "flycast"},
         {"gc", "dolphin"}, {"psp", "ppsspp"}, {"saturn", "yabasanshiro"}, {"atari2600", "stella"}, {"atari5200", "a5200"},
         {"atari7800", "prosystem"}, {"pico8", "fake08"}, {"apple2", "applewin"}, {"dos", "dosbox_pure"},
     };
@@ -131,6 +131,8 @@ inline const TargetRule* target_rules(int& n) {
         {Target::LinuxArm32, "gc",        "",              "no ARM32 JIT"},
         // 32-bit Android: Dolphin has no ARM32 JIT
         {Target::AndroidV7a, "gc",        "",              "no ARM32 JIT"},
+        // the same reason as on 32-bit Linux: the MAME of the 32-bit targets is the small mame2003_plus
+        {Target::AndroidV7a, "mame",      "mame2003_plus", "full MAME does not fit the 32-bit address space; mame2003_plus comes from the buildbot"},
         // 64-bit Android uses melondsds (JIT, about 1.8x faster than melonds on a Cortex-A55); 32-bit Android has no JIT, so it keeps the smaller melonds
         {Target::AndroidV7a, "nds",       "melonds",       "melondsds has no ARM32 JIT; the smaller melonds is enough"},
     };

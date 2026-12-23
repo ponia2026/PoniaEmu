@@ -5,8 +5,12 @@
 # Download the Libretro cores that are bundled with the APK into the Android project's libs/arm64-v8a/. The file names must be lib<core>_libretro.so
 # (native libraries inside an APK must be named lib*.so; the frontend and the player both look for the lib-prefixed name and, when found, do not ask to download).
 #
-# Bundling rules: (1) the license allows commercial use (noncommercial=false in ponia_cores.h), (2) small size. About 10 MB compressed in total; the APK stays below 40 MB.
-# Not bundled, downloaded on first launch: cores with a non-commercial license (snes9x, genesis_plus_gx, fbneo, mame2003_plus) and very large ones (flycast 17 MB, mamearcade 257 MB).
+# Bundling rule: SIZE only. PoniaEmu is free of charge, without ads, purchases or donations, so a core's non-commercial license (snes9x,
+# genesis_plus_gx, fbneo, mame2003_plus, mame2010) is no longer a reason to keep it out of the package; the license text still goes with it.
+# What is bundled today is the small commercial-ok cores, about 10 MB compressed in total, so the APK stays below 40 MB.
+# Not bundled, downloaded on first launch: the non-commercial cores above (not moved into the package yet: that needs the compressed core pack
+# unpacked at first start, which is not done for Android), and the big ones (flycast 17 MB, ppsspp, dolphin).
+# Full MAME (mamearcade, 257 MB) is neither bundled nor offered by default: it recognises only a handful of romsets the other cores miss.
 #
 # Usage: fetch-bundled-cores.sh [output dir]   default: src/app/platform/android/libs/arm64-v8a
 set -e
