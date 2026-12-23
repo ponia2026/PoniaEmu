@@ -7,7 +7,7 @@
 # The commit, the build date and the dirty flag are fetched again on every build by PoniaVersionHeader.cmake (see below).
 
 set(PONIA_PRODUCT_NAME "PoniaEmu")
-set(PONIA_VERSION "1.1.1")
+set(PONIA_VERSION "2.0.0")
 
 # Regenerate ponia_version.h on every build, not only when CMake configures:
 # (it is only overwritten when the date, the commit or the build stamp changed, so only the few files that include it are rebuilt.)

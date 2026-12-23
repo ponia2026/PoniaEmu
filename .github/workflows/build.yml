@@ -216,16 +216,17 @@ jobs:
           retention-days: 365
 
   linux:
-    name: Linux ${{ matrix.arch }}
+    name: Linux ${{ matrix.arch }} (${{ matrix.image }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: ${{ matrix.arch == 'armhf' && 300 || 120 }}   # armhf may have to run under QEMU
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { arch: x86_64, runner: ubuntu-24.04, platform: linux/amd64 }
-          - { arch: arm64, runner: ubuntu-24.04-arm, platform: linux/arm64 }
-          - { arch: armhf, runner: ubuntu-24.04-arm, platform: linux/arm/v7 }   # 32-bit container on the arm64 machine
+          - { arch: x86_64, runner: ubuntu-24.04, platform: linux/amd64, image: "debian:bookworm" }
+          - { arch: arm64, runner: ubuntu-24.04-arm, platform: linux/arm64, image: "debian:bookworm" }
+          - { arch: armhf, runner: ubuntu-24.04-arm, platform: linux/arm/v7, image: "debian:bookworm" }   # 32-bit container on the arm64 machine, Qt 6.4
+          - { arch: armhf, runner: ubuntu-24.04-arm, platform: linux/arm/v7, image: "debian:trixie" }     # the same for systems with Qt 6.8 (Debian 13)
     steps:
       - uses: actions/checkout@v4
         with:
@@ -234,7 +235,7 @@ jobs:
       - name: Check that the container runs here
         id: native
         continue-on-error: ${{ matrix.arch == 'armhf' }}
-        run: docker run --rm --platform ${{ matrix.platform }} debian:bookworm sh -c 'uname -m; cat /etc/debian_version'
+        run: docker run --rm --platform ${{ matrix.platform }} ${{ matrix.image }} sh -c 'uname -m; cat /etc/debian_version'
 
       # Some arm64 runners cannot run 32-bit ARM code ("exec format error"): emulate it there
       - name: Set up QEMU for 32-bit ARM
@@ -247,7 +248,7 @@ jobs:
         if: steps.native.outcome == 'failure'
         run: |
           echo "::notice::This runner cannot run 32-bit ARM code natively; building armhf under QEMU (slower)."
-          docker run --rm --platform ${{ matrix.platform }} debian:bookworm sh -c 'uname -m; cat /etc/debian_version'
+          docker run --rm --platform ${{ matrix.platform }} ${{ matrix.image }} sh -c 'uname -m; cat /etc/debian_version'
 
       # The same script builds the armhf package on the build machine; Debian 12 sets the oldest supported system.
       - name: Build, test and package
@@ -266,7 +267,7 @@ jobs:
           for attempt in 1 2; do
             echo "::group::Build attempt $attempt"
             if docker run --rm --platform ${{ matrix.platform }} -v "$PWD:/src" -w /src -e INSTALL_DEPS=1 -e SKIP_TESTS \
-                 debian:bookworm sh etc/release/build_linux.sh ${{ matrix.arch }}; then
+                 ${{ matrix.image }} sh etc/release/build_linux.sh ${{ matrix.arch }}; then
               echo "::endgroup::"
               sudo chown -R "$(id -u):$(id -g)" dist
               exit 0
@@ -277,9 +278,18 @@ jobs:
           done
           exit 1
 
+      # The core pack (every game core of this architecture in one file, see etc/release/build_core_pack.sh). Cores do not link
+      # Qt, so one pack serves every package of the architecture: it is made in the Debian 12 job only.
+      - name: Core pack
+        if: matrix.image == 'debian:bookworm'
+        run: |
+          docker run --rm --platform ${{ matrix.platform }} -v "$PWD:/src" -w /src ${{ matrix.image }} sh -c \
+            'apt-get update -qq && apt-get install -y -qq --no-install-recommends g++ curl ca-certificates unzip binutils tar gzip >/dev/null && sh etc/release/build_core_pack.sh ${{ matrix.arch }}'
+          sudo chown -R "$(id -u):$(id -g)" dist
+
       - uses: actions/upload-artifact@v4
         with:
-          name: linux-${{ matrix.arch }}
+          name: linux-${{ matrix.arch }}-${{ matrix.image == 'debian:trixie' && 'qt68' || 'qt64' }}
           path: dist/*.tar.gz
           if-no-files-found: error
           retention-days: 365   # see the APK upload above

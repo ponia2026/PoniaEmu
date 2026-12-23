@@ -89,8 +89,11 @@ jobs:
           # Every platform has to be there before anything is published: a release that only half replaces the files of
           # the previous attempt is worse than no release at all.
           MISSING=""
-          for suffix in v8a.apk v7a.apk linux-x86_64.tar.gz linux-arm64.tar.gz linux-armhf.tar.gz; do
+          for suffix in v8a.apk v7a.apk linux-x86_64.tar.gz linux-arm64.tar.gz linux-armhf-qt6.4.tar.gz linux-armhf-qt6.8.tar.gz; do
             compgen -G "dist/*_$suffix" >/dev/null || MISSING="$MISSING $suffix"
+          done
+          for arch in x86_64 arm64 armhf; do
+            compgen -G "dist/PoniaCores_v*_linux-$arch.tar.gz" >/dev/null || MISSING="$MISSING core-pack-$arch"
           done
           if [ -n "$MISSING" ]; then
             echo "::error::The build of $TAG has no:$MISSING - nothing is published."

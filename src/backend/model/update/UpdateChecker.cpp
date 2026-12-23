@@ -78,7 +78,10 @@ QString package_suffix()
 #elif defined(Q_OS_LINUX)
     if (arch == QLatin1String("x86_64")) return QStringLiteral("_linux-x86_64.tar.gz");
     if (arch == QLatin1String("arm64")) return QStringLiteral("_linux-arm64.tar.gz");
-    if (arch == QLatin1String("arm")) return QStringLiteral("_linux-armhf.tar.gz");
+    // The 32-bit ARM packages are named after the Qt they are built against; the update has to be built against the same one
+    // as this program, which is the Qt it was compiled with
+    if (arch == QLatin1String("arm"))
+        return QStringLiteral("_linux-armhf-qt%1.%2.tar.gz").arg(QT_VERSION_MAJOR).arg(QT_VERSION_MINOR);
     return QString();
 #else
     Q_UNUSED(arch);

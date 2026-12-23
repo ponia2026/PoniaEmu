@@ -6,6 +6,11 @@
 # the oldest supported system (Qt 6.4.2, glibc 2.36): natively in CI (a container on an x86_64 or arm64 machine), or in a
 # bookworm chroot on a build machine (armhf: under qemu-user, slow but the same result).
 #
+# armhf is built twice, once per Qt the systems in the field have, because a program built against one Qt minor version
+# crashes on a system with another: in a Debian 12 root (Qt 6.4) and in a Debian 13 root (Qt 6.8). The Qt version of the
+# build root is part of the armhf file name (..._linux-armhf-qt6.4.tar.gz, ..._linux-armhf-qt6.8.tar.gz), and install.sh
+# and the in-app updater pick the file by the Qt the system has. x86_64 and arm64 keep one package each.
+#
 #   sh etc/release/build_linux.sh <x86_64|arm64|armhf>
 #
 # Environment:
@@ -102,7 +107,17 @@ done
 file "$ROOT/bin/poniaemu"
 
 say "Package"
-NAME=$(sh "$SRC/etc/android/apk-name.sh" "$BUILD" "_$TARGET" tar.gz)
+FILE_SUFFIX="_$TARGET"
+if [ "$ARCH" = armhf ]; then
+    # Qt of this build root, "6.4.2" -> "6.4": it is what the program will need on the system it is installed on
+    QT_FULL=$( (qmake6 -query QT_VERSION 2>/dev/null || pkg-config --modversion Qt6Core 2>/dev/null) | head -1)
+    case "$QT_FULL" in
+        6.[0-9]*.*) QT_MM=${QT_FULL%.*} ;;
+        *) echo "cannot tell the Qt version of this build root (got '$QT_FULL')" >&2; exit 1 ;;
+    esac
+    FILE_SUFFIX="${FILE_SUFFIX}-qt${QT_MM}"
+fi
+NAME=$(sh "$SRC/etc/android/apk-name.sh" "$BUILD" "$FILE_SUFFIX" tar.gz)
 mkdir -p "$DIST"
 PARTS="bin share"
 [ -d "$ROOT/lib" ] && PARTS="bin lib share"

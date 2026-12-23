@@ -14,6 +14,7 @@
 #   VERSION=v1.0.0   install this release instead of the latest one
 #   PREFIX=/opt/x    install somewhere else (default /usr/local)
 #   NO_DEPS=1        do not touch the system packages
+#   CORE_PACK=1|0    also install the core pack (all game cores, default 1) or skip it (0); CORE_PACK_URL=<address> takes it from a mirror instead
 #   DRY_RUN=1        only print what would be done
 #   AUTOMOUNT=1|0    install (1) or skip (0) the automount of external disks, see automount.sh; default: install it only when no desktop runs
 #   APT_UPDATE=1|0   run apt-get update before installing the runtime packages (default, 1) or not (0)
@@ -154,8 +155,21 @@ if [ "${DRY_RUN:-0}" = 1 ]; then
     exit 0
 fi
 
-URL="$(curl -fsSL "$API" | grep -o "https://[^\"]*_linux-$ARCH\\.tar\\.gz" | head -1 || true)"
-[ -n "$URL" ] || die "no Linux package for $ARCH found in release '$VERSION'."
+RELEASE_JSON="$(curl -fsSL "$API" || true)"
+# The armhf packages are named after the Qt they are built against (..._linux-armhf-qt6.4.tar.gz, ..._linux-armhf-qt6.8.tar.gz): a
+# program built against one Qt minor version crashes on a system with another. The system Qt decides which one is installed.
+# One name per call: when any of several names is unknown, dpkg-query prints nothing at all.
+PKG_TAG="$ARCH"
+if [ "$ARCH" = armhf ]; then
+    SYSQT="$(dpkg-query -W -f='${Version}\n' libqt6core6t64 2>/dev/null || dpkg-query -W -f='${Version}\n' libqt6core6 2>/dev/null || true)"
+    case "$SYSQT" in
+        6.4.*) PKG_TAG="armhf-qt6.4" ;;
+        6.8.*) PKG_TAG="armhf-qt6.8" ;;
+        *) die "this system has Qt '${SYSQT:-none}'; PoniaEmu for 32-bit ARM exists for Qt 6.4 (Debian 12) and Qt 6.8 (Debian 13). Install one of those systems, or run again after the Qt packages are installed (without NO_DEPS=1)." ;;
+    esac
+fi
+URL="$(printf '%s' "$RELEASE_JSON" | grep -o "https://[^\"]*_linux-$PKG_TAG\\.tar\\.gz" | head -1 || true)"
+[ -n "$URL" ] || die "no Linux package '$PKG_TAG' found in release '$VERSION'."
 FILE="${URL##*/}"
 BASE="${URL%/*}"
 say "Downloading $FILE ..."
@@ -173,40 +187,38 @@ $SUDO tar -xzf "$TMP/$FILE" -C "$PREFIX"
 $SUDO mkdir -p "$(dirname "$MANIFEST")"
 $SUDO cp "$TMP/manifest.txt" "$MANIFEST"
 
-# The armhf package is built against Qt 6.4 (Debian 12). On a system with another Qt (Debian 13 has 6.8) it crashes in the first
-# folder scan, because the Qt classes it was built with do not match the library it runs against. Such a system gets the Qt 6.4
-# runtime next to the program (the system Qt is not touched) and the program is started through a small launcher.
-QT64="$PREFIX/lib/poniaemu/qt64"
-# One name per call: when any of several names is unknown, dpkg-query prints nothing at all.
-SYSQT="$(dpkg-query -W -f='${Version}\n' libqt6core6t64 2>/dev/null || dpkg-query -W -f='${Version}\n' libqt6core6 2>/dev/null || true)"
-if [ "$ARCH" = armhf ] && [ -n "$SYSQT" ]; then
-    case "$SYSQT" in
-        6.4.*) $SUDO rm -rf "$QT64" "$PREFIX/bin/poniaemu.real" ;;
-        *)
-            say "This system has Qt $SYSQT; adding the Qt 6.4 runtime that PoniaEmu is built against ..."
-            QBASE="https://github.com/$REPO/releases/download/runtime-qt64"
-            curl -fL --retry 3 -o "$TMP/qt64.tar.gz" "$QBASE/PoniaEmu-qt64-armhf.tar.gz"
-            curl -fsSL --retry 3 -o "$TMP/qt64.sha256" "$QBASE/PoniaEmu-qt64-armhf.tar.gz.sha256"
-            ( cd "$TMP" && sed 's| .*| qt64.tar.gz|' qt64.sha256 | sha256sum -c - ) || die "checksum mismatch (Qt 6.4 runtime), not installing."
-            $SUDO rm -rf "$QT64"
-            $SUDO mkdir -p "$PREFIX/lib/poniaemu"
-            $SUDO tar -xzf "$TMP/qt64.tar.gz" -C "$PREFIX/lib/poniaemu"
-            # bin/poniaemu stays the name people start; the real program sits beside it
-            $SUDO mv -f "$PREFIX/bin/poniaemu" "$PREFIX/bin/poniaemu.real"
-            $SUDO tee "$PREFIX/bin/poniaemu" >/dev/null <<'EOC'
-#!/bin/sh
-# Starts PoniaEmu with the Qt 6.4 runtime it was built against (see install.sh).
-D="$(dirname "$(readlink -f "$0")")"
-Q="$D/../lib/poniaemu/qt64"
-export LD_LIBRARY_PATH="$Q/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-export QT_PLUGIN_PATH="$Q/plugins"
-export QML_IMPORT_PATH="$Q/qml"
-export QML2_IMPORT_PATH="$Q/qml"
-exec "$D/poniaemu.real" "$@"
-EOC
-            $SUDO chmod 755 "$PREFIX/bin/poniaemu"
-            ;;
-    esac
+# Older versions (1.1.x) added a private Qt 6.4 runtime on systems with another Qt; the package now matches the system Qt, so take it away
+$SUDO rm -rf "$PREFIX/lib/poniaemu/qt64" "$PREFIX/bin/poniaemu.real" 2>/dev/null || true
+
+# ---- core pack -------------------------------------------------------------------------------
+# All game cores in one file, so that nothing big has to be downloaded from the core servers on the first run (they are slow or blocked in
+# some countries). The pack belongs to the same release as the program and is the same for every package of this architecture.
+#   CORE_PACK=0          skip the pack (cores are then downloaded by the program when a game needs one)
+#   CORE_PACK_URL=...    take the pack from this address instead (a mirror, or a file server in the local network); a .sha256 file next to it is used when present
+if [ "${CORE_PACK:-1}" = 1 ]; then
+    PACK_URL="${CORE_PACK_URL:-}"
+    [ -n "$PACK_URL" ] || PACK_URL="$(printf '%s' "$RELEASE_JSON" | grep -o "https://[^\"]*/PoniaCores_v[^\"/]*_linux-$ARCH\\.tar\\.gz" | head -1 || true)"
+    if [ -z "$PACK_URL" ]; then
+        say "note: this release has no core pack for $ARCH; cores will be downloaded by the program when a game needs one."
+    else
+        PACK="${PACK_URL##*/}"
+        say "Downloading the core pack $PACK ..."
+        if curl -fL --retry 3 -o "$TMP/$PACK" "$PACK_URL"; then
+            # The checksum comes from a .sha256 file next to the pack, or from the release's SHA256SUMS.txt
+            if curl -fsSL --retry 3 -o "$TMP/pack.sha256" "$PACK_URL.sha256" 2>/dev/null; then
+                ( cd "$TMP" && sed "s| .*| $PACK|" pack.sha256 | sha256sum -c - ) || die "checksum mismatch (core pack), not installing."
+            elif grep -q " $PACK\$" "$TMP/SHA256SUMS.txt"; then
+                ( cd "$TMP" && grep " $PACK\$" SHA256SUMS.txt | sha256sum -c - ) || die "checksum mismatch (core pack), not installing."
+            else
+                die "no checksum for the core pack $PACK, not installing it. (CORE_PACK=0 skips the pack.)"
+            fi
+            tar -tzf "$TMP/$PACK" >> "$TMP/manifest.txt"
+            $SUDO tar -xzf "$TMP/$PACK" -C "$PREFIX"
+            $SUDO cp "$TMP/manifest.txt" "$MANIFEST"
+        else
+            say "note: the core pack could not be downloaded; cores will be downloaded by the program when a game needs one."
+        fi
+    fi
 fi
 
 # The program registers its fonts itself, but a system without any CJK font (a minimal Debian, a fresh Ubuntu) can show boxes for the
