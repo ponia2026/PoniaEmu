@@ -2,15 +2,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 ponia2026
 #
-# Download the Libretro cores that are bundled with the APK into the Android project's libs/arm64-v8a/. The file names must be lib<core>_libretro.so
-# (native libraries inside an APK must be named lib*.so; the frontend and the player both look for the lib-prefixed name and, when found, do not ask to download).
+# Download the Libretro cores that go with the APK and pack them into assets/packs/Cores.7z, which the app unpacks at its first start.
+# The only core left in the output folder (libs/<abi>/) is fake08, which the build makes itself (see the end of this script).
 #
 # Bundling rule: a platform packs the cores of every system it offers. PoniaEmu is free of charge, without ads, purchases or donations,
 # so a core's non-commercial license (snes9x, genesis_plus_gx, fbneo, mame2003_plus, mame2010) is no longer a reason to keep it out of the
 # package (the license text still goes with it), and size is not either: 32-bit Android is not a weak platform.
-# Two forms: the small commercial-ok cores stay lib*.so in the APK (about 10 MB compressed); all the others (fbneo, snes9x, genesis_plus_gx,
-# mame2003_plus, flycast, ppsspp, dolphin, melondsds, mednafen_pce, and mame2010 as an extra) are ONE 7z, assets/packs/Cores.7z, unpacked
-# by the app at the first start (see the end of this script).
+# One form: every core of the ABI, small or big (and mame2003_plus and mame2010 as extras), is in ONE 7z, assets/packs/Cores.7z, unpacked by
+# the app at the first start (see the end of this script). Only fake08 is a lib*.so, because the build makes it after this script has run.
 # Full MAME (mamearcade, 257 MB) is neither bundled nor offered by default: it recognises only a handful of romsets the other cores miss.
 #
 # Usage: fetch-bundled-cores.sh [output dir]   default: src/app/platform/android/libs/arm64-v8a
@@ -33,7 +32,13 @@ g++ -std=c++17 -I "$HERE/../../src/libretro-host" -o "$TMP/list_cores" "$HERE/..
 USED=" $("$TMP/list_cores" "$PONIA_TARGET" cores | cut -d' ' -f1 | tr '\n' ' ') "
 echo "cores used on $PONIA_TARGET:$USED"
 
-# "download name:name inside the APK" - the Android build of mupen64plus_next is called mupen64plus_next_gles3
+# Every core goes into ONE compressed 7z (see "the compressed core pack" below), the small ones as well: LZMA2 over all of them together is
+# smaller than the same files as lib*.so, which the APK only deflates one by one.
+SEVENZ=$(command -v 7z || command -v 7zz || command -v 7za || true)
+PACK_DIR="$TMP/pack"; mkdir -p "$PACK_DIR"
+PACK_N=0
+
+# "download name:name inside the pack" - the Android build of mupen64plus_next is called mupen64plus_next_gles3
 # retro8 is the PICO-8 fallback core: no system maps to it, so it is always packed.
 for pair in fceumm gambatte mgba melonds mednafen_pce_fast pcsx_rearmed stella a5200 prosystem retro8 \
             yabasanshiro applewin dosbox_pure mupen64plus_next_gles3:mupen64plus_next; do
@@ -42,10 +47,14 @@ for pair in fceumm gambatte mgba melonds mednafen_pce_fast pcsx_rearmed stella a
         *" $id "*) ;;
         *) if [ "$id" != retro8 ]; then echo "skip $id: not used on $PONIA_TARGET"; continue; fi ;;
     esac
-    curl -fsSL -m 300 -o "$TMP/$dl.zip" "$BASE/${dl}_libretro_android.so.zip"
-    unzip -oq "$TMP/$dl.zip" -d "$TMP"
-    mv "$TMP/${dl}_libretro_android.so" "$OUT/lib${id}_libretro.so"
-    echo "lib${id}_libretro.so  $(wc -c < "$OUT/lib${id}_libretro.so") bytes"
+    if curl -fsSL -m 300 -o "$TMP/$dl.zip" "$BASE/${dl}_libretro_android.so.zip" \
+       && unzip -oq "$TMP/$dl.zip" -d "$TMP" && [ -f "$TMP/${dl}_libretro_android.so" ]; then
+        mv "$TMP/${dl}_libretro_android.so" "$PACK_DIR/${id}_libretro.so"
+        PACK_N=$((PACK_N + 1))
+        echo "pack: $id $(wc -c < "$PACK_DIR/${id}_libretro.so") bytes"
+    else
+        echo "warning: $id is not available for $ABI, left out of the pack"
+    fi
 done
 
 # Sys folder needed by the GameCube (Dolphin core) (GPL, about 3 MB compressed): put into the APK's assets/packs/; the player unpacks it into the system directory the first time GameCube is run
@@ -70,17 +79,13 @@ case "$USED" in
 esac
 
 # ---- the compressed core pack ----
-# Every other core this ABI uses (the ones above are the small ones that stay as lib*.so) travels as ONE 7z (LZMA2) in
-# assets/packs/Cores.7z, which is about a third smaller than the same cores as zip files. The app unpacks it into its cores folder the first
-# time after an install or an update (src/backend/model/cores/CorePack.cpp). Inside the archive the cores have the names the app looks for
-# (<id>_libretro.so), not lib*.so, so Android does not load them from the APK by itself.
+# The cores this ABI uses travel as ONE 7z (LZMA2) in assets/packs/Cores.7z, which is about a third smaller than the same cores as zip
+# files. The app unpacks it into its cores folder the first time after an install or an update (src/backend/model/cores/CorePack.cpp).
+# Inside the archive the cores have the names the app looks for (<id>_libretro.so), not lib*.so, so Android does not load them from the APK by itself.
 # Which of them: what this ABI uses (list_cores above) - the rule is that a platform packs the cores of every system it offers - plus
 # two extras, mame2003_plus and mame2010: no system of a 64-bit ABI uses them by default, but PoniaIdent names them as the first or the
 # next core to try for the old MAME romsets, so a core it can recommend has to be on the device. Full MAME is not packed. A core that
 # cannot be fetched is left out with a warning; the app then downloads it when a game needs it, as it did before.
-SEVENZ=$(command -v 7z || command -v 7zz || command -v 7za || true)
-PACK_DIR="$TMP/pack"; mkdir -p "$PACK_DIR"
-PACK_N=0
 for core in fbneo snes9x genesis_plus_gx mame2003_plus flycast ppsspp dolphin melondsds mednafen_pce mame2010; do
     case "$USED" in
         *" $core "*) ;;
