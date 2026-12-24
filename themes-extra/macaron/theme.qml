@@ -169,6 +169,19 @@ FocusScope {
         if (cores !== null && typeof cores.promptSupported !== "undefined") cores.promptSupported = false;
     }
 
+    // The game list is replaced while this theme stays up (another ROM folder, a rescan): the cards, the counts and the selected
+    // system were all built from the old list, so they are built again. Several resets can come in a row, hence the short timer.
+    function onGameListReplaced() {
+        inGames = false;
+        gameQuery = "";
+        rowMap = null;
+        buildFavs();
+        rebuild();
+    }
+    Timer { id: relistTimer; interval: 40; onTriggered: root.onGameListReplaced() }
+    Connections { target: api.collections; function onModelReset() { relistTimer.restart(); } }
+    Connections { target: api.allGames; function onModelReset() { relistTimer.restart(); } }
+
     function buildFavs() {
         var a = [];
         var total = api.allGames.count;
