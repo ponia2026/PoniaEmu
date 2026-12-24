@@ -35,8 +35,16 @@ Item {
         _lastPos = pos;
     }
     Component.onCompleted: { track = pos; _lastPos = pos; }
+    // The list of systems was replaced (a reload, another ROM folder, a search): `track` still counts in positions of the old list, so the
+    // card in the middle would no longer be the selected one. Start again from the selected position, without sliding there.
+    onItemsChanged: {
+        slide.enabled = false;
+        track = pos;
+        _lastPos = pos;
+        slide.enabled = true;
+    }
     property real anim: track
-    Behavior on anim { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+    Behavior on anim { id: slide; NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
 
     // ---- background ----
     Image {

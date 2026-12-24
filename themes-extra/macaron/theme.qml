@@ -24,7 +24,8 @@ FocusScope {
     readonly property int n: shown.length
     readonly property int curE: n > 0 ? shown[Math.min(pos, n - 1)] : -1
     readonly property bool isFav: curE < 0
-    readonly property var sysCol: curE >= 0 ? api.collections.get(curE) : null
+    // `descs` is read on purpose: a rebuilt list fetches the collection again even when curE keeps its number
+    readonly property var sysCol: { var rebuilt = descs; return curE >= 0 ? api.collections.get(curE) : null; }
     readonly property var curDesc: n > 0 ? entryDesc(curE) : favDesc
     readonly property var prevDesc: n > 0 ? entryDesc(shown[(pos - 1 + n) % n]) : favDesc
     readonly property var nextDesc: n > 0 ? entryDesc(shown[(pos + 1) % n]) : favDesc
