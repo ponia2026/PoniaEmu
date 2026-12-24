@@ -1873,6 +1873,7 @@ int ponia_play(int argc, char** argv) {
     { size_t q = core_path.find_last_of("/\\"); F.core_name = core_path.substr(q == std::string::npos ? 0 : q + 1); F.no_serialize = F.core_name.find("yabasanshiro") != std::string::npos && !g_tmp_patched;   // when the tmpfile patch succeeded, saving does not have to be paused
       // GameCube (Dolphin): fast-forward/rewind are always off (it freezes on some devices, and the state is large, so rewinding makes no sense anyway). Saving/loading is not affected
       F.no_ffrew = F.core_name.find("dolphin") != std::string::npos; }
+    plog("poniaplay: using core %s\n", F.core_name.c_str());   // the first core; a fallback logs "fallback to <path>" (the core test reads both lines)
     if (!load_core(core_path.c_str())) return 3;
     if (core.api_version() != RETRO_API_VERSION) { plog("poniaplay: API version mismatch\n"); return 3; }
 
