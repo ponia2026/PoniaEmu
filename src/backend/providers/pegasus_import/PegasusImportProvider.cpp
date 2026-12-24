@@ -60,7 +60,7 @@ void PegasusImportProvider::prepare(SearchContext& sctx)
             continue;
         }
         QStringList warnings;
-        const QString content = ::pegasus_import::convert_if_foreign(QString::fromUtf8(src.readAll()), &warnings);
+        const QString content = ::pegasus_import::convert_if_foreign(QString::fromUtf8(src.readAll()), &warnings, dir.dirName());
         src.close();
         if (content.isEmpty())   // plain Pegasus metadata: read as it is
             continue;

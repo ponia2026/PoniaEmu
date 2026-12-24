@@ -104,6 +104,9 @@ Pairs convert_pairs(const Pairs& pairs, QStringList* warnings)
             continue;
         if (EMPTY_VALUES.contains(value.trimmed().toLower()))
             continue;
+        // "ignore-files:" with nothing behind it: the reader would log an error and ignore the entry anyway
+        if (value.trimmed().isEmpty() && !is_section_key(key))
+            continue;
 
         if (key == QLatin1String("release") || key == QLatin1String("releasedate")) {
             const QString date = norm_date(value);
@@ -229,11 +232,72 @@ bool has_foreign_launch(const Sections& sections)
     return false;
 }
 
-QString convert_if_foreign(const QString& text, QStringList* warnings)
+namespace {
+// "FBNeo" or "MAME" when the collection's launch command runs a core of that family, otherwise empty
+QString arcade_family_of(const QString& launch)
 {
-    const Sections sections = parse(text);
+    const QString l = launch.toLower();
+    if (l.contains(QLatin1String("fbneo")) || l.contains(QLatin1String("fbalpha")) || l.contains(QLatin1String("fba_libretro")))
+        return QStringLiteral("FBNeo");
+    if (l.contains(QLatin1String("mame")))
+        return QStringLiteral("MAME");
+    return QString();
+}
+
+void set_pair(Pairs& pairs, const QString& key, const QString& value)
+{
+    for (auto& kv : pairs) {
+        if (kv.first == key) {
+            kv.second = value;
+            return;
+        }
+    }
+    pairs.emplace_back(key, value);
+}
+} // namespace
+
+void merge_arcade_collections(Sections& sections, const QString& folder_name)
+{
+    const QString folder = folder_name.toLower();
+    for (auto& section : sections) {
+        if (section.first != QLatin1String("collection"))
+            continue;
+        Pairs& pairs = section.second;
+        QString name, launch;
+        for (const auto& kv : pairs) {
+            if (kv.first == QLatin1String("collection"))
+                name = kv.second;
+            else if (kv.first == QLatin1String("launch"))
+                launch = kv.second;
+        }
+        const QString family = arcade_family_of(launch);
+        if (family.isEmpty() || name.isEmpty() || name.startsWith(QLatin1String("Arcade - ")))
+            continue;
+
+        // A pack that splits its arcade games by genre (collections called "<genre> arcade") or whose folder is named after the engine
+        // ("FBNEO STG V", "MAME FTG hack") belongs to the engine's own collection, which is how the Ponia folder scheme keeps arcade: the
+        // genre stays in each game's `genre`, and collections of the same name merge into one card by themselves.
+        const bool genre_split = name.endsWith(QStringLiteral("街机")) || name.endsWith(QStringLiteral("街機"))
+            || name.endsWith(QLatin1String("arcade"), Qt::CaseInsensitive);
+        const bool named_after_engine = folder.startsWith(family.toLower());
+        if (!genre_split && !named_after_engine)
+            continue;
+
+        const bool hack = folder.contains(QLatin1String("hack")) || name.contains(QLatin1String("hack"), Qt::CaseInsensitive);
+        const QString target = family + (hack ? QStringLiteral(" hack") : QString());
+        const int sort = family == QLatin1String("MAME") ? (hack ? 11 : 10) : (hack ? 13 : 12);
+        set_pair(pairs, QStringLiteral("collection"), QStringLiteral("Arcade - ") + target);
+        set_pair(pairs, QStringLiteral("shortname"), target);
+        set_pair(pairs, QStringLiteral("sort-by"), QStringLiteral("%1").arg(sort, 3, 10, QLatin1Char('0')));
+    }
+}
+
+QString convert_if_foreign(const QString& text, QStringList* warnings, const QString& folder_name)
+{
+    Sections sections = parse(text);
     if (!has_foreign_launch(sections))
         return QString();
+    merge_arcade_collections(sections, folder_name);   // before convert(): it needs the launch command that convert() drops
     return dump(convert(sections, warnings), HEADER);
 }
 

@@ -15,6 +15,10 @@ private slots:
     void plain_pegasus_untouched();
     void normalise_values();
     void continuation_lines();
+    void arcade_genre_pack_joins_the_engine_collection();
+    void arcade_hack_folder();
+    void arcade_other_packs_untouched();
+    void empty_values_are_dropped();
 };
 
 void test_PegasusImport::windows_pack()
@@ -128,6 +132,84 @@ void test_PegasusImport::continuation_lines()
     QVERIFY(out.contains(QLatin1String("description: line one\r\n  line two\r\n")));
 }
 
+
+void test_PegasusImport::arcade_genre_pack_joins_the_engine_collection()
+{
+    // A genre collection whose launch runs FBNeo, in a folder named after the engine
+    const QString text = QStringLiteral(
+        "collection:射击街机\n"
+        "sort-by:003\n"
+        "extensions: 7z, zip\n"
+        "ignore-files: \n"
+        "launch: am start --user 0\n"
+        "  -e LIBRETRO /data/data/com.retroarch.aarch64/cores/fbneo_libretro_android.so\n"
+        "\n"
+        "game: 魂斗罗\n"
+        "file: contra.zip\n"
+        "genre: Shoot-'Em-Up\n");
+    const QString out = pegasus_import::convert_if_foreign(text, nullptr, QStringLiteral("FBNEO STG V"));
+    QVERIFY(!out.isEmpty());
+    QVERIFY(out.contains(QLatin1String("collection: Arcade - FBNeo\r\n")));
+    QVERIFY(out.contains(QLatin1String("shortname: FBNeo\r\n")));
+    QVERIFY(out.contains(QLatin1String("sort-by: 012\r\n")));
+    QVERIFY(!out.contains(QLatin1String("射击街机")));
+    QVERIFY(!out.contains(QLatin1String("launch")));
+    QVERIFY(!out.contains(QLatin1String("ignore-files")));   // it had no value
+    QVERIFY(out.contains(QLatin1String("genre: Shoot-'Em-Up\r\n")));   // the genre of each game stays
+}
+
+void test_PegasusImport::arcade_hack_folder()
+{
+    const QString text = QStringLiteral(
+        "collection: Beat 'em up\n"
+        "launch: am start -e LIBRETRO /data/data/x/cores/mame2003_plus_libretro_android.so\n"
+        "game: A\n"
+        "file: a.zip\n");
+    const QString out = pegasus_import::convert_if_foreign(text, nullptr, QStringLiteral("MAME ACT hack"));
+    QVERIFY(out.contains(QLatin1String("collection: Arcade - MAME hack\r\n")));
+    QVERIFY(out.contains(QLatin1String("shortname: MAME hack\r\n")));
+    QVERIFY(out.contains(QLatin1String("sort-by: 011\r\n")));
+}
+
+void test_PegasusImport::arcade_other_packs_untouched()
+{
+    // A console pack keeps its name even when its folder is called something else
+    const QString nes = QStringLiteral(
+        "collection: FC\n"
+        "launch: am start -e LIBRETRO /data/data/x/cores/fceumm_libretro_android.so\n"
+        "game: A\nfile: a.nes\n");
+    QVERIFY(pegasus_import::convert_if_foreign(nes, nullptr, QStringLiteral("FBNeo")).contains(QLatin1String("collection: FC\r\n")));
+
+    // An FBNeo launch in a collection that is not arcade-named and in a folder that is not named after the engine is left alone
+    const QString other = QStringLiteral(
+        "collection: Favourites\n"
+        "launch: am start -e LIBRETRO /data/data/x/cores/fbneo_libretro_android.so\n"
+        "game: A\nfile: a.zip\n");
+    QVERIFY(pegasus_import::convert_if_foreign(other, nullptr, QStringLiteral("Mixed")).contains(QLatin1String("collection: Favourites\r\n")));
+
+    // Already in the engine's collection
+    const QString done = QStringLiteral(
+        "collection: Arcade - FBNeo\n"
+        "launch: am start -e LIBRETRO /data/data/x/cores/fbneo_libretro_android.so\n"
+        "game: A\nfile: a.zip\n");
+    const QString out = pegasus_import::convert_if_foreign(done, nullptr, QStringLiteral("FBNeo"));
+    QVERIFY(out.contains(QLatin1String("collection: Arcade - FBNeo\r\n")));
+    QVERIFY(!out.contains(QLatin1String("shortname")));   // nothing was added
+}
+
+void test_PegasusImport::empty_values_are_dropped()
+{
+    const auto sections = pegasus_import::parse(QStringLiteral(
+        "collection: X\n"
+        "launch: retroarch\n"
+        "ignore-files:\n"
+        "game: A\n"
+        "description:\n"
+        "file: a.zip\n"));
+    const auto out = pegasus_import::convert(sections);
+    QCOMPARE(out[0].second.size(), size_t(1));   // collection only: launch and the empty ignore-files are gone
+    QCOMPARE(out[1].second.size(), size_t(2));   // game, file: the empty description is gone
+}
 
 QTEST_MAIN(test_PegasusImport)
 #include "test_PegasusImport.moc"

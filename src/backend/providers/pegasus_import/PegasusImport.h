@@ -34,7 +34,13 @@ Sections convert(const Sections& sections, QStringList* warnings = nullptr);
 // such launch commands cannot work here, so the file is worth converting.
 bool has_foreign_launch(const Sections& sections);
 
+// An arcade pack that splits its games by genre ("<genre> arcade"), or whose folder is named after an engine ("FBNEO STG V"), is renamed to
+// the engine's collection of the Ponia folder scheme: "Arcade - FBNeo" / "Arcade - MAME", with " hack" for a modified-games folder, plus the
+// matching shortname and sort-by. Collections of the same name merge into one card, so the packs of several folders end up together.
+// The engine is read from the collection's `launch`, so call this before convert() drops it. `folder_name` is the folder holding the file.
+void merge_arcade_collections(Sections& sections, const QString& folder_name);
+
 // Returns the converted file content, or an empty string when the text is not a foreign pack.
-QString convert_if_foreign(const QString& text, QStringList* warnings = nullptr);
+QString convert_if_foreign(const QString& text, QStringList* warnings = nullptr, const QString& folder_name = QString());
 
 } // namespace pegasus_import
