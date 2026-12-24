@@ -64,15 +64,16 @@ esac
 # time after an install or an update (src/backend/model/cores/CorePack.cpp). Inside the archive the cores have the names the app looks for
 # (<id>_libretro.so), not lib*.so, so Android does not load them from the APK by itself.
 # Which of them: what this ABI uses (list_cores above) - the rule is that a platform packs the cores of every system it offers - plus
-# mame2010, an optional extra that recognises old romsets the others do not. Full MAME is not packed. A core that cannot be fetched is left
-# out with a warning; the app then downloads it when a game needs it, as it did before.
+# two extras, mame2003_plus and mame2010: no system of a 64-bit ABI uses them by default, but PoniaIdent names them as the first or the
+# next core to try for the old MAME romsets, so a core it can recommend has to be on the device. Full MAME is not packed. A core that
+# cannot be fetched is left out with a warning; the app then downloads it when a game needs it, as it did before.
 SEVENZ=$(command -v 7z || command -v 7zz || command -v 7za || true)
 PACK_DIR="$TMP/pack"; mkdir -p "$PACK_DIR"
 PACK_N=0
 for core in fbneo snes9x genesis_plus_gx mame2003_plus flycast ppsspp dolphin melondsds mednafen_pce mame2010; do
     case "$USED" in
         *" $core "*) ;;
-        *) if [ "$core" != mame2010 ]; then echo "skip $core: not used on $PONIA_TARGET"; continue; fi ;;
+        *) if [ "$core" != mame2010 ] && [ "$core" != mame2003_plus ]; then echo "skip $core: not used on $PONIA_TARGET"; continue; fi ;;
     esac
     if curl -fsSL -m 600 -o "$TMP/$core.zip" "$BASE/${core}_libretro_android.so.zip" \
        && unzip -oq "$TMP/$core.zip" -d "$TMP" && [ -f "$TMP/${core}_libretro_android.so" ]; then

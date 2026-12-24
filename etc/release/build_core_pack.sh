@@ -73,10 +73,14 @@ while read -r core source license kb; do
 done < "$BUILD/cores.txt"
 
 say "Optional cores"
-# No system uses these by default, but they recognise romsets the others do not (the old MAME cores; PoniaIdent names them in the order
-# to try). Full MAME is not one of them: it is too big and only adds a handful of romsets. A core that cannot be had for this target is
-# left out with a warning instead of failing the whole pack.
-for core in ${EXTRA_CORES:-mame2010}; do
+# Not every system uses these by default, but PoniaIdent names them as the first or the next core to try for the romsets they know (the
+# old MAME cores), so a core it can recommend has to be on the device. Full MAME is not one of them: it is too big and only adds a handful
+# of romsets. A core that cannot be had for this target is left out with a warning instead of failing the whole pack.
+for core in ${EXTRA_CORES:-mame2003_plus mame2010}; do
+    if [ -f "$CORE_DIR/${core}_libretro.so" ]; then   # a system of this target already brought it
+        echo "have     $core"
+        continue
+    fi
     got=0
     for url in "$CORES_URL/${core}_libretro_${TARGET}.so.zip" "https://buildbot.libretro.com/nightly/linux/$BB/latest/${core}_libretro.so.zip"; do
         if curl -fsSL --retry 2 -o "$BUILD/dl/$core.zip" "$url" 2>/dev/null \
