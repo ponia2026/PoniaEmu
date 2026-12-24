@@ -57,8 +57,8 @@ public slots:
     void onLaunchRequested(const model::GameFile*);
     void onTeardownComplete();
     // Android: the launched app is a separate activity, so nobody reports its end; the Backend calls this
-    // when PoniaEmu comes back to the foreground.
-    void onAndroidReturned() { emit processFinished(); }
+    // when PoniaEmu comes back to the foreground. If the built-in player left an exit code that means a problem, it is reported first.
+    void onAndroidReturned();
 
 private slots:
     void onProcessStarted();

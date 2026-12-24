@@ -142,6 +142,14 @@ QString player_exit_message(int exitcode)
     }
 }
 
+#ifdef Q_OS_ANDROID
+// Where the player leaves its exit code (src/libretro-host/player_main.cpp): <app files>/saves, the folder PlayerActivity gives it as --save-dir
+QString player_exit_file()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/saves/.last_exit");
+}
+#endif
+
 // The same for a program that did not start at all: the log keeps the technical sentence, the person playing gets this one.
 QString start_failure_message(QProcess::ProcessError error)
 {
@@ -405,6 +413,9 @@ void ProcessLauncher::startProcessNow(const QString& command, const QStringList&
     m_process->waitForStarted(-1);
 
 #else // Q_OS_ANDROID
+    m_running_player = (command == QLatin1String("poniaplay"));
+    if (m_running_player)
+        QFile::remove(player_exit_file());   // what the last game left behind is not about this one
     const QString result = (command == QLatin1String("poniaplay"))
         ? android::launch_player(args)
         : android::run_am_call(args);
@@ -420,6 +431,31 @@ void ProcessLauncher::startProcessNow(const QString& command, const QStringList&
     }
 
 #endif // Q_OS_ANDROID
+}
+
+void ProcessLauncher::onAndroidReturned()
+{
+#ifdef Q_OS_ANDROID
+    // The built-in player is an activity of its own: it left its exit code in a file (player_main.cpp), the way the Linux process
+    // would have reported it. A code that means a problem is worded for the player before the frontend is told the game is over.
+    if (m_running_player) {
+        m_running_player = false;
+        const QString path = player_exit_file();
+        QFile file(path);
+        if (file.open(QIODevice::ReadOnly)) {
+            const int code = QString::fromUtf8(file.readAll()).trimmed().toInt();
+            file.close();
+            QFile::remove(path);
+            if (code != 0) {
+                Log::warning(LOGMSG("The built-in player has finished with error code %1").arg(code));
+                const QString text = player_exit_message(code);
+                if (!text.isEmpty())
+                    emit playerStoppedWithProblem(text);
+            }
+        }
+    }
+#endif
+    emit processFinished();
 }
 
 void ProcessLauncher::onTeardownComplete()
