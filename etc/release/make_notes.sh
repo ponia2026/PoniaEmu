@@ -20,7 +20,10 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 # language in changes/ (made by the workflow), from which the app's update dialog picks the language of the app.
 CHANGES="$HERE/changes/en.md"
 [ -s "$CHANGES" ] || { echo "make_notes.sh: $CHANGES is missing or empty" >&2; exit 1; }
-OUT=$(sed -e "s/@TAG@/$TAG/g" -e "s/@FILEID@/$FILEID/g" -e "s/@VERSION@/${TAG#v}/g" "$HERE/notes.md.in" \
+# The core packs carry the program version only (PoniaCores_vX.Y.Z_linux-arm64.tar.xz), not the build stamp and commit of the other
+# files: vX.Y.Z-<stamp>.<commit> -> vX.Y.Z
+PACKID=${FILEID%%-*}
+OUT=$(sed -e "s/@TAG@/$TAG/g" -e "s/@FILEID@/$FILEID/g" -e "s/@PACKID@/$PACKID/g" -e "s/@VERSION@/${TAG#v}/g" "$HERE/notes.md.in" \
     | awk -v f="$CHANGES" '$0 == "@CHANGES@" { while ((getline l < f) > 0) print l; next } { print }')
 
 if printf '%s\n' "$OUT" | grep -q '@[A-Z]*@'; then
@@ -30,7 +33,7 @@ fi
 
 if [ -n "$DIST" ]; then
     missing=0
-    for name in $(printf '%s\n' "$OUT" | grep -o 'PoniaEmu_[A-Za-z0-9._-]*\.\(apk\|tar\.gz\)' | sort -u); do
+    for name in $(printf '%s\n' "$OUT" | grep -o '\(PoniaEmu\|PoniaCores\)_[A-Za-z0-9._-]*\.\(apk\|tar\.gz\|tar\.xz\)' | sort -u); do
         [ -f "$DIST/$name" ] || { echo "make_notes.sh: the notes mention $name, which is not in $DIST" >&2; missing=1; }
     done
     [ "$missing" = 0 ] || exit 1
