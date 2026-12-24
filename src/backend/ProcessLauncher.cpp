@@ -122,21 +122,23 @@ QString processerror_to_string(QProcess::ProcessError error)
 QString player_exit_message(int exitcode)
 {
     switch (exitcode) {
+        // Every text says what happened and what the person can do about it; there is no place to pick or install a core by hand,
+        // so none of them sends the person there.
         case 2:
             return QCoreApplication::translate("ProcessLauncher",
-                "The game could not be started because its emulator core was not found. Install the core, then try again.");
+                "This game needs an emulator that is missing, so it cannot start. Update or reinstall PoniaEmu, then try again.");
         case 3:
             return QCoreApplication::translate("ProcessLauncher",
-                "The emulator core could not be loaded. It may be damaged or built for another system; installing it again usually helps.");
+                "This game's emulator could not be loaded; its file may be damaged. Reinstalling PoniaEmu usually fixes this.");
         case 4:
             return QCoreApplication::translate("ProcessLauncher",
-                "The screen or the sound could not be set up for the game. Close other programs that use the display or the audio, then try again.");
+                "The screen or sound could not be prepared for the game. Close other apps that use the display or audio, then try again.");
         case 5:
             return QCoreApplication::translate("ProcessLauncher",
-                "The game file could not be opened. It may be damaged, made for another system, or in a folder that cannot be read.");
+                "The game file could not be opened. It may be damaged, made for another system, or stored where PoniaEmu cannot read it. Check the file, then try again.");
         case 42:
             return QCoreApplication::translate("ProcessLauncher",
-                "The game files do not match the version of the emulator core (some files of the game are missing). Use a game set made for this core, or try another core.");
+                "This game's files do not match the version PoniaEmu can run (some files are missing, or they come from a different version). Replace them with a complete, matching copy, then try again.");
         default:
             return QString();
     }
@@ -156,7 +158,7 @@ QString start_failure_message(QProcess::ProcessError error)
     switch (error) {
         case QProcess::FailedToStart:
             return QCoreApplication::translate("ProcessLauncher",
-                "The game could not be started: the program that runs it was not found, or it is not allowed to run. Check that PoniaEmu is installed completely.");
+                "The game could not be started: PoniaEmu could not find or run the program that runs it. Reinstall PoniaEmu, then try again.");
         case QProcess::Timedout:
             return QCoreApplication::translate("ProcessLauncher",
                 "The game did not start in a reasonable time. Please try again.");
@@ -202,6 +204,21 @@ QString pretty_android_exception(const QString& error)
         );
     }
     return LOGMSG("Failed to run the launch command: %1");
+}
+
+// What the person playing reads when Android could not start a game; the log keeps the technical text above.
+QString android_launch_message(const QString& error)
+{
+    if (error.startsWith(QLatin1String("android.content.ActivityNotFoundException"))) {
+        return QCoreApplication::translate("ProcessLauncher",
+            "The app that should run this game is not installed on this device.");
+    }
+    if (error.startsWith(QLatin1String("java.lang.SecurityException:"))) {
+        return QCoreApplication::translate("ProcessLauncher",
+            "Android did not allow this game to be started. Games with their own launch command may not run on Android 10 or newer.");
+    }
+    return QCoreApplication::translate("ProcessLauncher",
+        "The game could not be started. Please try again. (The technical details are written to the log.)");
 }
 #endif // Q_OS_ANDROID
 } // namespace
@@ -303,7 +320,7 @@ void ProcessLauncher::onLaunchRequested(const model::GameFile* q_gamefile)
             .arg(game.title());
         Log::warning(message);
         emit processLaunchError(QCoreApplication::translate("ProcessLauncher",
-            "This game cannot be started because no program is set to run it."));
+            "This game cannot be started: its collection does not say which emulator to run it with."));
         return;
     }
     // Built-in Libretro player: the bare command `poniaplay` prefers the copy next to the main program (found wherever it is installed)
@@ -319,9 +336,9 @@ void ProcessLauncher::onLaunchRequested(const model::GameFile* q_gamefile)
     const bool android_command_valid = is_player || command.toLower() == QLatin1String("am");
     const bool android_args_valid = is_player || (!args.isEmpty() && args.first().toLower() == QLatin1String("start"));
     if (!android_command_valid || !android_args_valid) {
-        const QString message = LOGMSG("Only 'am start' commands are supported at the moment");
-        Log::warning(message);
-        emit processLaunchError(message);
+        Log::warning(LOGMSG("Only 'am start' commands are supported at the moment"));
+        emit processLaunchError(QCoreApplication::translate("ProcessLauncher",
+            "This game's launch command is not supported on Android."));
         return;
     }
 #endif
@@ -425,7 +442,7 @@ void ProcessLauncher::startProcessNow(const QString& command, const QStringList&
     }
     else {
         const QString message = pretty_android_exception(result).arg(result);
-        emit processLaunchError(message);
+        emit processLaunchError(android_launch_message(result));
         Log::warning(message);
         afterRun();
     }

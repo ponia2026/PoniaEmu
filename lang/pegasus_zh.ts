@@ -683,20 +683,20 @@ in the following directories:</source>
 <context>
     <name>model::CoreInstaller</name>
     <message>
-        <source>Cannot write %1.</source>
-        <translation>无法写入 %1。</translation>
+        <source>%1 could not be saved. Check that the device has free space.</source>
+        <translation>无法保存 %1，请确认设备还有可用空间。</translation>
     </message>
     <message>
-        <source>Unpacking failed (%1).</source>
-        <translation>解压失败（%1）。</translation>
+        <source>A downloaded file (%1) could not be unpacked. Try downloading again.</source>
+        <translation>下载的文件 %1 无法解开，请重新下载。</translation>
     </message>
     <message>
-        <source>Download failed (%1): %2</source>
-        <translation>下载失败（%1）：%2</translation>
+        <source>Downloading %1 failed. Check the network connection and try again. (%2)</source>
+        <translation>下载 %1 失败。请检查网络连接后再试。（%2）</translation>
     </message>
     <message>
-        <source>Cannot create the cores folder.</source>
-        <translation>无法创建核心文件夹。</translation>
+        <source>The space for game cores could not be prepared. Free up some storage space and try again.</source>
+        <translation>无法准备存放游戏核心的空间。请腾出一些存储空间后再试。</translation>
     </message>
 </context>
 <context>
@@ -786,28 +786,28 @@ in the following directories:</source>
 <context>
     <name>ProcessLauncher</name>
     <message>
-        <source>The game could not be started because its emulator core was not found. Install the core, then try again.</source>
-        <translation>找不到这款游戏要用的模拟核心，请先安装核心后再试一次。</translation>
+        <source>This game needs an emulator that is missing, so it cannot start. Update or reinstall PoniaEmu, then try again.</source>
+        <translation>这款游戏需要的模拟器缺失，无法启动。请更新或重新安装 PoniaEmu 后再试。</translation>
     </message>
     <message>
-        <source>The emulator core could not be loaded. It may be damaged or built for another system; installing it again usually helps.</source>
-        <translation>模拟核心加载失败，可能已损坏或不是这个系统用的，重新安装通常有帮助。</translation>
+        <source>This game's emulator could not be loaded; its file may be damaged. Reinstalling PoniaEmu usually fixes this.</source>
+        <translation>这款游戏的模拟器无法加载，文件可能已损坏。重新安装 PoniaEmu 通常能解决。</translation>
     </message>
     <message>
-        <source>The screen or the sound could not be set up for the game. Close other programs that use the display or the audio, then try again.</source>
-        <translation>无法为游戏准备画面或声音，请关闭其他占用屏幕或音频的程序后再试一次。</translation>
+        <source>The screen or sound could not be prepared for the game. Close other apps that use the display or audio, then try again.</source>
+        <translation>无法为游戏准备画面或声音。请关闭其他占用屏幕或音频的程序后再试一次。</translation>
     </message>
     <message>
-        <source>The game file could not be opened. It may be damaged, made for another system, or in a folder that cannot be read.</source>
-        <translation>游戏文件打不开，可能已损坏、不是这个系统的游戏，或所在文件夹读不到。</translation>
+        <source>The game file could not be opened. It may be damaged, made for another system, or stored where PoniaEmu cannot read it. Check the file, then try again.</source>
+        <translation>游戏文件打不开，可能已损坏、不是这个系统的游戏，或放在 PoniaEmu 读不到的位置。请检查这个文件后再试。</translation>
     </message>
     <message>
-        <source>The game files do not match the version of the emulator core (some files of the game are missing). Use a game set made for this core, or try another core.</source>
-        <translation>游戏文件和模拟核心的版本对不上（少了部分文件），请改用适合这个核心的游戏文件，或换一个核心。</translation>
+        <source>This game's files do not match the version PoniaEmu can run (some files are missing, or they come from a different version). Replace them with a complete, matching copy, then try again.</source>
+        <translation>这款游戏的文件和 PoniaEmu 能运行的版本对不上（缺了部分文件，或来自不同版本）。请换成完整且版本相符的游戏文件后再试。</translation>
     </message>
     <message>
-        <source>The game could not be started: the program that runs it was not found, or it is not allowed to run. Check that PoniaEmu is installed completely.</source>
-        <translation>游戏无法启动：找不到运行它的程序，或没有权限运行。请确认 PoniaEmu 已完整安装。</translation>
+        <source>The game could not be started: PoniaEmu could not find or run the program that runs it. Reinstall PoniaEmu, then try again.</source>
+        <translation>无法启动游戏：PoniaEmu 找不到或无法运行负责运行它的程序。请重新安装 PoniaEmu 后再试。</translation>
     </message>
     <message>
         <source>The game did not start in a reasonable time. Please try again.</source>
@@ -818,8 +818,24 @@ in the following directories:</source>
         <translation>游戏因为不明原因无法启动，请再试一次。</translation>
     </message>
     <message>
-        <source>This game cannot be started because no program is set to run it.</source>
-        <translation>这款游戏无法启动，因为没有设置要用哪个程序来运行。</translation>
+        <source>This game cannot be started: its collection does not say which emulator to run it with.</source>
+        <translation>这款游戏无法启动：所属的集合没有说明要用什么模拟器来执行。</translation>
+    </message>
+    <message>
+        <source>The app that should run this game is not installed on this device.</source>
+        <translation>这款游戏指定的程序没有安装在这台设备上。</translation>
+    </message>
+    <message>
+        <source>Android did not allow this game to be started. Games with their own launch command may not run on Android 10 or newer.</source>
+        <translation>Android 不允许启动这款游戏。自带启动命令的游戏在 Android 10 以上可能无法运行。</translation>
+    </message>
+    <message>
+        <source>The game could not be started. Please try again. (The technical details are written to the log.)</source>
+        <translation>无法启动游戏，请再试一次。（技术细节会进日志）</translation>
+    </message>
+    <message>
+        <source>This game's launch command is not supported on Android.</source>
+        <translation>这款游戏的启动命令在 Android 上不受支持。</translation>
     </message>
 </context>
 </TS>

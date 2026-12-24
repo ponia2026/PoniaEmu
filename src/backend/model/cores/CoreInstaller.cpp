@@ -412,7 +412,7 @@ void CoreInstaller::start()
     if (m_state == QLatin1String("downloading") || m_missing.empty())
         return;
     if (!QDir().mkpath(cores_dir()) || !QDir().mkpath(packs_dir())) {
-        finish(QStringLiteral("error"), tr("Cannot create the cores folder."));
+        finish(QStringLiteral("error"), tr("The space for game cores could not be prepared. Free up some storage space and try again."));
         return;
     }
     if (!m_net)
@@ -477,7 +477,7 @@ void CoreInstaller::onReplyFinished()
     reply->deleteLater();
 
     if (reply->error() != QNetworkReply::NoError) {
-        finish(QStringLiteral("error"), tr("Download failed (%1): %2").arg(id, reply->errorString()));
+        finish(QStringLiteral("error"), tr("Downloading %1 failed. Check the network connection and try again. (%2)").arg(id, reply->errorString()));
         return;
     }
     finishDownload(reply->readAll());
@@ -501,7 +501,7 @@ void CoreInstaller::pollAndroidDownload()
     const QString id = m_queue[m_index];
     if (st == QLatin1String("error")) {
         QFile::remove(m_zip_path);
-        finish(QStringLiteral("error"), tr("Download failed (%1): %2").arg(id, p.mid(3).join(QLatin1Char('|'))));
+        finish(QStringLiteral("error"), tr("Downloading %1 failed. Check the network connection and try again. (%2)").arg(id, p.mid(3).join(QLatin1Char('|'))));
         return;
     }
     QFile zf(m_zip_path);
@@ -519,13 +519,13 @@ void CoreInstaller::installZip(const QByteArray& zip)
     const QString id = m_queue[m_index];
     QByteArray so;
     if (!unzip_first(zip, so) || so.size() < 1024) {
-        finish(QStringLiteral("error"), tr("Unpacking failed (%1).").arg(id));
+        finish(QStringLiteral("error"), tr("A downloaded file (%1) could not be unpacked. Try downloading again.").arg(id));
         return;
     }
     const QString path = cores_dir() + QLatin1Char('/') + QString::fromStdString(ponia::core_file(id.toStdString()));
     QFile f(path + QStringLiteral(".part"));
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate) || f.write(so) != so.size()) {
-        finish(QStringLiteral("error"), tr("Cannot write %1.").arg(path));
+        finish(QStringLiteral("error"), tr("%1 could not be saved. Check that the device has free space.").arg(path));
         return;
     }
     f.close();
@@ -553,14 +553,14 @@ void CoreInstaller::installPack(const QByteArray& zip)
     const QString id = m_queue[m_index];
     const DataPack* pack = pack_by_id(id);
     if (!pack || zip.size() < 1024 || !zip.startsWith("PK")) {
-        finish(QStringLiteral("error"), tr("Unpacking failed (%1).").arg(id));
+        finish(QStringLiteral("error"), tr("A downloaded file (%1) could not be unpacked. Try downloading again.").arg(id));
         return;
     }
     const QString path = packs_dir() + QLatin1Char('/') + QLatin1String(pack->file);
     QDir().mkpath(packs_dir());
     QFile f(path + QStringLiteral(".part"));
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate) || f.write(zip) != zip.size()) {
-        finish(QStringLiteral("error"), tr("Cannot write %1.").arg(path));
+        finish(QStringLiteral("error"), tr("%1 could not be saved. Check that the device has free space.").arg(path));
         return;
     }
     f.close();
