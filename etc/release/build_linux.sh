@@ -36,6 +36,7 @@ PREFIX=/usr/local
 BUNDLE_MAX_KB=1000
 CORES_URL=https://github.com/ponia2026/PoniaCore/releases/download/cores-latest
 DOLPHIN_SYS_URL=https://buildbot.libretro.com/assets/system/Dolphin.zip
+PPSSPP_DATA_URL=https://buildbot.libretro.com/assets/system/PPSSPP.zip
 
 say() { printf '\n=== %s\n' "$*"; }
 
@@ -102,6 +103,13 @@ done < "$BUILD/cores.txt"
 if grep -q '^dolphin ' "$BUILD/cores.txt"; then
     mkdir -p "$ROOT/share/poniaemu/packs"
     curl -fsSL --retry 3 -o "$ROOT/share/poniaemu/packs/Dolphin.zip" "$DOLPHIN_SYS_URL"
+fi
+# The PSP core draws its on-screen text from a data pack (about 10 MB); the program unpacks it on first use, and does not ask for a
+# download when it is in the package. Without it the pack is fetched by the program when a PSP game needs it, as before.
+if grep -q '^ppsspp ' "$BUILD/cores.txt"; then
+    mkdir -p "$ROOT/share/poniaemu/packs"
+    curl -fsSL --retry 3 -o "$ROOT/share/poniaemu/packs/PPSSPP.zip" "$PPSSPP_DATA_URL" \
+        || { echo "warning: PPSSPP.zip could not be fetched, it is left out of the package" >&2; rm -f "$ROOT/share/poniaemu/packs/PPSSPP.zip"; }
 fi
 
 say "Strip"

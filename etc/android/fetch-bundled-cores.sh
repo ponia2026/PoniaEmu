@@ -57,6 +57,17 @@ case "$USED" in
         echo "assets/packs/Dolphin.zip  $(wc -c < "$ASSETS/Dolphin.zip") bytes" ;;
     *) echo "skip assets/packs/Dolphin.zip: Dolphin is not used on $PONIA_TARGET" ;;
 esac
+# The PSP core draws its on-screen text from a data pack (about 10 MB); the player unpacks it from here the first time the core runs, and the
+# app does not ask for a download when it is in the APK. A failed fetch only means the app downloads it when a PSP game needs it, as before.
+case "$USED" in
+    *" ppsspp "*)
+        if curl -fsSL -m 300 -o "$ASSETS/PPSSPP.zip" https://buildbot.libretro.com/assets/system/PPSSPP.zip; then
+            echo "assets/packs/PPSSPP.zip  $(wc -c < "$ASSETS/PPSSPP.zip") bytes"
+        else
+            rm -f "$ASSETS/PPSSPP.zip"; echo "warning: PPSSPP.zip could not be fetched, it is left out of the APK"
+        fi ;;
+    *) echo "skip assets/packs/PPSSPP.zip: PPSSPP is not used on $PONIA_TARGET" ;;
+esac
 
 # ---- the compressed core pack ----
 # Every other core this ABI uses (the ones above are the small ones that stay as lib*.so) travels as ONE 7z (LZMA2) in

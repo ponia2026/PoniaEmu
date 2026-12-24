@@ -105,8 +105,12 @@ bool pack_present(const DataPack& p)
 {
     if (QFileInfo::exists(packs_dir() + QLatin1Char('/') + QLatin1String(p.file)))
         return true;
-#ifndef Q_OS_ANDROID
-    // A package of an earlier build carried the file itself
+#ifdef Q_OS_ANDROID
+    // The APK carries the pack in assets/packs; the player unpacks it from there the first time the core runs
+    if (QFileInfo::exists(QStringLiteral("assets:/packs/") + QLatin1String(p.file)))
+        return true;
+#else
+    // The installation package carries the pack in share/poniaemu/packs
     if (QFileInfo::exists(QCoreApplication::applicationDirPath() + QStringLiteral("/../share/poniaemu/packs/") + QLatin1String(p.file)))
         return true;
 #endif
