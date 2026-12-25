@@ -156,10 +156,7 @@ QString official_url(const ponia::CoreInfo& ci)
 {
     QString name = QString::fromLatin1(ci.dl_id ? ci.dl_id : ci.id);
 #ifndef Q_OS_ANDROID
-    // The buildbot calls the full MAME core "mame" on Linux (it is "mamearcade" on Android).
-    if (name == QLatin1String("mamearcade"))
-        name = QStringLiteral("mame");
-    // Likewise the Nintendo 64 core has no separate GLES build there; its single build is named without the suffix.
+    // The Nintendo 64 core has no separate GLES build on the Linux buildbot; its single build is named without the suffix.
     if (name == QLatin1String("mupen64plus_next_gles3"))
         name = QStringLiteral("mupen64plus_next");
 #endif
@@ -173,6 +170,11 @@ QString official_url(const ponia::CoreInfo& ci)
     const QString arch = QSysInfo::buildCpuArchitecture();
     const QString base = QStringLiteral("https://buildbot.libretro.com/nightly/");
 #ifdef Q_OS_ANDROID
+    // MAME is PoniaCore's arcade-only build on Android as well (the buildbot's is the 250 MB full one). It is in the APK's core pack;
+    // this download is only for an installation whose pack lost it.
+    if (name == QLatin1String("mamearcade"))
+        return QStringLiteral("https://github.com/ponia2026/PoniaCore/releases/download/cores-latest/mamearcade_libretro_android-")
+             + (arch == QLatin1String("arm64") ? QStringLiteral("arm64") : QStringLiteral("arm")) + QStringLiteral(".so.zip");
     const QString abi = arch == QLatin1String("arm64") ? QStringLiteral("arm64-v8a")
                       : arch == QLatin1String("arm") ? QStringLiteral("armeabi-v7a")
                       : arch == QLatin1String("x86_64") ? QStringLiteral("x86_64") : QStringLiteral("x86");

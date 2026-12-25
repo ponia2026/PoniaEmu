@@ -25,7 +25,14 @@ Sections parse(const QString& text);
 // Serialize with CRLF line endings (as PoniaMDM does); `header` is written first when not empty.
 QString dump(const Sections& sections, const QString& header);
 
-// Apply the field rules: drop `launch`, drop placeholder values, normalise dates and ratings.
+// A converted file written by an earlier version of this import, before the declared core was kept as `x-core`: converting its
+// source again adds what it lacks. A file someone else wrote (another header) or one that already has `x-core` is not touched.
+bool is_outdated_conversion(const QString& converted_text);
+
+// The Libretro core a launch command names, as a core id of this program ("mame" means full MAME, "mamearcade"); empty when none.
+QString declared_core(const QString& launch);
+
+// Apply the field rules: drop `launch` (the core it names is kept as `x-core`), drop placeholder values, normalise dates and ratings.
 // `warnings` receives one entry per value that could not be interpreted (kept or dropped as PoniaMDM does).
 Sections convert(const Sections& sections, QStringList* warnings = nullptr);
 

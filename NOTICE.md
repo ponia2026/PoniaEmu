@@ -48,10 +48,9 @@ Copyright notices in the original source files are retained as required by the G
   AGPL-3.0-or-later or a commercial license; PoniaEmu uses it under the AGPL-3.0-or-later option, which this program's GPL-3.0-or-later
   can be combined with. It is fetched by CMake at the release tag named in `src/backend/CMakeLists.txt` and linked as a library; its source is
   not part of this tree.
-- PoniaIdent answer pack (`poniaident-arcade.pidb`, release `pack-arcade-mame0289-r1` of the PoniaIdent repository), embedded in the
-  program when the build could fetch it. It holds facts (set names, titles, file names, sizes and CRC32 values) taken from MAME 0.289 and from
-  the MAME 2003-Plus list of the libretro-database, and is licensed CC BY-SA 4.0. The terms and the attribution text are in `PACK-LICENSE.md` and
-  `ATTRIBUTION.md` of that release; they apply to the pack only, not to the rest of the program.
+- Platform index generated from MAME 0.289 (`mame -listxml`), GPL-2.0-or-later: https://github.com/mamedev/mame/tree/mame0289
+  It is `dat/index/romset_to_sourcefile.tsv` of PoniaIdent, embedded in the program at build time. It holds facts only (romset names and
+  the driver file each belongs to; no ROM lists, CRC values or titles) and no FBNeo data. The GPL-2.0 text is in `doc/MAME-COPYING.txt`.
 
 ## Trademarks
 

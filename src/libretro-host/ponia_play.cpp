@@ -1926,12 +1926,22 @@ int ponia_play(int argc, char** argv) {
         std::vector<std::string> alt;
         const std::string sk0 = ponia::resolve_system(system_name);
         const std::string sk = sk0.empty() ? system_name : sk0;
-        // Only cores that are installed are tried; the one that is running is skipped. Full MAME is last: nobody gets it by default any more.
-        if (sk == "mame") alt = {"mame2003_plus", "fbneo", "mame2010", "mamearcade"};
+        // Only cores that are installed are tried; the one that is running is skipped. The current MAME (mamearcade) reads the same
+        // romset generation as FBNeo, so it comes before the old MAME cores.
+        if (sk == "mame") alt = {"mamearcade", "fbneo", "mame2003_plus", "mame2010"};
         else if (sk == "pico8") alt = {"retro8"};
-        else if (sk == "fbneo" || sk == "neogeo" || sk == "cps1" || sk == "cps2") alt = {"mame2003_plus", "mame2010", "mamearcade"};
-        if (!try_cores.empty() && try_next > 0)   // the frontend's own order replaces the built-in guesses
+        else if (sk == "fbneo" || sk == "neogeo" || sk == "cps1" || sk == "cps2") alt = {"mamearcade", "mame2003_plus", "mame2010"};
+        if (!try_cores.empty() && try_next > 0) {
+            // The frontend's own order comes first; the built-in guesses it does not name stay behind it, so a short list (only the
+            // declared core) still has somewhere to fall back to
+            std::vector<std::string> builtin;
+            builtin.swap(alt);
             alt.assign(try_cores.begin() + std::min(try_next, try_cores.size()), try_cores.end());
+            for (const std::string& id : builtin) {
+                if (std::find(try_cores.begin(), try_cores.end(), id) == try_cores.end())
+                    alt.push_back(id);
+            }
+        }
         size_t ai = 0;
         bool missing_files = false;   // the core took the content but complained about files it needs
         bool any_missing = false;     // ... at least once, so the final verdict is "the romset does not fit", not "no core"

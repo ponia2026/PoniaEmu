@@ -10,7 +10,7 @@
 # Environment:
 #   DIST_DIR         where the pack is written (default dist)
 #   BUILD_DIR        work folder (default build-cores-<arch>)
-#   PACK_MAX_KB      leave out the cores bigger than this (default 60000: the full MAME core is about 250 MB and stays a download)
+#   PACK_MAX_KB      leave out the cores bigger than this (default 60000)
 #
 # Pack: dist/PoniaCores_v<version>_linux-<arch>.tar.xz holding lib/poniaemu/cores/*_libretro.so, relative to the installation
 # prefix, so it unpacks the same way as the program package. Cores are separate programs and do not link Qt, so one pack
@@ -57,26 +57,23 @@ while read -r core source license kb; do
     fi
     case "$source" in
         poniacore) file=${core}_libretro_${TARGET}.so.zip; url=$CORES_URL/$file ;;
-        buildbot)  name=$core
-                   [ "$name" = mamearcade ] && name=mame   # the Linux buildbot names the full MAME core "mame"
-                   file=${name}_libretro.so.zip
+        buildbot)  file=${core}_libretro.so.zip
                    url=https://buildbot.libretro.com/nightly/linux/$BB/latest/$file ;;
         *) echo "skip     $core (source $source is not a Linux source)"; continue ;;
     esac
     echo "download $core ($kb kB)"
     curl -fsSL --retry 3 -o "$BUILD/dl/$file" "$url"
     unzip -o -q "$BUILD/dl/$file" -d "$CORE_DIR"
-    # the buildbot core "mame" is kept under the name the program asks for
-    [ "$core" = mamearcade ] && [ -f "$CORE_DIR/mame_libretro.so" ] && mv -f "$CORE_DIR/mame_libretro.so" "$CORE_DIR/mamearcade_libretro.so"
     [ -f "$CORE_DIR/${core}_libretro.so" ] || { echo "$core: ${core}_libretro.so is not in the archive" >&2; exit 1; }
     echo "$core $license" >> "$BUILD/included.txt"
 done < "$BUILD/cores.txt"
 
 say "Optional cores"
-# Not every system uses these by default, but PoniaIdent names them as the first or the next core to try for the romsets they know (the
-# old MAME cores), so a core it can recommend has to be on the device. Full MAME is not one of them: it is too big and only adds a handful
-# of romsets. A core that cannot be had for this target is left out with a warning instead of failing the whole pack.
-for core in ${EXTRA_CORES:-mame2003_plus mame2010}; do
+# Not every system uses these by default, but a collection may declare them (a Pegasus pack's launch command) and PoniaIdent names them as
+# cores to fall back on, so a core it can recommend has to be on the device: the old MAME cores, and PoniaCore's arcade-only mamearcade where
+# no system brought it (32-bit, where the default MAME is mame2003_plus). Only PoniaCore's mamearcade can be had: the buildbot has no core of
+# that name on Linux. A core that cannot be had for this target is left out with a warning instead of failing the whole pack.
+for core in ${EXTRA_CORES:-mame2003_plus mame2010 mamearcade}; do
     if [ -f "$CORE_DIR/${core}_libretro.so" ]; then   # a system of this target already brought it
         echo "have     $core"
         continue

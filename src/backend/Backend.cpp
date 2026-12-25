@@ -785,7 +785,7 @@ void Backend::onProcessLaunchFailed()
 
 void Backend::onProcessFinished()
 {
-    // The frontend is up (again): load PoniaIdent's answer pack in the background for the next arcade game. It is let go when a game starts.
+    // The frontend is up (again): make sure PoniaIdent's platform index is loaded for the next arcade game (a no-op once it is).
     IdentService::instance().preload();
     m_screen_released = false;
     m_game_running_for_prefetch = false;

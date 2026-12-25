@@ -70,21 +70,16 @@ void test_Systems::core_for_system()
     QCOMPARE(core_on(T64, "atari5200"), QStringLiteral("a5200"));
     QCOMPARE(core_on(T64, "atari7800"), QStringLiteral("prosystem"));
     QCOMPARE(core_on(T64, "fbneo"), QStringLiteral("fbneo"));
-    // Full MAME (375 MB unpacked) is nobody's default any more: FBNeo recognises almost every romset it would
-    QCOMPARE(core_on(T64, "mame"), QStringLiteral("fbneo"));
-    QCOMPARE(core_on(ponia::Target::LinuxX64, "mame"), QStringLiteral("fbneo"));
-    QCOMPARE(core_on(ponia::Target::AndroidV8a, "mame"), QStringLiteral("fbneo"));
+    // MAME on 64-bit targets: PoniaCore's arcade-only build of the current MAME
+    QCOMPARE(core_on(T64, "mame"), QStringLiteral("mamearcade"));
+    QCOMPARE(core_on(ponia::Target::LinuxX64, "mame"), QStringLiteral("mamearcade"));
+    QCOMPARE(core_on(ponia::Target::AndroidV8a, "mame"), QStringLiteral("mamearcade"));
     // 32-bit ARM, Linux and Android: the lighter mame2003_plus
     QCOMPARE(core_on(ponia::Target::LinuxArm32, "mame"), QStringLiteral("mame2003_plus"));
     QCOMPARE(core_on(ponia::Target::AndroidV7a, "mame"), QStringLiteral("mame2003_plus"));
-    // so no target packs or downloads it on its own
-    for (ponia::Target t : { ponia::Target::LinuxX64, ponia::Target::LinuxArm64, ponia::Target::LinuxArm32,
-                             ponia::Target::AndroidV8a, ponia::Target::AndroidV7a }) {
-        int n = 0;
-        const ponia::SystemCore* systems = ponia::system_table(n);
-        for (int i = 0; i < n; ++i)
-            QVERIFY2(ponia::core_for_system_on(t, systems[i].sys) != "mamearcade", systems[i].sys);
-    }
+    // on Linux it comes from PoniaCore, never from the buildbot (whose full MAME is about 250 MB)
+    for (ponia::Target t : { ponia::Target::LinuxX64, ponia::Target::LinuxArm64, ponia::Target::LinuxArm32 })
+        QVERIFY(ponia::from_poniacore_on(t, "mamearcade"));
     // every matching core must be registered in the core table so the first download can find it
     for (const char* sys : { "atari5200", "atari7800" }) {
         const std::string cid = ponia::core_for_system_on(T64, sys);

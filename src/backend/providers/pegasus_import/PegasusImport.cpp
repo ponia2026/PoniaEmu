@@ -207,12 +207,57 @@ QString dump(const Sections& sections, const QString& header)
     return out.join(QLatin1String("\r\n")) + QLatin1String("\r\n");
 }
 
+bool is_outdated_conversion(const QString& converted_text)
+{
+    QString text = converted_text;
+    if (text.startsWith(QChar(0xFEFF)))
+        text.remove(0, 1);
+    return text.startsWith(HEADER) && !text.contains(QLatin1String("\nx-core:"));
+}
+
+QString declared_core(const QString& launch)
+{
+    // "<name>_libretro" anywhere in the command (RetroArch's -L path, Android's -e LIBRETRO); the last one counts
+    static const QRegularExpression rx(QStringLiteral("([A-Za-z0-9_]+)_libretro"));
+    QString core;
+    auto it = rx.globalMatch(launch);
+    while (it.hasNext())
+        core = it.next().captured(1).toLower();
+    if (core.isEmpty())
+        return core;
+    // Only "mame" itself is full MAME; the cores named after a MAME version keep their names
+    if (core == QLatin1String("mame"))
+        return QStringLiteral("mamearcade");
+    if (core == QLatin1String("mupen64plus_next_gles3") || core == QLatin1String("mupen64plus_next_gles2"))
+        return QStringLiteral("mupen64plus_next");
+    return core;
+}
+
 Sections convert(const Sections& sections, QStringList* warnings)
 {
+    // The launch command is dropped (the player is chosen from the platform), but the core it names is what the pack's author
+    // tested the games with, so it is kept as `x-core`: a game without a launch of its own takes its collection's.
     Sections out;
     out.reserve(sections.size());
-    for (const auto& section : sections)
-        out.emplace_back(section.first, convert_pairs(section.second, warnings));
+    QString collection_core;
+    for (const auto& section : sections) {
+        Pairs pairs = convert_pairs(section.second, warnings);
+        QString core;
+        bool has_core = false;
+        for (const auto& kv : section.second) {
+            if (kv.first == QLatin1String("launch"))
+                core = declared_core(kv.second);
+            else if (kv.first == QLatin1String("x-core"))
+                has_core = true;
+        }
+        if (section.first == QLatin1String("collection"))
+            collection_core = core;
+        else if (core.isEmpty())
+            core = collection_core;
+        if (!core.isEmpty() && !has_core)
+            pairs.emplace_back(QStringLiteral("x-core"), core);
+        out.emplace_back(section.first, std::move(pairs));
+    }
     return out;
 }
 

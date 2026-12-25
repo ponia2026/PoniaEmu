@@ -31,7 +31,7 @@ inline const CoreInfo* core_table(int& n) {
         {"fbneo", nullptr, "Non-commercial", true, 16383},
         {"mame2003_plus", nullptr, "MAME Noncommercial", true, 9651},
         {"mame2010", nullptr, "MAME Noncommercial", true, 14930},
-        {"mamearcade", nullptr, "GPLv2+", false, 256938},   // full MAME (375 MB unpacked): no system uses it by default any more, it only recognises a handful of romsets that FBNeo and the old MAME cores do not; a user can still install it by hand
+        {"mamearcade", nullptr, "GPLv2+", false, 31000},   // the current MAME, arcade drivers only, built by PoniaCore (about 26 to 40 MB zipped per target, not the buildbot's 250 MB full build); the default for MAME on 64-bit targets
         {"mupen64plus_next", "mupen64plus_next_gles3", "GPLv2", false, 2150},
         {"pcsx_rearmed", nullptr, "GPLv2", false, 520},
         {"flycast", nullptr, "GPLv2", false, 4795},
@@ -109,7 +109,7 @@ inline const SystemCore* system_table(int& n) {
         {"fc", "fceumm"}, {"gb", "gambatte"}, {"gbc", "gambatte"}, {"gba", "mgba"}, {"nds", "melondsds"},
         {"sfc", "snes9x"}, {"genesis", "genesis_plus_gx"}, {"sms", "genesis_plus_gx"},
         {"pce", "mednafen_pce_fast"}, {"sgx", "mednafen_pce"}, {"neogeo", "fbneo"}, {"cps1", "fbneo"}, {"cps2", "fbneo"}, {"fbneo", "fbneo"},
-        {"mame", "fbneo"}, {"n64", "mupen64plus_next"}, {"ps1", "pcsx_rearmed"}, {"dc", "flycast"},
+        {"mame", "mamearcade"}, {"n64", "mupen64plus_next"}, {"ps1", "pcsx_rearmed"}, {"dc", "flycast"},
         {"gc", "dolphin"}, {"psp", "ppsspp"}, {"saturn", "yabasanshiro"}, {"atari2600", "stella"}, {"atari5200", "a5200"},
         {"atari7800", "prosystem"}, {"pico8", "fake08"}, {"apple2", "applewin"}, {"dos", "dosbox_pure"},
     };
@@ -123,7 +123,7 @@ inline const TargetRule* target_rules(int& n) {
     static const TargetRule T[] = {
         // 32-bit ARM Linux. The reference is a low-end quad-core Cortex-A17 class board: systems that are not smooth there are not offered.
         {Target::LinuxArm32, "nds",       "desmume2015",   "melonds has no ARM32 JIT; desmume2015 comes from PoniaCore"},
-        {Target::LinuxArm32, "mame",      "mame2003_plus", "full MAME does not fit the 32-bit address space; mame2003_plus comes from the buildbot"},
+        {Target::LinuxArm32, "mame",      "mame2003_plus", "the low-end reference board needs the light core; PoniaCore's mamearcade is packed too and runs when a collection declares it"},
         {Target::LinuxArm32, "n64",       "",              "not smooth enough; decide after testing on the reference board"},
         {Target::LinuxArm32, "dc",        "",              "not smooth enough; decide after testing on the reference board"},
         {Target::LinuxArm32, "psp",       "",              "not smooth enough; decide after testing on the reference board"},
@@ -131,8 +131,8 @@ inline const TargetRule* target_rules(int& n) {
         {Target::LinuxArm32, "gc",        "",              "no ARM32 JIT"},
         // 32-bit Android: Dolphin has no ARM32 JIT
         {Target::AndroidV7a, "gc",        "",              "no ARM32 JIT"},
-        // the same reason as on 32-bit Linux: the MAME of the 32-bit targets is the small mame2003_plus
-        {Target::AndroidV7a, "mame",      "mame2003_plus", "full MAME does not fit the 32-bit address space; mame2003_plus comes from the buildbot"},
+        // the same reason as on 32-bit Linux: the default MAME of the 32-bit targets is the light mame2003_plus
+        {Target::AndroidV7a, "mame",      "mame2003_plus", "the light core by default; PoniaCore's mamearcade is packed too and runs when a collection declares it"},
         // 64-bit Android uses melondsds (JIT, about 1.8x faster than melonds on a Cortex-A55); 32-bit Android has no JIT, so it keeps the smaller melonds
         {Target::AndroidV7a, "nds",       "melonds",       "melondsds has no ARM32 JIT; the smaller melonds is enough"},
     };
@@ -173,6 +173,9 @@ inline const PoniaCoreRow* poniacore_cores(int& n) {
         {Target::LinuxArm32, "dosbox_pure"},
         {Target::LinuxArm32, "applewin"},
         {Target::LinuxArm32, "desmume2015"},   // the buildbot has no ARMv7 build of it
+        {Target::LinuxX64,   "mamearcade"},   // arcade drivers only (the buildbot's full MAME is about 250 MB)
+        {Target::LinuxArm64, "mamearcade"},
+        {Target::LinuxArm32, "mamearcade"},
     };
     n = (int)(sizeof T / sizeof T[0]);
     return T;

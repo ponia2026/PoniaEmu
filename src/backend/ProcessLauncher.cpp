@@ -168,22 +168,42 @@ QString start_failure_message(QProcess::ProcessError error)
     }
 }
 
-// PoniaIdent's answer for an arcade ROM as player options (" --try-cores a,b,c"), empty when it has none. Either way the answer
-// pack is let go afterwards: the game that is about to start needs that memory more.
+// The core a game's metadata declares (`x-core`, kept by the Pegasus import from the pack's launch command): the game's own, else the
+// first collection's that has one. Empty when none does.
+QString declared_core(const model::Game& game)
+{
+    const auto core_of = [](const QVariantMap& extra) {
+        return extra.value(QStringLiteral("core")).toStringList().value(0).trimmed().toLower();
+    };
+    QString core = core_of(game.extraMap());
+    if (!core.isEmpty())
+        return core;
+    for (const model::Collection* coll : game.collectionsModel()->entries()) {
+        core = core_of(coll->extraMap());
+        if (!core.isEmpty())
+            return core;
+    }
+    return QString();
+}
+
+// The order of cores for an arcade ROM as player options (" --try-cores a,b,c"), empty when there is nothing to add: the declared core
+// first (L0), then PoniaIdent's platform index (L1).
 QString try_cores_option(const model::GameFile& file, const std::string& system_key)
 {
     QString option;
     const QFileInfo info = file.fileinfo();
     IdentService::Advice advice;
-    if (IdentService::instance().advise(info.absoluteFilePath(), system_key, QDir(info.absolutePath()).dirName(), advice)) {
+    if (IdentService::instance().advise(info.absoluteFilePath(), system_key, declared_core(*file.parentGame()), advice)) {
         QStringList ids;
         for (const std::string& core : advice.cores)
             ids << QString::fromStdString(core);
         option = QStringLiteral(" --try-cores ") + ids.join(QLatin1Char(','));
-        Log::info(LOGMSG("PoniaIdent: `%1` is the set `%2` (%3), cores to try: %4")
-            .arg(info.fileName(), advice.set, advice.confidence, ids.join(QStringLiteral(", "))));
+        Log::info(LOGMSG("PoniaIdent: `%1` (platform `%2`, %3), cores to try: %4")
+            .arg(info.fileName(),
+                 advice.platform.isEmpty() ? QStringLiteral("unknown") : advice.platform,
+                 advice.declared ? QStringLiteral("the collection declares the first one") : QStringLiteral("nothing declared"),
+                 ids.join(QStringLiteral(", "))));
     }
-    IdentService::instance().release();
     return option;
 }
 

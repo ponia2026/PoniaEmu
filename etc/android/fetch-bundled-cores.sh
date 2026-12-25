@@ -10,7 +10,7 @@
 # package (the license text still goes with it), and size is not either: 32-bit Android is not a weak platform.
 # One form: every core of the ABI, small or big (and mame2003_plus and mame2010 as extras), is in ONE 7z, assets/packs/Cores.7z, unpacked by
 # the app at the first start (see the end of this script). Only fake08 is a lib*.so, because the build makes it after this script has run.
-# Full MAME (mamearcade, 257 MB) is neither bundled nor offered by default: it recognises only a handful of romsets the other cores miss.
+# MAME (mamearcade) is PoniaCore's arcade-only build, packed near the end; the buildbot's 250 MB full build is never used.
 #
 # Usage: fetch-bundled-cores.sh [output dir]   default: src/app/platform/android/libs/arm64-v8a
 set -e
@@ -100,6 +100,19 @@ for core in fbneo snes9x genesis_plus_gx mame2003_plus flycast ppsspp dolphin me
         echo "warning: $core is not available for $ABI, left out of the pack"
     fi
 done
+# MAME: PoniaCore's arcade-only build of the current MAME (about 40 MB zipped), not the buildbot's 250 MB full one. It is the default
+# MAME of 64-bit Android, and on 32-bit Android it runs the collections that declare it (the default there stays mame2003_plus).
+case "$ABI" in arm64-v8a) PC_TARGET=android-arm64 ;; *) PC_TARGET=android-arm ;; esac
+if curl -fsSL -m 600 -o "$TMP/mamearcade.zip" \
+        "https://github.com/ponia2026/PoniaCore/releases/download/cores-latest/mamearcade_libretro_${PC_TARGET}.so.zip" \
+   && unzip -oq "$TMP/mamearcade.zip" -d "$TMP/mamearcade" && [ -f "$TMP/mamearcade/mamearcade_libretro.so" ]; then
+    mv "$TMP/mamearcade/mamearcade_libretro.so" "$PACK_DIR/mamearcade_libretro.so"
+    PACK_N=$((PACK_N + 1))
+    echo "pack: mamearcade $(wc -c < "$PACK_DIR/mamearcade_libretro.so") bytes"
+else
+    echo "warning: mamearcade is not available for $ABI, left out of the pack"
+fi
+
 rm -f "$ASSETS/Cores.7z"
 if [ "$PACK_N" -gt 0 ]; then
     [ -n "$SEVENZ" ] || { echo "7z is needed to make assets/packs/Cores.7z (package p7zip-full)" >&2; exit 1; }

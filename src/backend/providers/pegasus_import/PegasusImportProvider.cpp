@@ -50,8 +50,17 @@ void PegasusImportProvider::prepare(SearchContext& sctx)
     int converted = 0;
     for (const QString& dir_path : candidate_dirs(sctx.root_game_dirs())) {
         const QDir dir(dir_path);
-        if (!dir.exists(SRC_NAME) || dir.exists(DST_NAME))
+        if (!dir.exists(SRC_NAME))
             continue;
+        // A file converted before the declared core was kept: convert it again (below), but only when that adds a core, and keep the
+        // old file next to it in case someone had edited it
+        bool refresh = false;
+        if (dir.exists(DST_NAME)) {
+            QFile old(dir.filePath(DST_NAME));
+            if (!old.open(QIODevice::ReadOnly) || !::pegasus_import::is_outdated_conversion(QString::fromUtf8(old.readAll())))
+                continue;
+            refresh = true;
+        }
 
         const QString src_path = dir.filePath(SRC_NAME);
         QFile src(src_path);
@@ -66,6 +75,18 @@ void PegasusImportProvider::prepare(SearchContext& sctx)
             continue;
 
         const QString dst_path = dir.filePath(DST_NAME);
+        if (refresh) {
+            if (!content.contains(QLatin1String("\nx-core:")))
+                continue;   // no launch names a core: the old conversion is as good as a new one
+            const QString backup = dst_path + QStringLiteral(".bak");
+            QFile::remove(backup);
+            if (!QFile::copy(dst_path, backup)) {
+                Log::warning(display_name(), LOGMSG("Cannot keep a copy of `%1`, it is not converted again").arg(::pretty_path(dst_path)));
+                continue;
+            }
+            Log::info(display_name(), LOGMSG("`%1` was converted by an older version; converting again (the old file is kept as `%2`)")
+                .arg(::pretty_path(dst_path), ::pretty_path(backup)));
+        }
         QSaveFile dst(dst_path);
         const QByteArray bytes = content.toUtf8();
         if (!dst.open(QIODevice::WriteOnly) || dst.write(bytes) != bytes.size() || !dst.commit()) {

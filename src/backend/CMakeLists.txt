@@ -77,7 +77,7 @@ if(PONIA_ENABLE_IDENT)
     include(FetchContent)
     FetchContent_Declare(poniaident
         GIT_REPOSITORY https://github.com/ponia2026/PoniaIdent.git
-        GIT_TAG        v1.0.0-rc2   # d3c910d; rc1 lacks the full MAME switch, so it must not be used
+        GIT_TAG        v1.0.0-rc3   # 6f890cf; the first release with the platform index (L1), which is all this program uses
         SOURCE_SUBDIR  prototype)
     # The library has install rules of its own: `cmake --install` also puts libponiaident.a and its headers under the prefix. They do
     # not belong in this program's package; etc/release/build_linux.sh removes them after the install. (CMAKE_SKIP_INSTALL_RULES does
@@ -86,27 +86,17 @@ if(PONIA_ENABLE_IDENT)
     target_link_libraries(pegasus-backend PRIVATE poniaident)
     target_compile_definitions(pegasus-backend PRIVATE PONIA_WITH_IDENT)
 
-    # The answer pack (MAME 0.289 and MAME 2003-Plus facts, CC BY-SA 4.0, terms in PACK-LICENSE.md of that release) is not in this
-    # repository. It is fetched once into the build folder, checked against its SHA-256 and embedded as a resource.
-    set(PONIA_IDENT_PACK_URL "https://github.com/ponia2026/PoniaIdent/releases/download/pack-arcade-mame0289-r1/poniaident-arcade.pidb")
-    set(PONIA_IDENT_PACK_SHA256 "3d5f70eb476aa567c9862a224ae89024d18ec297082a01eed558b51f03c8b125")
-    set(PONIA_IDENT_PACK "${CMAKE_BINARY_DIR}/ident/poniaident-arcade.pidb")
-    if(NOT EXISTS "${PONIA_IDENT_PACK}")
-        file(DOWNLOAD "${PONIA_IDENT_PACK_URL}" "${PONIA_IDENT_PACK}"
-            EXPECTED_HASH SHA256=${PONIA_IDENT_PACK_SHA256}
-            TLS_VERIFY ON
-            STATUS PONIA_IDENT_PACK_STATUS)
-        list(GET PONIA_IDENT_PACK_STATUS 0 PONIA_IDENT_PACK_CODE)
-        if(NOT PONIA_IDENT_PACK_CODE EQUAL 0)
-            file(REMOVE "${PONIA_IDENT_PACK}")
-            message(WARNING "PoniaIdent answer pack not available (${PONIA_IDENT_PACK_STATUS}): this build will not identify ROMs")
-        endif()
-    endif()
-    if(EXISTS "${PONIA_IDENT_PACK}")
-        file(WRITE "${CMAKE_BINARY_DIR}/ident/poniaident_pack.qrc"
-            "<RCC>\n  <qresource prefix=\"/poniaident\">\n    <file alias=\"poniaident-arcade.pidb\">${PONIA_IDENT_PACK}</file>\n  </qresource>\n</RCC>\n")
-        target_sources(pegasus-backend PRIVATE "${CMAKE_BINARY_DIR}/ident/poniaident_pack.qrc")
-        target_compile_definitions(pegasus-backend PRIVATE PONIA_HAS_IDENT_PACK)
+    # The platform index (romset -> MAME driver file, 50k lines, about 1.5 MB, facts from MAME 0.289, GPL-2.0-or-later) is tracked in
+    # PoniaIdent's own repository, so the checkout above already has it. It is embedded as a resource (no download, no 15 MB answer pack:
+    # this program never opens an archive to identify it).
+    set(PONIA_IDENT_INDEX "${poniaident_SOURCE_DIR}/dat/index/romset_to_sourcefile.tsv")
+    if(EXISTS "${PONIA_IDENT_INDEX}")
+        file(WRITE "${CMAKE_BINARY_DIR}/ident/poniaident_index.qrc"
+            "<RCC>\n  <qresource prefix=\"/poniaident\">\n    <file alias=\"romset_to_sourcefile.tsv\">${PONIA_IDENT_INDEX}</file>\n  </qresource>\n</RCC>\n")
+        target_sources(pegasus-backend PRIVATE "${CMAKE_BINARY_DIR}/ident/poniaident_index.qrc")
+        target_compile_definitions(pegasus-backend PRIVATE PONIA_HAS_IDENT_INDEX)
+    else()
+        message(WARNING "PoniaIdent platform index not found (${PONIA_IDENT_INDEX}): this build will not identify ROMs")
     endif()
 endif()
 

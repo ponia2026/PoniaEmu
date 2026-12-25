@@ -19,7 +19,48 @@ private slots:
     void arcade_hack_folder();
     void arcade_other_packs_untouched();
     void empty_values_are_dropped();
+    void declared_core_is_kept();
 };
+
+void test_PegasusImport::declared_core_is_kept()
+{
+    QCOMPARE(pegasus_import::declared_core(QStringLiteral(
+        "am start -e LIBRETRO /data/data/com.retroarch.aarch64/cores/mamearcade_libretro_android.so -e CONFIGFILE x")),
+        QStringLiteral("mamearcade"));
+    // "mame" alone is full MAME; the cores named after a MAME version keep their names
+    QCOMPARE(pegasus_import::declared_core(QStringLiteral("retroarch.exe -L cores\\mame_libretro.dll \"{file.path}\"")),
+             QStringLiteral("mamearcade"));
+    QCOMPARE(pegasus_import::declared_core(QStringLiteral("-e LIBRETRO /x/mame2003_plus_libretro_android.so")),
+             QStringLiteral("mame2003_plus"));
+    QCOMPARE(pegasus_import::declared_core(QStringLiteral("-e LIBRETRO /x/mupen64plus_next_gles3_libretro_android.so")),
+             QStringLiteral("mupen64plus_next"));
+    QVERIFY(pegasus_import::declared_core(QStringLiteral("am start -e ROM {file.path}")).isEmpty());
+
+    // The collection's core goes to its games; a game's own launch wins
+    const QString text = QStringLiteral(
+        "collection:动作街机\n"
+        "launch: am start --user 0\n"
+        "  -e LIBRETRO /data/data/com.retroarch.aarch64/cores/mamearcade_libretro_android.so\n"
+        "\n"
+        "game: A\n"
+        "file: ddsomj.zip\n"
+        "\n"
+        "game: B\n"
+        "file: b.zip\n"
+        "launch: am start -e LIBRETRO /data/data/x/cores/fbneo_libretro_android.so\n");
+    const QString out = pegasus_import::convert_if_foreign(text, nullptr, QStringLiteral("MAME ACT"));
+    QVERIFY(out.contains(QLatin1String("collection: Arcade - MAME\r\n")));
+    QVERIFY(out.contains(QLatin1String("file: ddsomj.zip\r\nx-core: mamearcade\r\n")));
+    QVERIFY(out.contains(QLatin1String("file: b.zip\r\nx-core: fbneo\r\n")));
+    QVERIFY(!out.contains(QLatin1String("launch")));
+
+    // What an older import wrote is converted again; the new output, and files someone else wrote, are not
+    QVERIFY(!pegasus_import::is_outdated_conversion(out));
+    QString old = out;
+    old.remove(QStringLiteral("x-core: mamearcade\r\n")).remove(QStringLiteral("x-core: fbneo\r\n"));
+    QVERIFY(pegasus_import::is_outdated_conversion(old));
+    QVERIFY(!pegasus_import::is_outdated_conversion(QStringLiteral("collection: Arcade - MAME\r\ngame: A\r\nfile: a.zip\r\n")));
+}
 
 void test_PegasusImport::windows_pack()
 {
@@ -38,10 +79,12 @@ void test_PegasusImport::windows_pack()
         "\r\n"
         "collection: ATARI\r\n"
         "sort-by: 063\r\n"
+        "x-core: stella\r\n"
         "\r\n"
         "game: Pong\r\n"
         "file: Pong (USA).7z\r\n"
         "sort-by: 001\r\n"
+        "x-core: stella\r\n"
         "\r\n"));
 }
 
