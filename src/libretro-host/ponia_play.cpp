@@ -252,6 +252,7 @@ struct Frontend {
 // with an empty screen (FBNeo shows its own red error page), so the player has to notice it here, not by looking at the
 // picture. The text goes to the user in plain words; nothing is guessed from the video output.
 bool g_core_reported_missing_files = false;
+bool g_core_named_romset = false;   // set when FBNeo names the romset it is loading (see the load loop)
 
 bool looks_like_missing_files(const char* msg) {
     // Only the arcade cores word this in a way that cannot mean anything else: other cores print "... is required"
@@ -273,6 +274,8 @@ void log_cb(enum retro_log_level lvl, const char* fmt, ...) {
     va_list a; va_start(a, fmt); std::vsnprintf(msg, sizeof msg, fmt, a); va_end(a);
     if (looks_like_missing_files(msg))
         g_core_reported_missing_files = true;
+    if (std::strstr(msg, "Romset name:"))   // FBNeo: "[FBNeo] Romset name: primglex", printed only for a romset it knows
+        g_core_named_romset = true;
     plog("[core %s] %s", n[lvl & 3], msg);   // go through plog: only then does it reach logcat on Android
 }
 
@@ -1948,8 +1951,14 @@ int ponia_play(int argc, char** argv) {
         std::string staged_content;   // kept alive: gi.path may point into it
         for (;;) {
             g_core_reported_missing_files = false;
+            g_core_named_romset = false;
             const bool loaded = core.load_game(&gi);
-            missing_files = loaded && g_core_reported_missing_files;
+            // FBNeo takes a romset it does not know without a word and paints "Romset is unknown" instead of a game; it names
+            // every romset it does know while loading, so a silent load is a refusal as well.
+            const bool unknown_romset = loaded && F.core_name.find("fbneo") != std::string::npos && !g_core_named_romset;
+            if (unknown_romset)
+                plog("poniaplay: core %s does not know this romset\n", F.core_name.c_str());
+            missing_files = loaded && (g_core_reported_missing_files || unknown_romset);
             if (loaded && !missing_files)
                 break;
             if (missing_files) {
