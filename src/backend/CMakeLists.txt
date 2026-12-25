@@ -77,7 +77,7 @@ if(PONIA_ENABLE_IDENT)
     include(FetchContent)
     FetchContent_Declare(poniaident
         GIT_REPOSITORY https://github.com/ponia2026/PoniaIdent.git
-        GIT_TAG        v1.0.0-rc3   # 6f890cf; the first release with the platform index (L1), which is all this program uses
+        GIT_TAG        v1.0.0-rc5   # 2ce3a0d; the platform index (L1) with the romsets each romset needs, which is all this program uses
         SOURCE_SUBDIR  prototype)
     # The library has install rules of its own: `cmake --install` also puts libponiaident.a and its headers under the prefix. They do
     # not belong in this program's package; etc/release/build_linux.sh removes them after the install. (CMAKE_SKIP_INSTALL_RULES does
@@ -89,10 +89,16 @@ if(PONIA_ENABLE_IDENT)
     # The platform index (romset -> MAME driver file, 50k lines, about 1.5 MB, facts from MAME 0.289, GPL-2.0-or-later) is tracked in
     # PoniaIdent's own repository, so the checkout above already has it. It is embedded as a resource (no download, no 15 MB answer pack:
     # this program never opens an archive to identify it).
+    # The dependency table next to it (romset -> the other romsets it needs, from the same dat, about 0.8 MB) goes in when present.
     set(PONIA_IDENT_INDEX "${poniaident_SOURCE_DIR}/dat/index/romset_to_sourcefile.tsv")
+    set(PONIA_IDENT_DEPS "${poniaident_SOURCE_DIR}/dat/index/romset_dependencies.tsv")
     if(EXISTS "${PONIA_IDENT_INDEX}")
+        set(PONIA_IDENT_QRC_FILES "    <file alias=\"romset_to_sourcefile.tsv\">${PONIA_IDENT_INDEX}</file>\n")
+        if(EXISTS "${PONIA_IDENT_DEPS}")
+            string(APPEND PONIA_IDENT_QRC_FILES "    <file alias=\"romset_dependencies.tsv\">${PONIA_IDENT_DEPS}</file>\n")
+        endif()
         file(WRITE "${CMAKE_BINARY_DIR}/ident/poniaident_index.qrc"
-            "<RCC>\n  <qresource prefix=\"/poniaident\">\n    <file alias=\"romset_to_sourcefile.tsv\">${PONIA_IDENT_INDEX}</file>\n  </qresource>\n</RCC>\n")
+            "<RCC>\n  <qresource prefix=\"/poniaident\">\n${PONIA_IDENT_QRC_FILES}  </qresource>\n</RCC>\n")
         target_sources(pegasus-backend PRIVATE "${CMAKE_BINARY_DIR}/ident/poniaident_index.qrc")
         target_compile_definitions(pegasus-backend PRIVATE PONIA_HAS_IDENT_INDEX)
     else()

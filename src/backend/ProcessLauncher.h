@@ -69,6 +69,7 @@ private:
     QProcess* m_process;
     bool m_waiting_after_teardown;
     bool m_running_player = false;   // the running process is the built-in player, whose exit codes have a meaning
+    QStringList m_missing_romsets;   // romsets the game needs that were found nowhere (PoniaIdent), named if the game does not start
 
     std::function<bool()> m_before_start;
     bool m_has_pending = false;

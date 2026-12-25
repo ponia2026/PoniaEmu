@@ -11,6 +11,7 @@
 #pragma once
 
 #include <QString>
+#include <QStringList>
 
 #include <string>
 #include <vector>
@@ -34,6 +35,16 @@ public:
     // the FBNeo family starts with FBNeo, and MAME starts with what the index says.
     // False when there is nothing to add: not an arcade system, or neither a declaration nor a romset the index knows.
     bool advise(const QString& archive_path, const std::string& system_key, const QString& declared_core, Advice& out);
+
+    // The other romsets an arcade game needs to start (a parent, a bios, a device set), looked up by name only.
+    struct Needs {
+        QStringList elsewhere;   // archives found in another folder of the collection: the player must be told about them
+        QStringList missing;     // romset names found nowhere: what the person playing is told when the game does not start
+    };
+    // Looks for each needed `<name>.zip` / `.7z` next to the game, in the Ponia.Roms/BIOS folder (what the player already
+    // sees), then in the other folders one level below the folder that holds the game's folder. Only file names are compared,
+    // no archive is opened; the listing of those other folders is kept for a few minutes. False when nothing is needed.
+    bool needs(const QString& archive_path, Needs& out);
 
 private:
     IdentService();

@@ -119,8 +119,14 @@ QString processerror_to_string(QProcess::ProcessError error)
 
 // What the person playing should read when the built-in player stops with one of its exit codes (see ponia_play.cpp).
 // Empty = nothing to tell.
-QString player_exit_message(int exitcode)
+QString player_exit_message(int exitcode, const QStringList& missing_romsets = {})
 {
+    // The game was refused and PoniaIdent knows what it needs that is not there: name it instead of the general text
+    if (exitcode == 42 && !missing_romsets.isEmpty()) {
+        return QCoreApplication::translate("ProcessLauncher",
+            "This game also needs %1, which was not found. Put %1 (.zip or .7z) next to the game or into the Ponia.Roms/BIOS folder, then try again.")
+            .arg(missing_romsets.join(QStringLiteral(", ")));
+    }
     switch (exitcode) {
         // Every text says what happened and what the person can do about it; there is no place to pick or install a core by hand,
         // so none of them sends the person there.
@@ -207,6 +213,24 @@ QString try_cores_option(const model::GameFile& file, const std::string& system_
     return option;
 }
 
+// The romsets an arcade game needs that are kept in another folder of the collection, as player options (" --dep \"path\"" each);
+// the ones found nowhere go to `missing`, so a failed start can name them.
+QString needed_romsets_option(const model::GameFile& file, const std::string& system_key, QStringList& missing)
+{
+    const bool arcade = system_key == "mame" || system_key == "fbneo" || system_key == "neogeo"
+                     || system_key == "cps1" || system_key == "cps2";
+    if (!arcade)
+        return QString();
+    IdentService::Needs needs;
+    if (!IdentService::instance().needs(file.fileinfo().absoluteFilePath(), needs))
+        return QString();
+    missing = needs.missing;
+    QString option;
+    for (const QString& path : needs.elsewhere)
+        option += QStringLiteral(" --dep \"") + path + QLatin1Char('"');
+    return option;
+}
+
 #ifdef Q_OS_ANDROID
 QString pretty_android_exception(const QString& error)
 {
@@ -277,6 +301,7 @@ void ProcessLauncher::onLaunchRequested(const model::GameFile* q_gamefile)
 
     const model::GameFile& gamefile = *q_gamefile;
     const model::Game& game = *gamefile.parentGame();
+    m_missing_romsets.clear();
 
     QString launch_cmd_str = game.launchCmd();
     // No launch command given: known systems automatically use the built-in Libretro player (decided by the collection short name/name)
@@ -316,7 +341,8 @@ void ProcessLauncher::onLaunchRequested(const model::GameFile* q_gamefile)
             else
                 launch_cmd_str = QStringLiteral("poniaplay --system ") + QString::fromStdString(key)
                                + QStringLiteral(" --content \"{file.path}\"")
-                               + try_cores_option(gamefile, key);
+                               + try_cores_option(gamefile, key)
+                               + needed_romsets_option(gamefile, key, m_missing_romsets);
         }
     }
 
@@ -485,7 +511,7 @@ void ProcessLauncher::onAndroidReturned()
             QFile::remove(path);
             if (code != 0) {
                 Log::warning(LOGMSG("The built-in player has finished with error code %1").arg(code));
-                const QString text = player_exit_message(code);
+                const QString text = player_exit_message(code, m_missing_romsets);
                 if (!text.isEmpty())
                     emit playerStoppedWithProblem(text);
             }
@@ -562,7 +588,7 @@ void ProcessLauncher::onProcessFinished(int exitcode, QProcess::ExitStatus exits
             else
                 Log::warning(LOGMSG("The external program has finished with error code %1").arg(exitcode));
             if (m_running_player && exitcode != 0) {
-                const QString text = player_exit_message(exitcode);
+                const QString text = player_exit_message(exitcode, m_missing_romsets);
                 if (!text.isEmpty())
                     emit playerStoppedWithProblem(text);
             }

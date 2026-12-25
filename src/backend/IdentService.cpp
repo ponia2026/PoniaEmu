@@ -11,9 +11,66 @@
 #include <QFile>
 #endif
 
+#include <QDateTime>
+#include <QDir>
+#include <QFileInfo>
+#include <QHash>
+
 #include <algorithm>
 #include <mutex>
 #include <thread>
+
+
+namespace {
+// Romset archives (`name.zip` / `name.7z`) of the folders one level below `root`, by lower-case romset name. Kept for a few minutes:
+// listing every folder of a collection on each launch would be slow on an SD card. Used on the main thread only.
+const QHash<QString, QString>& archives_below(const QString& root)
+{
+    struct Listing { QDateTime at; QHash<QString, QString> files; };
+    static QHash<QString, Listing> cache;
+    Listing& entry = cache[root];
+    const QDateTime now = QDateTime::currentDateTimeUtc();
+    if (entry.at.isValid() && entry.at.secsTo(now) < 300)
+        return entry.files;
+    entry.files.clear();
+    entry.at = now;
+    const QStringList filters { QStringLiteral("*.zip"), QStringLiteral("*.7z") };
+    for (const QFileInfo& dir : QDir(root).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+        for (const QFileInfo& file : QDir(dir.absoluteFilePath()).entryInfoList(filters, QDir::Files)) {
+            const QString name = file.completeBaseName().toLower();
+            if (!entry.files.contains(name))
+                entry.files.insert(name, file.absoluteFilePath());
+        }
+    }
+    return entry.files;
+}
+
+// The archive of `name` directly in `dir`, or an empty string
+QString archive_in(const QString& dir, const QString& name)
+{
+    for (const QString& ext : { QStringLiteral(".zip"), QStringLiteral(".7z") }) {
+        const QString path = dir + QLatin1Char('/') + name + ext;
+        if (QFileInfo::exists(path))
+            return path;
+    }
+    return QString();
+}
+
+// The Ponia.Roms/BIOS folder the player uses for this game (the same search as find_bios_dir in the player), or an empty string
+QString bios_dir_for(const QString& game_dir)
+{
+    QDir dir(game_dir);
+    for (int i = 0; i < 6; ++i) {
+        if (dir.dirName() == QLatin1String("Ponia.Roms") && QFileInfo(dir.filePath(QStringLiteral("BIOS"))).isDir())
+            return dir.filePath(QStringLiteral("BIOS"));
+        if (QFileInfo(dir.filePath(QStringLiteral("Ponia.Roms/BIOS"))).isDir())
+            return dir.filePath(QStringLiteral("Ponia.Roms/BIOS"));
+        if (!dir.cdUp())
+            break;
+    }
+    return QString();
+}
+} // namespace
 
 
 struct IdentService::Impl {
@@ -67,6 +124,12 @@ struct IdentService::Impl {
             else {
                 pending_log = "platform index loaded: " + std::to_string(count) + " romsets";
                 loaded = true;
+                QFile deps(QStringLiteral(":/poniaident/romset_dependencies.tsv"));
+                if (deps.open(QIODevice::ReadOnly)) {
+                    const QByteArray text = deps.readAll();
+                    const std::size_t lines = index.load_dependencies_text(std::string(text.constData(), std::size_t(text.size())));
+                    pending_log += ", " + std::to_string(lines) + " dependencies";
+                }
             }
         }
 #else
@@ -154,4 +217,57 @@ bool IdentService::advise(const QString& archive_path, const std::string& system
 #endif
     // Only a declaration or the index make an answer: FBNeo alone is what the player does anyway
     return !out.cores.empty() && (out.declared || !out.platform.isEmpty());
+}
+
+bool IdentService::needs(const QString& archive_path, Needs& out)
+{
+    out = Needs();
+#ifdef PONIA_WITH_IDENT
+    std::vector<poniaident::Dependency> deps;
+    {
+        std::lock_guard<std::mutex> lock(m->mutex);
+        if (!m->loaded && !m->missing)
+            m->load();
+        m->flush_log();
+        if (!m->loaded)
+            return false;
+        deps = m->index.dependencies(archive_path.toUtf8().toStdString());
+    }
+    if (deps.empty())
+        return false;
+
+    const QFileInfo game(archive_path);
+    const QString game_dir = game.absolutePath();
+    const QString bios = bios_dir_for(game_dir);
+    QDir root(game_dir);
+    const bool has_root = root.cdUp();
+    for (const poniaident::Dependency& dep : deps) {
+        const QString name = QString::fromStdString(dep.name);
+        // What the player already sees: the game's own folder and the BIOS folder (with its per-core subfolders)
+        if (!archive_in(game_dir, name).isEmpty())
+            continue;
+        if (!bios.isEmpty() && (!archive_in(bios, name).isEmpty() || !archive_in(bios + QStringLiteral("/fbneo"), name).isEmpty()
+                                || !archive_in(bios + QStringLiteral("/mame2003-plus"), name).isEmpty()))
+            continue;
+        const QString other = has_root ? archives_below(root.absolutePath()).value(name.toLower()) : QString();
+        if (!other.isEmpty()) {
+            out.elsewhere << other;
+            continue;
+        }
+        // A parent is often not needed at all (a non-merged set holds its parent's files), so only a bios or a device set that is
+        // nowhere is worth naming to the person playing
+        if (dep.kind != "parent")
+            out.missing << name;
+    }
+    if (!out.elsewhere.isEmpty() || !out.missing.isEmpty()) {
+        Log::info(LOGMSG("PoniaIdent: `%1` needs romsets kept elsewhere: %2; found nowhere: %3")
+            .arg(game.fileName(),
+                 out.elsewhere.isEmpty() ? QStringLiteral("-") : out.elsewhere.join(QStringLiteral(", ")),
+                 out.missing.isEmpty() ? QStringLiteral("-") : out.missing.join(QStringLiteral(", "))));
+    }
+    return !out.elsewhere.isEmpty() || !out.missing.isEmpty();
+#else
+    Q_UNUSED(archive_path);
+    return false;
+#endif
 }

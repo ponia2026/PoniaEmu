@@ -113,23 +113,33 @@ inline int sync_bios(const std::string& bios_dir, const std::string& system_dir)
 }
 
 // The BIOS of mame2003_plus must be in the same directory as the game zip (rompath = the directory of the game). Games are often on a read-only SD card where nothing can be added,
-// so stage_dir gets "a link to the game + links to all BIOS zips", and the path of the game link is returned for the core. Returns an empty string on failure (the original path is used).
-inline std::string stage_mame_content(const std::string& content, const std::string& bios_dir, const std::string& stage_dir) {
+// so stage_dir gets "a link to the game + links to all BIOS archives", and the path of the game link is returned for the core. Returns an empty string on failure (the original path is used).
+// `deps`: archives of other romsets the game needs that the frontend found elsewhere in the collection (a device set kept in another folder).
+inline bool is_romset_archive(const std::string& name) { return bios_detail::ends_with_ci(name, ".zip") || bios_detail::ends_with_ci(name, ".7z"); }
+
+inline std::string stage_mame_content(const std::string& content, const std::string& bios_dir, const std::string& stage_dir,
+                                      const std::vector<std::string>& deps = {}) {
     using namespace bios_detail;
-    if (bios_dir.empty() || !ends_with_ci(content, ".zip")) return std::string();
+    if ((bios_dir.empty() && deps.empty()) || !ends_with_ci(content, ".zip")) return std::string();
     mkdir_p(stage_dir);
     for (const std::string& name : list_dir(stage_dir)) ::unlink((stage_dir + "/" + name).c_str());   // rebuilt every time, so nothing of the previous game stays
     int n = 0;
-    // First put in all zips of the directory of the game (clones of a merged romset need their parent in the same directory), then the BIOS (on a name clash the BIOS wins)
+    // First put in all archives of the directory of the game (clones of a merged romset need their parent in the same directory), then the
+    // dependencies found elsewhere, then the BIOS (on a name clash the later one wins)
     for (const std::string& name : list_dir(parent_of(content))) {
         const std::string s = parent_of(content) + "/" + name;
-        if (ends_with_ci(name, ".zip") && !is_dir(s)) n += link_one(s, stage_dir + "/" + name) ? 1 : 0;
+        if (is_romset_archive(name) && !is_dir(s)) n += link_one(s, stage_dir + "/" + name) ? 1 : 0;
     }
-    for (const std::string& sub : {std::string(), std::string("/mame2003-plus"), std::string("/fbneo")})
-        for (const std::string& name : list_dir(bios_dir + sub)) {
-            const std::string s = bios_dir + sub + "/" + name;
-            if (ends_with_ci(name, ".zip") && !is_dir(s)) n += link_one(s, stage_dir + "/" + name) ? 1 : 0;
-        }
+    for (const std::string& s : deps) {
+        const size_t sl = s.find_last_of('/');
+        if (is_romset_archive(s) && !is_dir(s)) n += link_one(s, stage_dir + "/" + s.substr(sl == std::string::npos ? 0 : sl + 1)) ? 1 : 0;
+    }
+    if (!bios_dir.empty())
+        for (const std::string& sub : {std::string(), std::string("/mame2003-plus"), std::string("/fbneo")})
+            for (const std::string& name : list_dir(bios_dir + sub)) {
+                const std::string s = bios_dir + sub + "/" + name;
+                if (is_romset_archive(name) && !is_dir(s)) n += link_one(s, stage_dir + "/" + name) ? 1 : 0;
+            }
     const size_t sl = content.find_last_of('/');
     const std::string dst = stage_dir + "/" + content.substr(sl == std::string::npos ? 0 : sl + 1);
     return link_one(content, dst) ? dst : std::string();

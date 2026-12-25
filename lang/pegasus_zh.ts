@@ -806,6 +806,10 @@ in the following directories:</source>
         <translation>这款游戏的文件和 PoniaEmu 能运行的版本对不上（缺了部分文件，或来自不同版本）。请换成完整且版本相符的游戏文件后再试。</translation>
     </message>
     <message>
+        <source>This game also needs %1, which was not found. Put %1 (.zip or .7z) next to the game or into the Ponia.Roms/BIOS folder, then try again.</source>
+        <translation>这款游戏还需要 %1，但找不到。请把 %1（.zip 或 .7z）放到游戏旁边或 Ponia.Roms/BIOS 文件夹，然后再试。</translation>
+    </message>
+    <message>
         <source>The game could not be started: PoniaEmu could not find or run the program that runs it. Reinstall PoniaEmu, then try again.</source>
         <translation>无法启动游戏：PoniaEmu 找不到或无法运行负责运行它的程序。请重新安装 PoniaEmu 后再试。</translation>
     </message>

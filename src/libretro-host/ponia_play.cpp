@@ -1692,6 +1692,7 @@ int ponia_play(int argc, char** argv) {
     std::string core_path, system_name;
     std::vector<std::string> cores_dirs;
     std::string bios_arg;
+    std::vector<std::string> dep_paths;   // --dep P (repeatable)
     std::vector<std::string> try_cores;   // --try-cores a,b,c: core ids in the order to try them (the frontend's answer from PoniaIdent)
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
@@ -1713,6 +1714,7 @@ int ponia_play(int argc, char** argv) {
         else if (a == "--system-dir") F.system_dir = next();
         else if (a == "--save-dir") F.save_dir = next();
         else if (a == "--bios-dir") bios_arg = next();
+        else if (a == "--dep") dep_paths.push_back(next());   // repeatable: an archive of another romset the game needs (found by the frontend)
         else if (a == "--debug-input") F.debug_input = true;
         else if (a == "--no-zerocopy") F.zc_off = true;   // A/B test: force the old read-back present path
         else if (a == "--sharpen") F.sharpen = (float)std::atof(next().c_str());   // 0=off, try 0.3~0.8
@@ -1756,10 +1758,18 @@ int ponia_play(int argc, char** argv) {
         if (!bios.empty()) {
             const int n = ponia::sync_bios(bios, F.system_dir);
             plog("poniaplay: BIOS folder %s -> %s (%d files)\n", bios.c_str(), F.system_dir.c_str(), n);
-            if (core_path.find("mame") != std::string::npos) {   // mame2003_plus / mamearcade: the BIOS must be in the same directory as the game
-                const std::string staged = ponia::stage_mame_content(F.content_path, bios, F.save_dir + "/.biosroms");
-                if (!staged.empty()) { plog("poniaplay: MAME content staged at %s\n", staged.c_str()); F.content_path = staged; }
-            }
+        }
+        // Romsets the game needs that sit in another folder of the collection: FBNeo looks for them in system/fbneo, the MAME cores
+        // next to the game (the staging below)
+        for (const std::string& dep : dep_paths) {
+            const size_t sl = dep.find_last_of('/');
+            const std::string name = dep.substr(sl == std::string::npos ? 0 : sl + 1);
+            if (ponia::bios_detail::link_one(dep, F.system_dir + "/fbneo/" + name))
+                plog("poniaplay: needed romset %s linked\n", dep.c_str());
+        }
+        if (core_path.find("mame") != std::string::npos) {   // mame2003_plus / mamearcade: the BIOS must be in the same directory as the game
+            const std::string staged = ponia::stage_mame_content(F.content_path, bios, F.save_dir + "/.biosroms", dep_paths);
+            if (!staged.empty()) { plog("poniaplay: MAME content staged at %s\n", staged.c_str()); F.content_path = staged; }
         }
     }
     // A few cores register "old-style options" whose first value is not the real default (by the old convention the first one = the default); fix it here by core name; --option has priority
@@ -1995,13 +2005,11 @@ int ponia_play(int argc, char** argv) {
             // spaces: the same thing the earlier block does, which only ran for the first core.
             if (np.find("mame") != std::string::npos && F.content_path.find("/.biosroms/") == std::string::npos) {
                 const std::string bios = ponia::find_bios_dir(F.content_path, bios_arg);
-                if (!bios.empty()) {
-                    staged_content = ponia::stage_mame_content(F.content_path, bios, F.save_dir + "/.biosroms");
-                    if (!staged_content.empty()) {
-                        plog("poniaplay: MAME content staged at %s\n", staged_content.c_str());
-                        F.content_path = staged_content;
-                        gi.path = F.content_path.c_str();
-                    }
+                staged_content = ponia::stage_mame_content(F.content_path, bios, F.save_dir + "/.biosroms", dep_paths);
+                if (!staged_content.empty()) {
+                    plog("poniaplay: MAME content staged at %s\n", staged_content.c_str());
+                    F.content_path = staged_content;
+                    gi.path = F.content_path.c_str();
                 }
             }
             core.set_environment(env_cb); core.init();
