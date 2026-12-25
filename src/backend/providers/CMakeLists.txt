@@ -52,6 +52,7 @@ function(pegasus_add_provider)
 endfunction()
 
 
+add_subdirectory(emuelec_import)
 add_subdirectory(pegasus_favorites)
 add_subdirectory(pegasus_import)
 add_subdirectory(pegasus_media)

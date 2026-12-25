@@ -1,0 +1,9 @@
+pegasus_add_provider(
+    SOURCES
+        EmuelecImport.cpp
+        EmuelecImport.h
+        EmuelecImportProvider.cpp
+        EmuelecImportProvider.h
+    PLATFORMS
+        ALL
+)

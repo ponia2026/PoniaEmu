@@ -22,6 +22,7 @@
 #include "parsers/SettingsFile.h"
 
 #include "providers/pegasus_favorites/Favorites.h"
+#include "providers/emuelec_import/EmuelecImportProvider.h"
 #include "providers/pegasus_import/PegasusImportProvider.h"
 #include "providers/pegasus_media/MediaProvider.h"
 #include "providers/pegasus_metadata/PegasusProvider.h"
@@ -78,6 +79,8 @@ std::vector<std::unique_ptr<providers::Provider>> create_providers()
         MKENTRY(media::MediaProvider)
         // Listed second in the data source settings; its work is done in prepare(), before any metadata file is read
         MKENTRY(pegasus_import::PegasusImportProvider)
+        // EmuELEC / EmulationStation drives: also done in prepare(), before any metadata file is read
+        MKENTRY(emuelec_import::EmuelecImportProvider)
 
         // Make sure these come last as they never add new games
         MKENTRY(favorites::Favorites)
