@@ -11,7 +11,10 @@ namespace pegasus_import {
 
 // Converts the metadata of game packs made for another Pegasus setup (launch commands for RetroArch on Windows or
 // Android) into metadata.ponia.txt, right when the folder is scanned. The original metadata.pegasus.txt is left as it is.
-// A folder that already has a metadata.ponia.txt (written by PoniaMDM, by this provider or by hand) is not touched.
+// As PoniaIdent's METADATA.md says, only a metadata.ponia.txt this program wrote is written again. That is one whose "# generator:"
+// line names PoniaEmu, or one an earlier version of this import wrote before the line existed (is_old_import): it is rewritten with
+// the generator line, so from then on it says who wrote it (the old file is kept as .bak). One written by another program or by hand
+// is not touched.
 class PegasusImportProvider : public Provider {
     Q_OBJECT
 

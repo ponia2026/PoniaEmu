@@ -29,6 +29,11 @@
 #include "types/AssetType.h"
 #include "utils/PathTools.h"
 
+#ifdef PONIA_WITH_IDENT
+#include <poniaident/metadata.h>
+#endif
+
+#include <QFile>
 #include <QFileInfo>
 #include <QDir>
 #include <QUrl>
@@ -36,6 +41,30 @@
 
 namespace {
 constexpr size_t ISSUE_LOG_LIMIT = 100;
+
+// "<app> <version> [<mode>]" of the file's "# generator:" line (PoniaIdent METADATA.md), or an empty string when it has none.
+// Only the comment lines at the top of the file are looked at.
+QString generator_of(const QString& path)
+{
+#ifdef PONIA_WITH_IDENT
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return QString();
+    QByteArray head = file.read(8192);
+    if (head.startsWith("\xEF\xBB\xBF"))   // a byte order mark is not part of the first comment line
+        head.remove(0, 3);
+    poniaident::GeneratorMark mark;
+    if (!poniaident::find_generator(std::string(head.constData(), std::size_t(head.size())), mark))
+        return QString();
+    QString out = QString::fromStdString(mark.app) + QLatin1Char(' ') + QString::fromStdString(mark.version);
+    if (!mark.mode.empty())
+        out += QLatin1Char(' ') + QString::fromStdString(mark.mode);
+    return out;
+#else
+    Q_UNUSED(path);
+    return QString();
+#endif
+}
 
 QStringList tokenize_by_comma(const QString& str)
 {
@@ -460,6 +489,10 @@ bool Metadata::apply_extra_entry_maybe(ParserState& ps, const metafile::Entry& e
     for (const QString& value : entry.values)
         values.append(value);
 
+    // The collection block's default core of this file, for the games that follow it (see apply_entry)
+    if (!ps.cur_game && key == QLatin1String("core-default"))
+        ps.collection_core_default = values;
+
     extra_map.insert(std::move(key), std::move(values));
     return true;
 }
@@ -529,6 +562,13 @@ void Metadata::apply_entry(ParserState& ps, const metafile::Entry& entry, Search
         ps.cur_game = sctx.create_game();
         ps.cur_game->setTitle(first_line_of(ps, entry));
         ps.cur_game->setLaunchCmdBasedir(ps.dir.path());
+        // The core fields of the Ponia metadata (PoniaIdent METADATA.md) are read per game: the collection block's default is
+        // copied into the game (collections of the same name from several files merge into one, and one file's default must not
+        // reach the games of another), and so is whether the file names the program that wrote it
+        if (!ps.collection_core_default.isEmpty())
+            ps.cur_game->extraMapMut().insert(QStringLiteral("core-default"), ps.collection_core_default);
+        if (ps.has_generator)
+            ps.cur_game->extraMapMut().insert(QStringLiteral("ponia-generator"), QStringList(ps.generator));
 
         // Add to the ones found so far
         for (model::Collection* const coll : ps.all_colls)
@@ -572,6 +612,8 @@ std::vector<FileFilter> Metadata::apply_metafile(const QString& metafile_path, S
     }
 #endif
     ParserState ps(metafile_path, base_dir);
+    ps.generator = generator_of(metafile_path);
+    ps.has_generator = !ps.generator.isEmpty();
 
     const auto on_error = [&](const metafile::Error& error){
         print_error(ps, error);

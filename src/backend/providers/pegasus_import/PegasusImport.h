@@ -25,14 +25,28 @@ Sections parse(const QString& text);
 // Serialize with CRLF line endings (as PoniaMDM does); `header` is written first when not empty.
 QString dump(const Sections& sections, const QString& header);
 
-// A converted file written by an earlier version of this import, before the declared core was kept as `x-core`: converting its
-// source again adds what it lacks. A file someone else wrote (another header) or one that already has `x-core` is not touched.
-bool is_outdated_conversion(const QString& converted_text);
+// The program named by the "# generator:" line among the comment lines at the top of a metadata file (PoniaIdent METADATA.md),
+// e.g. "PoniaEmu" or "PoniaMDM"; empty when there is none. A program rewrites only the files it wrote.
+QString generator_of(const QString& text);
 
-// The Libretro core a launch command names, as a core id of this program ("mame" means full MAME, "mamearcade"); empty when none.
+// `content` (which starts with HEADER) with "# generator: <generator>" as its second line.
+QString with_generator(const QString& content, const QString& generator);
+
+// True for a file an earlier version of this import wrote, before the generator line existed: the Ponia header, no generator line,
+// and no `files:` list (PoniaMDM lists the files of every collection it writes; this import never did). Such a file is converted again.
+bool is_old_import(const QString& text);
+
+// `new_text` with what may have been added to `old_text` by another program kept, game by game (matched by `file`): its
+// `x-core-tested` lines, and, when `keep_core`, an `x-core` the new text does not set (a core a person confirmed). `keep_core` is
+// false for a file without a generator line, whose `x-core` may only have been a declaration.
+QString carry_over(const QString& old_text, const QString& new_text, bool keep_core);
+
+// The Libretro core a launch command names, as a core id of this program; empty when none. The command is read by PoniaIdent's
+// core_from_launch ("mame" is the current MAME, "mamearcade"; FB Alpha and FBA are fbneo; a year-versioned MAME keeps its name).
 QString declared_core(const QString& launch);
 
-// Apply the field rules: drop `launch` (the core it names is kept as `x-core`), drop placeholder values, normalise dates and ratings.
+// Apply the field rules: drop `launch` (the core a game's own launch names is kept as `x-core`, the collection's as `x-core-default`
+// with the source `pegasus-collection`), drop placeholder values, normalise dates and ratings.
 // `warnings` receives one entry per value that could not be interpreted (kept or dropped as PoniaMDM does).
 Sections convert(const Sections& sections, QStringList* warnings = nullptr);
 

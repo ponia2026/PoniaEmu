@@ -20,6 +20,9 @@ private slots:
     void arcade_other_packs_untouched();
     void empty_values_are_dropped();
     void declared_core_is_kept();
+    void generator_line();
+    void old_imports_are_recognised();
+    void runs_are_carried_over();
 };
 
 void test_PegasusImport::declared_core_is_kept()
@@ -35,8 +38,11 @@ void test_PegasusImport::declared_core_is_kept()
     QCOMPARE(pegasus_import::declared_core(QStringLiteral("-e LIBRETRO /x/mupen64plus_next_gles3_libretro_android.so")),
              QStringLiteral("mupen64plus_next"));
     QVERIFY(pegasus_import::declared_core(QStringLiteral("am start -e ROM {file.path}")).isEmpty());
+    // As PoniaIdent reads it: FB Alpha is fbneo, and the first core of the command counts
+    QCOMPARE(pegasus_import::declared_core(QStringLiteral("-e LIBRETRO /x/fbalpha2012_libretro_android.so")), QStringLiteral("fbneo"));
+    QCOMPARE(pegasus_import::declared_core(QStringLiteral("-L a/mame2010_libretro.so -L b/fbneo_libretro.so")), QStringLiteral("mame2010"));
 
-    // The collection's core goes to its games; a game's own launch wins
+    // A game's own launch is a core chosen for it (x-core), the collection's is a default (x-core-default, with its source)
     const QString text = QStringLiteral(
         "collection:动作街机\n"
         "launch: am start --user 0\n"
@@ -50,16 +56,58 @@ void test_PegasusImport::declared_core_is_kept()
         "launch: am start -e LIBRETRO /data/data/x/cores/fbneo_libretro_android.so\n");
     const QString out = pegasus_import::convert_if_foreign(text, nullptr, QStringLiteral("MAME ACT"));
     QVERIFY(out.contains(QLatin1String("collection: Arcade - MAME\r\n")));
-    QVERIFY(out.contains(QLatin1String("file: ddsomj.zip\r\nx-core: mamearcade\r\n")));
+    QVERIFY(out.contains(QLatin1String("x-core-default: mamearcade pegasus-collection\r\n")));
+    QVERIFY(out.contains(QLatin1String("file: ddsomj.zip\r\n\r\n")));
     QVERIFY(out.contains(QLatin1String("file: b.zip\r\nx-core: fbneo\r\n")));
     QVERIFY(!out.contains(QLatin1String("launch")));
+}
 
-    // What an older import wrote is converted again; the new output, and files someone else wrote, are not
-    QVERIFY(!pegasus_import::is_outdated_conversion(out));
-    QString old = out;
-    old.remove(QStringLiteral("x-core: mamearcade\r\n")).remove(QStringLiteral("x-core: fbneo\r\n"));
-    QVERIFY(pegasus_import::is_outdated_conversion(old));
-    QVERIFY(!pegasus_import::is_outdated_conversion(QStringLiteral("collection: Arcade - MAME\r\ngame: A\r\nfile: a.zip\r\n")));
+void test_PegasusImport::generator_line()
+{
+    const QString content = pegasus_import::convert_if_foreign(QStringLiteral(
+        "collection: FC\nlaunch: retroarch -L fceumm_libretro.dll \"{file.path}\"\n\ngame: A\nfile: a.nes\n"));
+    const QString marked = pegasus_import::with_generator(content, QStringLiteral("PoniaEmu 2.0.0 pegasus-import"));
+    QVERIFY(marked.startsWith(pegasus_import::HEADER + QStringLiteral("\r\n# generator: PoniaEmu 2.0.0 pegasus-import\r\n")));
+    QCOMPARE(pegasus_import::generator_of(marked), QStringLiteral("PoniaEmu"));
+    // A copy in the app folder starts with its source folder, also a comment line
+    QCOMPARE(pegasus_import::generator_of(QStringLiteral("# source-dir: /x\n") + marked), QStringLiteral("PoniaEmu"));
+    QVERIFY(pegasus_import::generator_of(content).isEmpty());
+    QVERIFY(pegasus_import::generator_of(QStringLiteral("collection: FC\n# generator: PoniaEmu 2.0.0\n")).isEmpty());
+}
+
+void test_PegasusImport::old_imports_are_recognised()
+{
+    const QString content = pegasus_import::convert_if_foreign(QStringLiteral(
+        "collection: FC\nlaunch: retroarch -L fceumm_libretro.dll \"{file.path}\"\n\ngame: A\nfile: a.nes\n"));
+    // An earlier version of this import: the header, no generator line, no files list
+    QVERIFY(pegasus_import::is_old_import(content));
+    QVERIFY(pegasus_import::is_old_import(QString(QChar(0xFEFF)) + content));
+    QVERIFY(!pegasus_import::is_old_import(pegasus_import::with_generator(content, QStringLiteral("PoniaEmu 2.0.0 pegasus-import"))));
+    // PoniaMDM lists the files of its collections; a file without the header is someone else's
+    QVERIFY(!pegasus_import::is_old_import(pegasus_import::HEADER + QStringLiteral("\r\n\r\ncollection: FC\r\nfiles:\r\n  a.nes\r\n")));
+    QVERIFY(!pegasus_import::is_old_import(QStringLiteral("collection: FC\r\ngame: A\r\nfile: a.nes\r\n")));
+}
+
+void test_PegasusImport::runs_are_carried_over()
+{
+    const QString fresh = pegasus_import::with_generator(pegasus_import::convert_if_foreign(QStringLiteral(
+        "collection: FC\nlaunch: retroarch -L fceumm_libretro.dll \"{file.path}\"\n\n"
+        "game: A\nfile: a.nes\n\ngame: B\nfile: b.nes\n")), QStringLiteral("PoniaEmu 2.0.0 pegasus-import"));
+    // What another program added: runs of A, and a core a person confirmed for B
+    const QString old = fresh
+        + QStringLiteral("game: A\r\nfile: a.nes\r\nx-core-tested:\r\n  fceumm windows-x64 ok 2026-12-26\r\n\r\n")
+        + QStringLiteral("game: B\r\nfile: b.nes\r\nx-core: nestopia\r\n\r\n");
+    const QString kept = pegasus_import::carry_over(old, fresh, true);
+    QVERIFY(kept.startsWith(pegasus_import::HEADER + QStringLiteral("\r\n# generator: PoniaEmu 2.0.0 pegasus-import\r\n")));
+    QVERIFY(kept.contains(QLatin1String("file: a.nes\r\nx-core-tested:\r\n  fceumm windows-x64 ok 2026-12-26\r\n")));
+    QVERIFY(kept.contains(QLatin1String("file: b.nes\r\nx-core: nestopia\r\n")));
+    // From a file without a generator line, x-core may have been a declaration: only the runs are kept
+    const QString unnamed = pegasus_import::carry_over(QString(old).remove(QStringLiteral("# generator: PoniaEmu 2.0.0 pegasus-import\r\n")),
+                                                       fresh, false);
+    QVERIFY(unnamed.contains(QLatin1String("fceumm windows-x64 ok 2026-12-26")));
+    QVERIFY(!unnamed.contains(QLatin1String("x-core: nestopia")));
+    // Nothing added: the text is the same
+    QCOMPARE(pegasus_import::carry_over(fresh, fresh, true), fresh);
 }
 
 void test_PegasusImport::windows_pack()
@@ -79,12 +127,11 @@ void test_PegasusImport::windows_pack()
         "\r\n"
         "collection: ATARI\r\n"
         "sort-by: 063\r\n"
-        "x-core: stella\r\n"
+        "x-core-default: stella pegasus-collection\r\n"
         "\r\n"
         "game: Pong\r\n"
         "file: Pong (USA).7z\r\n"
         "sort-by: 001\r\n"
-        "x-core: stella\r\n"
         "\r\n"));
 }
 

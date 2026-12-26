@@ -22,6 +22,7 @@
 
 #include <QDir>
 #include <QString>
+#include <QStringList>
 #include <QRegularExpression>
 
 namespace metafile { struct Entry; }
@@ -47,6 +48,10 @@ struct ParserState {
     std::vector<FileFilter> filters;
     std::vector<model::Collection*> all_colls;
     size_t found_issues = 0;
+    // The program that wrote the file (its "# generator:" line, PoniaIdent METADATA.md), and the collection block's x-core-default
+    QString generator;
+    bool has_generator = false;
+    QStringList collection_core_default;
 
     // `base_dir`: the folder the paths of the file are relative to, when that is not the folder the file is in
     explicit ParserState(const QString&, const QString& base_dir = QString());

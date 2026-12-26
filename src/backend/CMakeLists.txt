@@ -77,7 +77,7 @@ if(PONIA_ENABLE_IDENT)
     include(FetchContent)
     FetchContent_Declare(poniaident
         GIT_REPOSITORY https://github.com/ponia2026/PoniaIdent.git
-        GIT_TAG        v1.0.0-rc5   # 2ce3a0d; the platform index (L1) with the romsets each romset needs, which is all this program uses
+        GIT_TAG        v1.0.0-rc8   # cbae24b; L0 + L1 through resolve_core, the metadata core fields (METADATA.md), the romsets each romset needs
         SOURCE_SUBDIR  prototype)
     # The library has install rules of its own: `cmake --install` also puts libponiaident.a and its headers under the prefix. They do
     # not belong in this program's package; etc/release/build_linux.sh removes them after the install. (CMAKE_SKIP_INSTALL_RULES does

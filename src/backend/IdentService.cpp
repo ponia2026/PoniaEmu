@@ -6,7 +6,10 @@
 #include "Log.h"
 
 #ifdef PONIA_WITH_IDENT
+#include <poniaident/core_choice.h>
+#include <poniaident/metadata.h>
 #include <poniaident/platform.h>
+#include <poniaident/resolve.h>
 
 #include <QFile>
 #endif
@@ -180,42 +183,100 @@ void IdentService::preload()
 #endif
 }
 
-bool IdentService::advise(const QString& archive_path, const std::string& system_key, const QString& declared_core, Advice& out)
+namespace {
+#ifdef PONIA_WITH_IDENT
+// The build this program is, in PoniaIdent's names: L3 runs are read for it
+poniaident::Target this_target()
+{
+#if defined(Q_OS_ANDROID) && defined(__aarch64__)
+    return poniaident::Target::AndroidV8a;
+#elif defined(Q_OS_ANDROID)
+    return poniaident::Target::AndroidV7a;
+#elif defined(Q_OS_WIN)
+    return poniaident::Target::WindowsX64;
+#elif defined(__aarch64__)
+    return poniaident::Target::LinuxArm64;
+#elif defined(__arm__)
+    return poniaident::Target::LinuxArm32;
+#else
+    return poniaident::Target::LinuxX64;
+#endif
+}
+#endif
+} // namespace
+
+bool IdentService::advise(const QString& archive_path, const std::string& system_key, const GameCores& fields, Advice& out)
 {
     // Which systems this applies to: MAME's own, and the FBNeo family
     const bool fbneo_family = system_key == "fbneo" || system_key == "neogeo" || system_key == "cps1" || system_key == "cps2";
     if (system_key != "mame" && !fbneo_family)
         return false;
-
-    // L0 comes first: the core the collection's own launch command named (kept by the Pegasus import as `x-core`). Without one, a
-    // collection of the FBNeo family is taken at its word and starts with FBNeo.
     out = Advice();
-    const std::string first = !declared_core.isEmpty() ? declared_core.toStdString() : fbneo_family ? std::string("fbneo") : std::string();
-    if (!first.empty()) {
-        out.cores.push_back(first);
-        out.declared = !declared_core.isEmpty();
-    }
 
 #ifdef PONIA_WITH_IDENT
-    // L1 adds the cores to fall back on (or the whole order when nothing was declared), from the archive's file name
+    // L0: the core fields of the game's metadata, read as PoniaIdent's METADATA.md defines them
+    poniaident::MetadataFields game;
+    if (!fields.core.isEmpty())
+        game.emplace_back("x-core", fields.core.toStdString());
+    if (!fields.core_default.isEmpty())
+        game.emplace_back("x-core-default", fields.core_default.toStdString());
+    if (!fields.core_tested.isEmpty())
+        game.emplace_back("x-core-tested", fields.core_tested.toStdString());
+    poniaident::MetadataCores cores = poniaident::metadata_cores({}, game, fields.has_generator);
+    out.declared = cores.declared;
+    // A collection of the FBNeo family that names no core has its system's default (PoniaIdent's system table: FBNeo) as a default
+    // only: a driver rule of the index can replace it. MAME's own system gets none here, the platform index orders it.
+    const std::string system_default = fbneo_family ? poniaident::default_core_for_system(system_key, this_target()) : std::string();
+    if (!cores.declared && !system_default.empty()) {
+        cores.declared = true;
+        cores.declaration.core = system_default;
+        cores.declaration.source = "metadata-default";
+        cores.declaration.confidence = "low";
+    }
+    for (const std::string& line : cores.problems)
+        Log::warning(QStringLiteral("PoniaIdent"), LOGMSG("x-core-tested line not understood: `%1`").arg(QString::fromStdString(line)));
+
     std::lock_guard<std::mutex> lock(m->mutex);   // waits for the worker thread when it is still reading the index
     if (!m->loaded && !m->missing)
         m->load();
     m->flush_log();
+
+    poniaident::ResolveInput in;
+    in.path = archive_path.toUtf8().toStdString();
+    in.target = this_target();
+    // The game's own runs are L3: only then is the answer allowed to go that far (no results file is loaded)
+    in.max_layer = cores.tested.empty() ? poniaident::Layer::L1 : poniaident::Layer::L3;
+    in.allow_full_mame = true;   // every build of this program ships mamearcade
+    if (cores.declared)
+        in.declaration = &cores.declaration;
+    in.tested = cores.tested;
     if (m->loaded) {
-        const poniaident::Platform& platform = m->index.classify(archive_path.toUtf8().toStdString());
-        if (platform.known) {
+        const poniaident::Platform& platform = m->index.classify(in.path);
+        in.platform = &platform;
+        if (platform.known)
             out.platform = QString::fromStdString(platform.platform);
-            for (const std::string& core : platform.cores) {
-                if (std::find(out.cores.begin(), out.cores.end(), core) == out.cores.end())
-                    out.cores.push_back(core);
-            }
-        }
     }
+    const poniaident::Resolution r = poniaident::resolve_core(in);
+    for (const poniaident::ResolvedCore& option : r.options) {
+        if (!option.core.empty() && std::find(out.cores.begin(), out.cores.end(), option.core) == out.cores.end())
+            out.cores.push_back(option.core);
+    }
+    if (out.cores.empty() && cores.declared)
+        out.cores.push_back(cores.declaration.core);
+    out.confidence = QString::fromStdString(r.confidence);
+    out.decided_by = QString::fromLatin1(poniaident::layer_name(r.decided_by));
+    out.reason = QString::fromStdString(r.reason);
 #else
+    // Without PoniaIdent: the core the game names, else the one its collection names, else FBNeo for its family
     Q_UNUSED(archive_path);
+    const QString first = !fields.core.isEmpty() ? fields.core : fields.core_default.section(QLatin1Char(' '), 0, 0);
+    out.declared = !first.isEmpty();
+    if (out.declared)
+        out.cores.push_back(first.toStdString());
+    else if (fbneo_family)
+        out.cores.push_back("fbneo");
 #endif
-    // Only a declaration or the index make an answer: FBNeo alone is what the player does anyway
+    // Only the metadata or the index make an answer: FBNeo alone is what the player does anyway
     return !out.cores.empty() && (out.declared || !out.platform.isEmpty());
 }
 

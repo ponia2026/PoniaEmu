@@ -265,7 +265,8 @@ QString core_id(const QString& emuelec_core)
     return ::pegasus_import::declared_core(core + QStringLiteral("_libretro"));
 }
 
-QString convert_system(const QString& system_dir, const QString& gamelist, const QString& system_core, QStringList* warnings)
+QString convert_system(const QString& system_dir, const QString& gamelist, const QString& system_default,
+                       const QHash<QString, QString>& game_cores, QStringList* warnings)
 {
     const QDir dir(system_dir);
     const QString folder = dir.dirName();
@@ -309,7 +310,7 @@ QString convert_system(const QString& system_dir, const QString& gamelist, const
             || (arcade && arcade_bios().contains(stem_of(base).toLower())))
             continue;
         e.file = rel;
-        e.core = core_id(g.value(QStringLiteral("core")));
+        e.core = core_id(game_cores.value(rel));
 
         const std::pair<const char*, QString> fields[] = {
             {"developer", g.value(QStringLiteral("developer"))},
@@ -376,7 +377,9 @@ QString convert_system(const QString& system_dir, const QString& gamelist, const
     for (const Entry& e : entries)
         groups[{e.platform, e.hack}].push_back(&e);
 
-    const QString core = core_id(system_core);
+    // "<core> <source>": the core as a core id of this program, its source as it is
+    const QString default_core = core_id(system_default.section(QLatin1Char(' '), 0, 0));
+    const QString default_source = system_default.section(QLatin1Char(' '), 1).trimmed();
     ::pegasus_import::Sections sections;
     for (auto& group : groups) {
         const QString& key = group.first.first;
@@ -401,6 +404,10 @@ QString convert_system(const QString& system_dir, const QString& gamelist, const
         files.removeDuplicates();
         files.sort();
         head.emplace_back(QStringLiteral("files"), QLatin1Char('\n') + files.join(QLatin1Char('\n')));
+        // The system's default, in the collection block: the metadata reader gives it to the games of this file only
+        if (!default_core.isEmpty())
+            head.emplace_back(QStringLiteral("x-core-default"),
+                              default_source.isEmpty() ? default_core : default_core + QLatin1Char(' ') + default_source);
         sections.emplace_back(QStringLiteral("collection"), std::move(head));
 
         std::stable_sort(games.begin(), games.end(), [](const Entry* a, const Entry* b) {
@@ -420,11 +427,8 @@ QString convert_system(const QString& system_dir, const QString& gamelist, const
             pairs.insert(pairs.end(), e->pairs.begin(), e->pairs.end());
             if (p)
                 pairs.emplace_back(QStringLiteral("x-system"), p->merged ? QString::fromLatin1(p->merged) : key.toLower());
-            // Written on every game, as Pegasus Import does: folders of one platform merge into one card, so a collection's own core
-            // would also reach the games of the other folders
-            const QString game_core = e->core.isEmpty() ? core : e->core;
-            if (!game_core.isEmpty())
-                pairs.emplace_back(QStringLiteral("x-core"), game_core);
+            if (!e->core.isEmpty())
+                pairs.emplace_back(QStringLiteral("x-core"), e->core);
             pairs.insert(pairs.end(), e->assets.begin(), e->assets.end());
             sections.emplace_back(QStringLiteral("game"), std::move(pairs));
         }

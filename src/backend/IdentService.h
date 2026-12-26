@@ -4,10 +4,11 @@
 // The frontend's door to PoniaIdent (https://github.com/ponia2026/PoniaIdent, pulled in by CMake, never copied into this tree):
 // "which core should run this arcade romset, and which ones next if it refuses".
 //
-// Only the platform layer (L1) is used: the answer comes from the archive's file name and a small index (romset -> MAME driver file)
-// that is built into the program, so no archive is opened and the answer takes microseconds. The order of cores is a starting order
-// from platform rules, not a verification; the player moves on to the next core when one refuses the game.
-// In a build without PoniaIdent, or without the index, every call says "nothing to add" and the launch stays what it was.
+// The answer is PoniaIdent's resolve_core: L0 is what the game's metadata says (its core fields, read by metadata_cores() as
+// PoniaIdent's METADATA.md defines them), L1 the archive's file name against a small index (romset -> MAME driver file) built into
+// the program, and, when the game carries its own runs (x-core-tested), L3 for this game alone. No archive is opened. The order is
+// a starting order, not a verification; the player moves on to the next core when one refuses the game.
+// In a build without PoniaIdent, or without the index, the declared core alone is used and the launch stays what it was.
 #pragma once
 
 #include <QString>
@@ -21,7 +22,18 @@ public:
     struct Advice {
         std::vector<std::string> cores;  // core ids, best first; the player tries them in this order
         QString platform;                // the driver the romset belongs to (for the log), e.g. "capcom/cps2"; empty when unknown
-        bool declared = false;           // the first core is the one the collection declared
+        bool declared = false;           // the metadata names a core for this game or its collection
+        QString confidence;              // how sure the first core is: high | medium | low | none
+        QString decided_by;              // the layer that decided the first core: L0 | L1 | L3
+        QString reason;                  // PoniaIdent's sentence on why (for the log)
+    };
+
+    // The core fields of one game's metadata (PoniaIdent METADATA.md), as the metadata reader kept them
+    struct GameCores {
+        QString core;             // x-core: a core chosen for this game
+        QString core_default;     // x-core-default of the game, or of its collection block
+        QString core_tested;      // x-core-tested: one run per line, "<core> <target> ok|fails [<date>]"
+        bool has_generator = false;   // the file names the program that wrote it ("# generator:" line)
     };
 
     static IdentService& instance();
@@ -30,11 +42,10 @@ public:
     void preload();
     bool ready() const;
 
-    // `system_key`: the system the frontend decided on (ponia_systems.h). `declared_core`: the core the game's collection names (L0, the
-    // `x-core` field), which is tried first; the platform index (L1) only adds the cores to fall back on. Without a declaration, a system of
-    // the FBNeo family starts with FBNeo, and MAME starts with what the index says.
-    // False when there is nothing to add: not an arcade system, or neither a declaration nor a romset the index knows.
-    bool advise(const QString& archive_path, const std::string& system_key, const QString& declared_core, Advice& out);
+    // `system_key`: the system the frontend decided on (ponia_systems.h); only arcade systems get an answer. Without any core field, a
+    // system of the FBNeo family has FBNeo as its default (a default only: a driver rule of the index can replace it).
+    // False when there is nothing to add: not an arcade system, or neither a core field nor a romset the index knows.
+    bool advise(const QString& archive_path, const std::string& system_key, const GameCores& fields, Advice& out);
 
     // The other romsets an arcade game needs to start (a parent, a bios, a device set), looked up by name only.
     struct Needs {

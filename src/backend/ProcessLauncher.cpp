@@ -174,41 +174,52 @@ QString start_failure_message(QProcess::ProcessError error)
     }
 }
 
-// The core a game's metadata declares (`x-core`, kept by the Pegasus import from the pack's launch command): the game's own, else the
-// first collection's that has one. Empty when none does.
-QString declared_core(const model::Game& game)
+// The core fields of a game's metadata (PoniaIdent METADATA.md), as the metadata reader kept them: x-core, x-core-tested and the
+// generator mark of the game, x-core-default of the game (the reader copies its file's collection default into it), else of a collection.
+// An older file may have x-core in its collection block only: without a generator line that is a default anyway.
+IdentService::GameCores game_cores(const model::Game& game)
 {
-    const auto core_of = [](const QVariantMap& extra) {
-        return extra.value(QStringLiteral("core")).toStringList().value(0).trimmed().toLower();
+    const auto first_of = [](const QVariantMap& extra, const char* key) {
+        return extra.value(QString::fromLatin1(key)).toStringList().value(0).trimmed();
     };
-    QString core = core_of(game.extraMap());
-    if (!core.isEmpty())
-        return core;
-    for (const model::Collection* coll : game.collectionsModel()->entries()) {
-        core = core_of(coll->extraMap());
-        if (!core.isEmpty())
-            return core;
+    const QVariantMap& extra = game.extraMap();
+    IdentService::GameCores out;
+    out.core = first_of(extra, "core").toLower();
+    out.core_default = first_of(extra, "core-default");
+    out.core_tested = extra.value(QStringLiteral("core-tested")).toStringList().join(QLatin1Char('\n')).trimmed();
+    out.has_generator = extra.contains(QStringLiteral("ponia-generator"));
+    if (out.core_default.isEmpty()) {
+        for (const model::Collection* coll : game.collectionsModel()->entries()) {
+            out.core_default = first_of(coll->extraMap(), "core-default");
+            if (out.core_default.isEmpty())
+                out.core_default = first_of(coll->extraMap(), "core");
+            if (!out.core_default.isEmpty())
+                break;
+        }
     }
-    return QString();
+    return out;
 }
 
-// The order of cores for an arcade ROM as player options (" --try-cores a,b,c"), empty when there is nothing to add: the declared core
-// first (L0), then PoniaIdent's platform index (L1).
+// The order of cores for an arcade ROM as player options (" --try-cores a,b,c"), empty when there is nothing to add: PoniaIdent's
+// resolve_core over the game's metadata (L0, and L3 when the game carries its own runs) and the platform index (L1).
 QString try_cores_option(const model::GameFile& file, const std::string& system_key)
 {
     QString option;
     const QFileInfo info = file.fileinfo();
     IdentService::Advice advice;
-    if (IdentService::instance().advise(info.absoluteFilePath(), system_key, declared_core(*file.parentGame()), advice)) {
+    if (IdentService::instance().advise(info.absoluteFilePath(), system_key, game_cores(*file.parentGame()), advice)) {
         QStringList ids;
         for (const std::string& core : advice.cores)
             ids << QString::fromStdString(core);
         option = QStringLiteral(" --try-cores ") + ids.join(QLatin1Char(','));
-        Log::info(LOGMSG("PoniaIdent: `%1` (platform `%2`, %3), cores to try: %4")
+        Log::info(LOGMSG("PoniaIdent: `%1` (platform `%2`, %3), cores to try: %4; %5 confidence, decided by %6: %7")
             .arg(info.fileName(),
                  advice.platform.isEmpty() ? QStringLiteral("unknown") : advice.platform,
-                 advice.declared ? QStringLiteral("the collection declares the first one") : QStringLiteral("nothing declared"),
-                 ids.join(QStringLiteral(", "))));
+                 advice.declared ? QStringLiteral("the metadata names a core") : QStringLiteral("nothing declared"),
+                 ids.join(QStringLiteral(", ")),
+                 advice.confidence.isEmpty() ? QStringLiteral("no") : advice.confidence,
+                 advice.decided_by.isEmpty() ? QStringLiteral("-") : advice.decided_by,
+                 advice.reason.isEmpty() ? QStringLiteral("-") : advice.reason));
     }
     return option;
 }

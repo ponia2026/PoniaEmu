@@ -3,7 +3,13 @@
 
 #include "PegasusImport.h"
 
+#ifdef PONIA_WITH_IDENT
+#include <poniaident/layout.h>
+#include <poniaident/metadata.h>
+#endif
+
 #include <QDate>
+#include <QHash>
 #include <QRegularExpression>
 #include <QSet>
 #include <QStringList>
@@ -207,27 +213,129 @@ QString dump(const Sections& sections, const QString& header)
     return out.join(QLatin1String("\r\n")) + QLatin1String("\r\n");
 }
 
-bool is_outdated_conversion(const QString& converted_text)
+QString generator_of(const QString& text)
 {
-    QString text = converted_text;
-    if (text.startsWith(QChar(0xFEFF)))
-        text.remove(0, 1);
-    return text.startsWith(HEADER) && !text.contains(QLatin1String("\nx-core:"));
+    // The comment lines at the top of the file; "# source-dir:" of an app-folder copy is one of them
+    QString body = text;
+    if (body.startsWith(QChar(0xFEFF)))
+        body.remove(0, 1);
+#ifdef PONIA_WITH_IDENT
+    poniaident::GeneratorMark mark;
+    return poniaident::find_generator(body.toUtf8().toStdString(), mark) ? QString::fromStdString(mark.app) : QString();
+#else
+    static const QLatin1String prefix("# generator:");
+    for (const QString& raw : body.split(QLatin1Char('\n'))) {
+        const QString line = raw.trimmed();
+        if (line.isEmpty())
+            continue;
+        if (!line.startsWith(QLatin1Char('#')))
+            break;
+        if (line.startsWith(prefix))
+            return line.mid(prefix.size()).simplified().section(QLatin1Char(' '), 0, 0);
+    }
+    return QString();
+#endif
+}
+
+bool is_old_import(const QString& text)
+{
+    QString body = text;
+    if (body.startsWith(QChar(0xFEFF)))
+        body.remove(0, 1);
+    if (!body.startsWith(HEADER) || !generator_of(body).isEmpty())
+        return false;
+    for (const QString& line : body.split(QLatin1Char('\n'))) {
+        if (line.startsWith(QLatin1String("files:")))
+            return false;
+    }
+    return true;
+}
+
+QString with_generator(const QString& content, const QString& generator)
+{
+    const int eol = content.indexOf(QLatin1String("\r\n"));
+    if (eol < 0 || !content.startsWith(HEADER))
+        return content;
+#ifdef PONIA_WITH_IDENT
+    // "<app> <version> [<mode>]" written the way PoniaIdent writes the line
+    const QStringList parts = generator.simplified().split(QLatin1Char(' '));
+    poniaident::GeneratorMark mark;
+    mark.app = parts.value(0).toStdString();
+    mark.version = parts.value(1).toStdString();
+    mark.mode = parts.mid(2).join(QLatin1Char(' ')).toStdString();
+    const QString line = QString::fromStdString(poniaident::generator_line(mark));
+#else
+    const QString line = QStringLiteral("# generator: ") + generator;
+#endif
+    return content.left(eol + 2) + line + QStringLiteral("\r\n") + content.mid(eol + 2);
+}
+
+QString carry_over(const QString& old_text, const QString& new_text, bool keep_core)
+{
+    // What another program may add to a file it did not write (PoniaIdent METADATA.md): runs, and a core a person confirmed
+    QHash<QString, Pairs> kept;   // game file -> x-core-tested / x-core of the old file
+    for (const auto& section : parse(old_text)) {
+        if (section.first != QLatin1String("game"))
+            continue;
+        QString file;
+        Pairs fields;
+        for (const auto& kv : section.second) {
+            if (kv.first == QLatin1String("file"))
+                file = kv.second.trimmed();
+            else if (kv.first == QLatin1String("x-core-tested") || (keep_core && kv.first == QLatin1String("x-core")))
+                fields.push_back(kv);
+        }
+        if (!file.isEmpty() && !fields.empty())
+            kept.insert(file, fields);
+    }
+    if (kept.isEmpty())
+        return new_text;
+
+    Sections sections = parse(new_text);
+    for (auto& section : sections) {
+        if (section.first != QLatin1String("game"))
+            continue;
+        QString file;
+        bool has_core = false;
+        bool has_tested = false;
+        for (const auto& kv : section.second) {
+            if (kv.first == QLatin1String("file"))
+                file = kv.second.trimmed();
+            has_core = has_core || kv.first == QLatin1String("x-core");
+            has_tested = has_tested || kv.first == QLatin1String("x-core-tested");
+        }
+        const auto it = kept.constFind(file);
+        if (it == kept.cend())
+            continue;
+        for (const auto& kv : it.value()) {
+            if ((kv.first == QLatin1String("x-core") && !has_core) || (kv.first == QLatin1String("x-core-tested") && !has_tested))
+                section.second.push_back(kv);
+        }
+    }
+    // The comment lines at the top of the new text stay as they are
+    QStringList header;
+    for (const QString& line : new_text.split(QLatin1String("\r\n"))) {
+        if (!line.startsWith(QLatin1Char('#')))
+            break;
+        header << line;
+    }
+    return dump(sections, header.join(QLatin1String("\r\n")));
 }
 
 QString declared_core(const QString& launch)
 {
-    // "<name>_libretro" anywhere in the command (RetroArch's -L path, Android's -e LIBRETRO); the last one counts
-    static const QRegularExpression rx(QStringLiteral("([A-Za-z0-9_]+)_libretro"));
+    // PoniaIdent reads the launch command (core_from_launch: the first "<name>_libretro", FB Alpha and FBA as fbneo, "mame" as the
+    // current MAME, a year-versioned MAME under its own name); what is left is turned into this program's core ids
     QString core;
-    auto it = rx.globalMatch(launch);
-    while (it.hasNext())
-        core = it.next().captured(1).toLower();
-    if (core.isEmpty())
-        return core;
-    // Only "mame" itself is full MAME; the cores named after a MAME version keep their names
+#ifdef PONIA_WITH_IDENT
+    core = QString::fromStdString(poniaident::core_from_launch(launch.toUtf8().toStdString()).core);
+#else
+    static const QRegularExpression rx(QStringLiteral("([A-Za-z0-9_\-]+)_libretro"), QRegularExpression::CaseInsensitiveOption);
+    core = rx.match(launch).captured(1).toLower();
     if (core == QLatin1String("mame"))
-        return QStringLiteral("mamearcade");
+        core = QStringLiteral("mamearcade");
+#endif
+    // Builds of one core for another renderer are the same core here
     if (core == QLatin1String("mupen64plus_next_gles3") || core == QLatin1String("mupen64plus_next_gles2"))
         return QStringLiteral("mupen64plus_next");
     return core;
@@ -236,26 +344,24 @@ QString declared_core(const QString& launch)
 Sections convert(const Sections& sections, QStringList* warnings)
 {
     // The launch command is dropped (the player is chosen from the platform), but the core it names is what the pack's author
-    // tested the games with, so it is kept as `x-core`: a game without a launch of its own takes its collection's.
+    // tested the games with. As PoniaIdent's METADATA.md defines it, a game's own launch becomes `x-core` (a core chosen for this
+    // game) and the collection's becomes `x-core-default` with its source (a default the other layers may replace).
     Sections out;
     out.reserve(sections.size());
-    QString collection_core;
     for (const auto& section : sections) {
         Pairs pairs = convert_pairs(section.second, warnings);
+        const bool collection = section.first == QLatin1String("collection");
+        const QString field = collection ? QStringLiteral("x-core-default") : QStringLiteral("x-core");
         QString core;
         bool has_core = false;
         for (const auto& kv : section.second) {
             if (kv.first == QLatin1String("launch"))
                 core = declared_core(kv.second);
-            else if (kv.first == QLatin1String("x-core"))
+            else if (kv.first == field)
                 has_core = true;
         }
-        if (section.first == QLatin1String("collection"))
-            collection_core = core;
-        else if (core.isEmpty())
-            core = collection_core;
         if (!core.isEmpty() && !has_core)
-            pairs.emplace_back(QStringLiteral("x-core"), core);
+            pairs.emplace_back(field, collection ? core + QStringLiteral(" pegasus-collection") : core);
         out.emplace_back(section.first, std::move(pairs));
     }
     return out;
@@ -281,6 +387,17 @@ namespace {
 // "FBNeo" or "MAME" when the collection's launch command runs a core of that family, otherwise empty
 QString arcade_family_of(const QString& launch)
 {
+#ifdef PONIA_WITH_IDENT
+    // The family of the core the command names, as PoniaIdent reads it
+    const std::string family = poniaident::core_from_launch(launch.toUtf8().toStdString()).family;
+    if (family == "fbneo")
+        return QStringLiteral("FBNeo");
+    if (family == "mame")
+        return QStringLiteral("MAME");
+    if (!family.empty())
+        return QString();
+#endif
+    // A command that names no Libretro core (a standalone emulator): the engine's name in it
     const QString l = launch.toLower();
     if (l.contains(QLatin1String("fbneo")) || l.contains(QLatin1String("fbalpha")) || l.contains(QLatin1String("fba_libretro")))
         return QStringLiteral("FBNeo");
