@@ -237,6 +237,21 @@ QString generator_of(const QString& text)
 #endif
 }
 
+bool may_rewrite(const QString& text)
+{
+    QString body = text;
+    if (body.startsWith(QChar(0xFEFF)))
+        body.remove(0, 1);
+#ifdef PONIA_WITH_IDENT
+    // PoniaIdent's ownership rule (METADATA.md, section 2): only a file whose generator line names this program
+    poniaident::MetadataFile file;
+    poniaident::read_metadata(body.toUtf8().toStdString(), file);
+    return poniaident::may_rewrite(file, "PoniaEmu");
+#else
+    return generator_of(body) == QLatin1String("PoniaEmu");
+#endif
+}
+
 bool is_old_import(const QString& text)
 {
     QString body = text;

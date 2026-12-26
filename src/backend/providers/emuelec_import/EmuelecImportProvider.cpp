@@ -198,8 +198,11 @@ void EmuelecImportProvider::prepare(SearchContext& sctx)
         const QStringList dirs = system_dirs_of(root);
         if (dirs.isEmpty())
             continue;
+        // What the drive declares reads every gamelist, so it is done only once a folder really needs converting
         const bool single_system = dirs.size() == 1 && dirs.first() == QDir::cleanPath(QDir(root).absolutePath());
-        const Declared declared = declared_by(single_system ? QFileInfo(dirs.first()).absolutePath() : QDir::cleanPath(QDir(root).absolutePath()));
+        const QString drive = single_system ? QFileInfo(dirs.first()).absolutePath() : QDir::cleanPath(QDir(root).absolutePath());
+        bool have_declared = false;
+        Declared declared;
 
         for (const QString& dir_path : dirs) {
             if (done.contains(dir_path))
@@ -214,12 +217,12 @@ void EmuelecImportProvider::prepare(SearchContext& sctx)
             // before the generator line existed is left as it is
             const bool own_file = dir.exists(DST_NAME);
             const QString old_text = own_file ? read_text(dst_path) : QString();
-            if (own_file && ::pegasus_import::generator_of(old_text) != QLatin1String("PoniaEmu"))
+            if (own_file && !::pegasus_import::may_rewrite(old_text))
                 continue;
 
             // Converted before and nothing changed since: the file stays as it is
-            const QFileInfo previous(own_file ? dst_path : copy_path);
-            if (previous.exists() && previous.lastModified() >= newest_change(dir_path))
+            const QFileInfo last_written(own_file ? dst_path : copy_path);
+            if (last_written.exists() && last_written.lastModified() >= newest_change(dir_path))
                 continue;
 
             QString gamelist;
@@ -230,6 +233,10 @@ void EmuelecImportProvider::prepare(SearchContext& sctx)
                     continue;
                 }
                 gamelist = QString::fromUtf8(file.readAll());
+            }
+            if (!have_declared) {
+                declared = declared_by(drive);
+                have_declared = true;
             }
             QStringList warnings;
             const QString converted_text = ::emuelec_import::convert_system(dir_path, gamelist,

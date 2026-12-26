@@ -66,8 +66,7 @@ void PegasusImportProvider::prepare(SearchContext& sctx)
             if (!old.open(QIODevice::ReadOnly))
                 continue;
             old_text = QString::fromUtf8(old.readAll());
-            const QString writer = ::pegasus_import::generator_of(old_text);
-            old_has_generator = writer == QLatin1String("PoniaEmu");
+            old_has_generator = ::pegasus_import::may_rewrite(old_text);
             // A file an earlier version of this import wrote, before the generator line existed, is this program's too: it gets the line now
             old_import = !old_has_generator && ::pegasus_import::is_old_import(old_text);
             if (!old_has_generator && !old_import)

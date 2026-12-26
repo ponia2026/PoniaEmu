@@ -7,6 +7,7 @@
 
 #ifdef PONIA_WITH_IDENT
 #include <poniaident/core_choice.h>
+#include <poniaident/dependencies.h>
 #include <poniaident/metadata.h>
 #include <poniaident/platform.h>
 #include <poniaident/resolve.h>
@@ -183,28 +184,6 @@ void IdentService::preload()
 #endif
 }
 
-namespace {
-#ifdef PONIA_WITH_IDENT
-// The build this program is, in PoniaIdent's names: L3 runs are read for it
-poniaident::Target this_target()
-{
-#if defined(Q_OS_ANDROID) && defined(__aarch64__)
-    return poniaident::Target::AndroidV8a;
-#elif defined(Q_OS_ANDROID)
-    return poniaident::Target::AndroidV7a;
-#elif defined(Q_OS_WIN)
-    return poniaident::Target::WindowsX64;
-#elif defined(__aarch64__)
-    return poniaident::Target::LinuxArm64;
-#elif defined(__arm__)
-    return poniaident::Target::LinuxArm32;
-#else
-    return poniaident::Target::LinuxX64;
-#endif
-}
-#endif
-} // namespace
-
 bool IdentService::advise(const QString& archive_path, const std::string& system_key, const GameCores& fields, Advice& out)
 {
     // Which systems this applies to: MAME's own, and the FBNeo family
@@ -226,7 +205,7 @@ bool IdentService::advise(const QString& archive_path, const std::string& system
     out.declared = cores.declared;
     // A collection of the FBNeo family that names no core has its system's default (PoniaIdent's system table: FBNeo) as a default
     // only: a driver rule of the index can replace it. MAME's own system gets none here, the platform index orders it.
-    const std::string system_default = fbneo_family ? poniaident::default_core_for_system(system_key, this_target()) : std::string();
+    const std::string system_default = fbneo_family ? poniaident::default_core_for_system(system_key, poniaident::build_target()) : std::string();
     if (!cores.declared && !system_default.empty()) {
         cores.declared = true;
         cores.declaration.core = system_default;
@@ -243,7 +222,7 @@ bool IdentService::advise(const QString& archive_path, const std::string& system
 
     poniaident::ResolveInput in;
     in.path = archive_path.toUtf8().toStdString();
-    in.target = this_target();
+    in.target = poniaident::build_target();
     // The game's own runs are L3: only then is the answer allowed to go that far (no results file is loaded)
     in.max_layer = cores.tested.empty() ? poniaident::Layer::L1 : poniaident::Layer::L3;
     in.allow_full_mame = true;   // every build of this program ships mamearcade
@@ -302,23 +281,35 @@ bool IdentService::needs(const QString& archive_path, Needs& out)
     const QString bios = bios_dir_for(game_dir);
     QDir root(game_dir);
     const bool has_root = root.cdUp();
+
+    // Where each needed set is (the front end's part: PoniaIdent names the sets, this program knows the folders). A set next to the
+    // game or in the BIOS folder is seen by the player as it is; one in another folder of the collection is handed to it.
+    std::vector<std::string> nearby;   // lower-case romset names found anywhere, sorted: what dependency_needs() takes
     for (const poniaident::Dependency& dep : deps) {
         const QString name = QString::fromStdString(dep.name);
-        // What the player already sees: the game's own folder and the BIOS folder (with its per-core subfolders)
-        if (!archive_in(game_dir, name).isEmpty())
-            continue;
-        if (!bios.isEmpty() && (!archive_in(bios, name).isEmpty() || !archive_in(bios + QStringLiteral("/fbneo"), name).isEmpty()
-                                || !archive_in(bios + QStringLiteral("/mame2003-plus"), name).isEmpty()))
-            continue;
-        const QString other = has_root ? archives_below(root.absolutePath()).value(name.toLower()) : QString();
-        if (!other.isEmpty()) {
-            out.elsewhere << other;
-            continue;
+        bool found = !archive_in(game_dir, name).isEmpty()
+            || (!bios.isEmpty() && (!archive_in(bios, name).isEmpty() || !archive_in(bios + QStringLiteral("/fbneo"), name).isEmpty()
+                                    || !archive_in(bios + QStringLiteral("/mame2003-plus"), name).isEmpty()));
+        if (!found) {
+            const QString other = has_root ? archives_below(root.absolutePath()).value(name.toLower()) : QString();
+            if (!other.isEmpty()) {
+                out.elsewhere << other;
+                found = true;
+            }
         }
-        // A parent is often not needed at all (a non-merged set holds its parent's files), so only a bios or a device set that is
-        // nowhere is worth naming to the person playing
-        if (dep.kind != "parent")
-            out.missing << name;
+        if (found)
+            nearby.push_back(name.toLower().toStdString());
+    }
+    std::sort(nearby.begin(), nearby.end());
+
+    // PoniaIdent's judgement of what a set that is nowhere means: a bios is "likely" needed, a parent or a device "maybe" (a merged
+    // romset carries those files). It is only used to word a failed start, so both are worth naming, a bios first.
+    const std::vector<poniaident::DependencyNeed> judged = poniaident::dependency_needs(deps, nearby, nullptr);
+    for (const char* wanted : { "likely", "maybe" }) {
+        for (const poniaident::DependencyNeed& need : judged) {
+            if (!need.found && need.needed == wanted)
+                out.missing << QString::fromStdString(need.name);
+        }
     }
     if (!out.elsewhere.isEmpty() || !out.missing.isEmpty()) {
         Log::info(LOGMSG("PoniaIdent: `%1` needs romsets kept elsewhere: %2; found nowhere: %3")

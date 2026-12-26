@@ -5,12 +5,15 @@
 
 #include "providers/pegasus_import/PegasusImport.h"
 
+#ifdef PONIA_WITH_IDENT
+#include <poniaident/declaration.h>
+#endif
+
 #include <QDir>
 #include <QFileInfo>
 #include <QHash>
 #include <QRegularExpression>
 #include <QSet>
-#include <QXmlStreamReader>
 
 #include <algorithm>
 #include <cmath>
@@ -188,34 +191,43 @@ struct Entry {
     ::pegasus_import::Pairs assets;  // assets.* -> path relative to the system folder
 };
 
+// The text of an XML element as written in a gamelist.xml, decoded the way PoniaIdent decodes it (the five named entities, numeric
+// references and CDATA; anything else is kept as written), so the paths and cores of both sides name the same games
+QString xml_text(const QString& raw)
+{
+#ifdef PONIA_WITH_IDENT
+    return QString::fromUtf8(poniaident::xml_text(raw.toUtf8().toStdString()).c_str());
+#else
+    QString text = raw;
+    static const QRegularExpression rx_cdata(QStringLiteral("<!\[CDATA\[(.*?)\]\]>"), QRegularExpression::DotMatchesEverythingOption);
+    text.replace(rx_cdata, QStringLiteral("\1"));
+    text.replace(QLatin1String("&lt;"), QLatin1String("<")).replace(QLatin1String("&gt;"), QLatin1String(">"))
+        .replace(QLatin1String("&quot;"), QLatin1String("\"")).replace(QLatin1String("&apos;"), QLatin1String("'"))
+        .replace(QLatin1String("&amp;"), QLatin1String("&"));
+    return text;
+#endif
+}
+
 // One <game> of a gamelist.xml: the child elements by tag name
 using GameTags = QHash<QString, QString>;
 
-std::vector<GameTags> read_gamelist(const QString& text, QStringList* warnings, const QString& folder)
+// The games of a gamelist.xml, read leniently: a gamelist edited by hand often holds a stray "&" or an entity XML does not know,
+// which a strict parser stops at, losing every game after it. PoniaIdent reads it the same way.
+std::vector<GameTags> read_gamelist(const QString& text)
 {
+    static const QRegularExpression rx_game(QStringLiteral("<game(?:\s[^>]*)?>(.*?)</game>"), QRegularExpression::DotMatchesEverythingOption);
+    static const QRegularExpression rx_tag(QStringLiteral("<([A-Za-z_][\w.\-]*)(?:\s[^>]*)?>(.*?)</\1>"), QRegularExpression::DotMatchesEverythingOption);
     std::vector<GameTags> games;
-    QXmlStreamReader xml(text);
-    GameTags* current = nullptr;
-    while (!xml.atEnd()) {
-        xml.readNext();
-        if (xml.isStartElement()) {
-            const QString tag = xml.name().toString();
-            if (tag == QLatin1String("game")) {
-                games.emplace_back();
-                current = &games.back();
-            }
-            else if (current && xml.qualifiedName() != QLatin1String("gameList")) {
-                const QString value = xml.readElementText(QXmlStreamReader::IncludeChildElements);
-                current->insert(tag, value.trimmed());
-            }
+    auto games_it = rx_game.globalMatch(text);
+    while (games_it.hasNext()) {
+        const QString block = games_it.next().captured(1);
+        GameTags tags;
+        auto tag_it = rx_tag.globalMatch(block);
+        while (tag_it.hasNext()) {
+            const QRegularExpressionMatch m = tag_it.next();
+            tags.insert(m.captured(1), xml_text(m.captured(2)).trimmed());
         }
-        else if (xml.isEndElement() && xml.name() == QLatin1String("game")) {
-            current = nullptr;
-        }
-    }
-    if (xml.hasError() && warnings) {
-        // Keep what was read before the error: a gamelist broken near its end still names most of its games
-        *warnings << QStringLiteral("%1/gamelist.xml: %2 (line %3)").arg(folder, xml.errorString()).arg(xml.lineNumber());
+        games.push_back(std::move(tags));
     }
     return games;
 }
@@ -282,7 +294,7 @@ QString convert_system(const QString& system_dir, const QString& gamelist, const
     QSet<QString> listed;   // lower-case paths relative to the folder
     int missing = 0;
 
-    for (const GameTags& g : read_gamelist(gamelist, warnings, folder)) {
+    for (const GameTags& g : read_gamelist(gamelist)) {
         QString path = g.value(QStringLiteral("path"));
         if (path.isEmpty() || g.value(QStringLiteral("hidden")).compare(QLatin1String("true"), Qt::CaseInsensitive) == 0)
             continue;

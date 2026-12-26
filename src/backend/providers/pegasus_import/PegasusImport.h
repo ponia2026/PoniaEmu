@@ -32,6 +32,10 @@ QString generator_of(const QString& text);
 // `content` (which starts with HEADER) with "# generator: <generator>" as its second line.
 QString with_generator(const QString& content, const QString& generator);
 
+// Whether this program may rewrite the file with this text entirely: PoniaIdent's rule (METADATA.md), only when its generator line
+// names PoniaEmu. For any other file, only x-core-tested lines may be added to it.
+bool may_rewrite(const QString& text);
+
 // True for a file an earlier version of this import wrote, before the generator line existed: the Ponia header, no generator line,
 // and no `files:` list (PoniaMDM lists the files of every collection it writes; this import never did). Such a file is converted again.
 bool is_old_import(const QString& text);
