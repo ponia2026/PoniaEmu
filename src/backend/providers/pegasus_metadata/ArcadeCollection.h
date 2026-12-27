@@ -31,15 +31,13 @@ inline QString arcade_family_of_system(const QString& x_system)
 }
 
 // Decides whether the only collection of a Ponia metadata file belongs to the engine's own arcade collection. That is so when every game
-// of the file names the same engine in `x-system` and the collection is not already called "Arcade - ...". The file itself is not changed:
+// of the file names the same engine in `x-system` and the collection is not already the engine's own one. The file itself is not changed:
 // the collection is only read under the engine's name, so that user-made arcade folders end up on the same card as the rest.
 // `systems`: the `x-system` value of each game that has one; `games`: the number of games in the file
 inline bool arcade_target_for(const QString& collection, const QString& folder_name, const QStringList& systems, int games,
                               int collections, ArcadeTarget& out)
 {
     if (collections != 1 || collection.trimmed().isEmpty() || games <= 0 || systems.size() != games)
-        return false;
-    if (collection.startsWith(QLatin1String("Arcade - "), Qt::CaseInsensitive))
         return false;
 
     QString family;
@@ -54,6 +52,8 @@ inline bool arcade_target_for(const QString& collection, const QString& folder_n
         || collection.contains(QLatin1String("hack"), Qt::CaseInsensitive);
     const QString target = family + (hack ? QStringLiteral(" hack") : QString());
     const int sort = family == QLatin1String("MAME") ? (hack ? 11 : 10) : (hack ? 13 : 12);
+    if (collection.trimmed().compare(QStringLiteral("Arcade - ") + target, Qt::CaseInsensitive) == 0)
+        return false;   // already the engine's own collection
     out.name = QStringLiteral("Arcade - ") + target;
     out.short_name = target;
     out.sort_by = QStringLiteral("%1").arg(sort, 3, 10, QLatin1Char('0'));

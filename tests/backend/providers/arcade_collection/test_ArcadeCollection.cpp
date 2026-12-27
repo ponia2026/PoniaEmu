@@ -26,7 +26,7 @@ private slots:
 void test_ArcadeCollection::own_folder_joins_the_engine_collection()
 {
     ArcadeTarget t;
-    QVERIFY(arcade_target_for("Arcade - samples", "Arcade.Test", { "mame", "mame" }, 2, 1, t));
+    QVERIFY(arcade_target_for("Arcade - PoniaIdent samples", "Arcade.Test", { "mame", "mame" }, 2, 1, t));
     QCOMPARE(t.name, QString("Arcade - MAME"));
     QCOMPARE(t.short_name, QString("MAME"));
     QCOMPARE(t.sort_by, QString("010"));
