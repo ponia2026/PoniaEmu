@@ -52,6 +52,11 @@ struct ParserState {
     QString generator;
     bool has_generator = false;
     QStringList collection_core_default;
+    // Set when the file's only collection is read under the engine's arcade collection (see ArcadeCollection.h)
+    bool arcade_merge = false;
+    QString arcade_name;
+    QString arcade_short_name;
+    QString arcade_sort_by;
 
     // `base_dir`: the folder the paths of the file are relative to, when that is not the folder the file is in
     explicit ParserState(const QString&, const QString& base_dir = QString());

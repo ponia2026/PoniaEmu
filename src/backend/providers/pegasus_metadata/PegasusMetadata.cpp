@@ -17,6 +17,8 @@
 
 #include "PegasusMetadata.h"
 
+#include "providers/pegasus_metadata/ArcadeCollection.h"
+
 #include "AppSettings.h"
 #include "Log.h"
 #include "PegasusAssets.h"
@@ -254,7 +256,8 @@ void Metadata::apply_collection_entry(ParserState& ps, const metafile::Entry& en
 
     switch (attrib_it->second) {
         case CollAttrib::SHORT_NAME:
-            ps.cur_coll->setShortName(first_line_of(ps, entry));
+            if (!ps.arcade_merge)
+                ps.cur_coll->setShortName(first_line_of(ps, entry));
             break;
         case CollAttrib::LAUNCH_CMD:
             ps.cur_coll->setCommonLaunchCmd(metafile::merge_lines(entry.values));
@@ -313,7 +316,8 @@ void Metadata::apply_collection_entry(ParserState& ps, const metafile::Entry& en
             }
             break;
         case CollAttrib::SORT_BY:
-            ps.cur_coll->setSortBy(first_line_of(ps, entry));
+            if (!ps.arcade_merge)
+                ps.cur_coll->setSortBy(first_line_of(ps, entry));
             break;
     }
 }
@@ -547,9 +551,13 @@ void Metadata::apply_entry(ParserState& ps, const metafile::Entry& entry, Search
 
     // TODO: set cur_* by the return value of emplace
     if (entry.key == m_primary_key_collection) {
-        const QString& name = first_line_of(ps, entry);
+        const QString& name = ps.arcade_merge ? ps.arcade_name : first_line_of(ps, entry);
 
         ps.cur_coll = sctx.get_or_create_collection(name);
+        if (ps.arcade_merge) {
+            ps.cur_coll->setShortName(ps.arcade_short_name);
+            ps.cur_coll->setSortBy(ps.arcade_sort_by);
+        }
         ps.cur_coll->setCommonLaunchCmdBasedir(ps.dir.path());
         ps.cur_game = nullptr;
 
@@ -614,6 +622,36 @@ std::vector<FileFilter> Metadata::apply_metafile(const QString& metafile_path, S
     ParserState ps(metafile_path, base_dir);
     ps.generator = generator_of(metafile_path);
     ps.has_generator = !ps.generator.isEmpty();
+
+    // A folder of the user's own whose games all run on the same arcade engine is read under that engine's collection
+    {
+        QString coll_name;
+        QStringList systems;
+        int collections = 0, games = 0;
+        metafile::read_file(metafile_path,
+            [&](const metafile::Entry& e) {
+                if (e.values.empty())
+                    return;
+                if (e.key == m_primary_key_collection) {
+                    if (collections++ == 0)
+                        coll_name = e.values.front();
+                }
+                else if (e.key == m_primary_key_game)
+                    games++;
+                else if (e.key == QLatin1String("x-system") && games > 0)
+                    systems.append(e.values.front());
+            },
+            [](const metafile::Error&) {});
+        ArcadeTarget target;
+        if (arcade_target_for(coll_name, ps.dir.dirName(), systems, games, collections, target)) {
+            ps.arcade_merge = true;
+            ps.arcade_name = target.name;
+            ps.arcade_short_name = target.short_name;
+            ps.arcade_sort_by = target.sort_by;
+            Log::info(m_log_tag, LOGMSG("`%1`: the games run on one arcade engine, so the collection `%2` is shown as `%3`")
+                .arg(::pretty_path(metafile_path), coll_name, target.name));
+        }
+    }
 
     const auto on_error = [&](const metafile::Error& error){
         print_error(ps, error);
