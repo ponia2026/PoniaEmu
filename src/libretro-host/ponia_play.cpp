@@ -212,6 +212,7 @@ struct Frontend {
     double fps_now = 0, speed_now = -1; Uint32 fps_t0 = 0; unsigned fps_n = 0;   // speed_now: emulation speed (1 = real time), measured from the audio the core produces; -1 = unknown
     // ---- hardware (OpenGL / GLES) rendering cores: they draw into our offscreen FBO, we read it back every frame ----
     bool hw_req = false;                 // the core asked for SET_HW_RENDER
+    bool pixel_art_hw = false;           // a core that draws a 2D picture through OpenGL (DOSBox Pure): scale it like a software frame
     bool hw_refused_gles3 = false;       // a request for OpenGL ES 3 was refused because the GPU offers ES 2 only (see gles_major_available)
     retro_hw_render_callback hw{};       // our copy (callbacks filled in)
     SDL_GLContext hw_ctx = nullptr;      // the core own GL context (SDL renderer keeps a separate one)
@@ -1091,7 +1092,7 @@ void present_zc() {
         const char* e = std::getenv("PONIA_FILTER");
         return !e ? 2 : (std::strcmp(e, "sharp") == 0 ? 1 : (std::strcmp(e, "bilinear") == 0 ? 0 : 2));
     }();
-    const bool pixel_art = F.sw_gl && !F.hw_req && rw > (int)F.zc_w && filt_mode != 0;
+    const bool pixel_art = ((F.sw_gl && !F.hw_req) || (F.hw_req && F.pixel_art_hw)) && rw > (int)F.zc_w && filt_mode != 0;
     z.Uniform4f(F.zc_loc_sb, (float)F.hw_w, (float)F.hw_h, 2.f * (float)rw / (float)F.zc_w, pixel_art ? (filt_mode == 2 ? 2.f : 1.f) : 0.f);
     z.Uniform2f(F.zc_loc_texel, 1.f / (float)F.hw_w, 1.f / (float)F.hw_h);
     z.Uniform4f(F.zc_loc_win, std::min(u0, u1), std::min(vlo, vhi), std::max(u0, u1), std::max(vlo, vhi));
@@ -1736,7 +1737,7 @@ int ponia_play(int argc, char** argv) {
                 from = comma + 1;
             }
         }
-        else if (a == "--system") system_name = next();
+        else if (a == "--system") { system_name = next(); F.pixel_art_hw = system_name == "dos"; }
         else if (a == "--cores-dir") cores_dirs.push_back(next());
         else if (a == "--content") F.content_path = next();
         else if (a == "--system-dir") F.system_dir = next();
