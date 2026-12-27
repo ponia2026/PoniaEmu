@@ -15,8 +15,10 @@ systèmes rétro, sans installer RetroArch ni aucune autre application d'émulat
 - **PoniaFE** : le frontend de l'émulateur. Pegasus Frontend porté vers Qt 6, avec l'habillage Ponia, le thème Macaron et une interface en neuf langues.
 - **PoniaPlay** : le hub d'émulation (ordonnanceur de cœurs). Un hôte Libretro (`src/libretro-host`) qui charge les cœurs comme bibliothèques partagées
   et leur confie les jeux, avec rendu OpenGL ES, sortie vidéo sans copie, raccourcis de manette, sauvegardes d'état et prise en charge des ROM ZIP/7z.
-- **Cœurs** : de simples fichiers `.so` Libretro. Les petits cœurs sous licence permissive sont inclus ; les autres sont téléchargés
-  au premier lancement d'un jeu qui en a besoin.
+- **Cœurs** : de simples fichiers `.so` Libretro. Les cœurs de tous les systèmes qu'une plateforme propose sont fournis avec
+  l'application : l'APK Android les contient dans un seul paquet décompressé au premier démarrage, et sous Linux l'installateur
+  télécharge le paquet de cœurs avec le programme. Un cœur qui n'est pas inclus (les très volumineux) est téléchargé la première
+  fois qu'un jeu en a besoin.
 
 L'interface est disponible en neuf langues : English, 简体中文, 繁體中文, Español, Português, Русский, 日本語, Français et Deutsch.
 
@@ -52,14 +54,18 @@ Remarques :
 
 - **Aucun jeu ni fichier BIOS n'est fourni.** Utilisez vos propres ROM, obtenues légalement. Certains systèmes (par exemple la Sega Saturn)
   nécessitent un fichier BIOS, à placer dans le dossier `BIOS` à côté de vos ROM.
-- Les cœurs sous licence non commerciale (Snes9x, Genesis Plus GX, FBNeo, MAME 2003-Plus) ne sont jamais inclus dans le paquet.
-  PoniaEmu propose de les télécharger à la première utilisation.
+- Certains cœurs ont une licence non commerciale (Snes9x, Genesis Plus GX, FBNeo, MAME 2003-Plus, MAME 2010 et le MAME actuel).
+  PoniaEmu est gratuit, sans publicité, achat ni don : ils sont donc fournis. Chaque cœur garde sa propre licence, et les textes des
+  licences sont inclus.
 - Les raccourcis, la disposition des boutons et le menu pause se comportent de la même façon sur tous les systèmes, car ils sont gérés par PoniaPlay.
 - **Linux ARM 32 bits** ne propose que les systèmes qui tournent de façon fluide sur une carte de la classe RK3288. Nintendo 64, Dreamcast, PSP, Saturn et GameCube sont masqués, ainsi que le MAME complet (il ne tient pas dans l'espace d'adressage 32 bits).
 - **Android 32 bits :** GameCube est masqué, car Dolphin n'a pas de JIT pour ARM 32 bits.
 - **Non pris en charge sur aucune plateforme :** Ports (jeux PC/Linux lancés par leur propre commande), PS2, PS3, PS Vita, Wii, Wii U, 3DS, Switch, Xbox et Xbox 360.
 - Sous Linux, Nintendo 64, Saturn, PSP, GameCube et PICO-8 (et quelques systèmes sur ARM 32 bits) utilisent des cœurs compilés par le projet [PoniaCore](https://github.com/ponia2026/PoniaCore) : des builds OpenGL ES qui fonctionnent aussi sur les GPU Mali (le cœur PSP pour x86_64 est un build OpenGL de bureau qui parle au GPU via EGL, il fonctionne donc sans bureau). Les tests sur matériel réel couvrent pour l'instant une carte ARM 64 bits et un PC x86_64.
-- Les cœurs sont téléchargés la première fois qu'un jeu de ce système est lancé.
+- **Arcade (MAME)** utilise, sur les systèmes 64 bits, une version compacte du MAME actuel (bornes d'arcade uniquement, environ 880
+  pilotes), réalisée par le projet [PoniaCore](https://github.com/ponia2026/PoniaCore). Sur les systèmes 32 bits, MAME 2003-Plus est utilisé par défaut.
+- Un cœur qui n'est ni dans l'application ni dans le paquet de cœurs est téléchargé la première fois qu'un jeu de ce système est
+  lancé.
 
 ## Plateformes prises en charge
 
@@ -67,6 +73,29 @@ Remarques :
 | --- | --- | --- |
 | Android | ARM 64 bits (`arm64-v8a`), ARM 32 bits (`armeabi-v7a`) | Android 6.0 (API 23) ou plus récent. Fonctionne avec un écran tactile ou une manette. |
 | Linux | x86_64 (PC 64 bits), ARM 64 bits (`arm64`), ARM 32 bits (`armhf`) | Fonctionne sous X11, Wayland ou directement sur le framebuffer (KMS/DRM). L'exécutable `poniaplay` est installé à côté du frontend. |
+
+## Bibliothèques de jeux
+
+PoniaEmu lit les dossiers que vous ajoutez dans ses réglages. Trois organisations sont reconnues :
+
+- **Métadonnées Ponia** : des fichiers `metadata.ponia.txt`, un par dossier de plateforme (l'organisation de `Ponia.Roms` ; l'outil
+  PoniaMDM les écrit).
+- **Paquets Pegasus** : un dossier contenant un `metadata.pegasus.txt` dont les commandes de lancement visent RetroArch sous Windows
+  ou Android est converti en `metadata.ponia.txt` lors de l'analyse. Le fichier d'origine n'est pas modifié.
+- **Disques EmuELEC / EmulationStation** : un disque de ROM avec un dossier par système et un `gamelist.xml` dans chacun est converti
+  de la même façon. Les noms des jeux, descriptions, développeurs, éditeurs, genres, nombres de joueurs, dates de sortie et notes
+  viennent du gamelist, ainsi que la jaquette, la capture, le logo et la vidéo. Quand le gamelist ne cite pas une image ou une
+  vidéo, PoniaEmu cherche `images/<jeu>-image|thumb|marquee.*` et `videos/<jeu>-video.*`. Le cœur par défaut de chaque système suit
+  la version d'EmuELEC vers laquelle pointent les noms de dossiers.
+
+Le fichier converti est écrit à côté des jeux ou, si ce dossier n'est pas modifiable (une carte amovible sous Android), dans le
+dossier propre à l'application. Un `metadata.ponia.txt` écrit par un autre programme ou par une personne n'est jamais écrasé ; sa
+deuxième ligne d'en-tête, `# generator:`, indique qui l'a écrit.
+
+**Les jeux d'arcade** reçoivent leur cœur automatiquement : celui que le paquet ou les métadonnées indiquent pour le jeu, sinon un
+cœur choisi d'après le nom du fichier ; si un cœur refuse le jeu, le suivant est essayé. Un jeu de fichiers dont le jeu a besoin et
+qui se trouve dans un autre dossier (un BIOS, un parent ou un jeu de périphérique comme `namcoc76`) est cherché à côté du jeu, dans
+le dossier `BIOS` et dans les autres dossiers de la même collection ; s'il n'est nulle part, le message indique lequel manque.
 
 ## Commandes
 

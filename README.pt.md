@@ -15,8 +15,9 @@ sem instalar o RetroArch nem qualquer outro aplicativo de emulador.
 - **PoniaFE**: o frontend do emulador. O Pegasus Frontend portado para o Qt 6, com a marca Ponia, o tema Macaron e uma interface em nove idiomas.
 - **PoniaPlay**: o hub de emulação (agendador de núcleos). Um host Libretro (`src/libretro-host`) que carrega os núcleos como bibliotecas compartilhadas
   e despacha os jogos para eles, com renderização OpenGL ES, saída de vídeo sem cópia, atalhos de controle, estados salvos e suporte a ROMs em ZIP/7z.
-- **Núcleos**: arquivos `.so` comuns do Libretro. Os núcleos pequenos e de licença permissiva vêm incluídos; os demais são baixados
-  na primeira vez que você abre um jogo que precisa deles.
+- **Núcleos**: arquivos `.so` comuns do Libretro. Os núcleos de todos os sistemas que uma plataforma oferece vêm incluídos: o APK do
+  Android os traz em um único pacote, descompactado na primeira inicialização, e no Linux o instalador baixa o pacote de núcleos
+  junto com o programa. Um núcleo que não vem incluído (os muito grandes) é baixado na primeira vez que um jogo precisa dele.
 
 A interface está disponível em nove idiomas: English, 简体中文, 繁體中文, Español, Português, Русский, 日本語, Français e Deutsch.
 
@@ -52,14 +53,17 @@ Observações:
 
 - **Não são incluídos jogos nem arquivos de BIOS.** Use as suas próprias ROMs, obtidas legalmente. Alguns sistemas (por exemplo, o Sega Saturn)
   precisam de um arquivo de BIOS, que vai na pasta `BIOS` ao lado das suas ROMs.
-- Os núcleos com licença não comercial (Snes9x, Genesis Plus GX, FBNeo, MAME 2003-Plus) nunca são incluídos no pacote.
-  O PoniaEmu oferece baixá-los no primeiro uso.
+- Alguns núcleos têm licença não comercial (Snes9x, Genesis Plus GX, FBNeo, MAME 2003-Plus, MAME 2010 e o MAME atual). O PoniaEmu é
+  gratuito, sem anúncios, compras ou doações, por isso eles vêm incluídos. Cada núcleo mantém a própria licença, e os textos das
+  licenças acompanham.
 - Os atalhos, o mapeamento de botões e o menu de pausa funcionam da mesma forma em todos os sistemas, porque são tratados pelo PoniaPlay.
 - **Linux ARM de 32 bits** oferece apenas os sistemas que rodam com fluidez numa placa da classe RK3288. Nintendo 64, Dreamcast, PSP, Saturn e GameCube ficam ocultos, e o MAME completo também (ele não cabe no espaço de endereços de 32 bits).
 - **Android de 32 bits:** o GameCube fica oculto, porque o Dolphin não tem JIT para ARM de 32 bits.
 - **Sem suporte em nenhuma plataforma:** Ports (jogos de PC/Linux iniciados por um comando próprio), PS2, PS3, PS Vita, Wii, Wii U, 3DS, Switch, Xbox e Xbox 360.
 - No Linux, Nintendo 64, Saturn, PSP, GameCube e PICO-8 (e alguns sistemas em ARM de 32 bits) usam núcleos compilados pelo projeto [PoniaCore](https://github.com/ponia2026/PoniaCore): compilações OpenGL ES que também funcionam em GPUs Mali (o núcleo de PSP para x86_64 é uma compilação de OpenGL de desktop que fala com a GPU via EGL, então roda sem desktop). Até agora foram testados em uma placa ARM de 64 bits e um PC x86_64.
-- Os núcleos são baixados na primeira vez que um jogo desse sistema é iniciado.
+- **Arcade (MAME)** roda, em sistemas de 64 bits, numa versão compacta do MAME atual (somente máquinas de arcade, cerca de 880
+  drivers) feita pelo projeto [PoniaCore](https://github.com/ponia2026/PoniaCore). Em sistemas de 32 bits, usa-se o MAME 2003-Plus por padrão.
+- Um núcleo que não está no aplicativo nem no pacote de núcleos é baixado na primeira vez que um jogo desse sistema é iniciado.
 
 ## Plataformas compatíveis
 
@@ -67,6 +71,29 @@ Observações:
 | --- | --- | --- |
 | Android | ARM de 64 bits (`arm64-v8a`), ARM de 32 bits (`armeabi-v7a`) | Android 6.0 (API 23) ou mais recente. Funciona com tela sensível ao toque ou controle. |
 | Linux | x86_64 (PC de 64 bits), ARM de 64 bits (`arm64`), ARM de 32 bits (`armhf`) | Roda em X11, Wayland ou diretamente no framebuffer (KMS/DRM). O executável `poniaplay` é instalado junto com o frontend. |
+
+## Bibliotecas de jogos
+
+O PoniaEmu lê as pastas que você adiciona nas configurações. Ele entende três organizações:
+
+- **Metadados do Ponia**: arquivos `metadata.ponia.txt`, um por pasta de plataforma (a organização de `Ponia.Roms`; a ferramenta
+  PoniaMDM os grava).
+- **Pacotes do Pegasus**: uma pasta com um `metadata.pegasus.txt` cujos comandos de execução apontam para o RetroArch no Windows ou
+  no Android é convertida em `metadata.ponia.txt` ao ser examinada. O arquivo original não é alterado.
+- **Unidades do EmuELEC / EmulationStation**: uma unidade de ROMs com uma pasta por sistema e um `gamelist.xml` em cada uma é
+  convertida da mesma forma. Nomes dos jogos, descrições, desenvolvedores, publicadoras, gêneros, jogadores, datas de lançamento e
+  notas vêm do gamelist, assim como a capa, a captura de tela, o logotipo e o vídeo. Quando o gamelist não cita uma imagem ou um
+  vídeo, o PoniaEmu procura `images/<jogo>-image|thumb|marquee.*` e `videos/<jogo>-video.*`. O núcleo padrão de cada sistema segue
+  a versão do EmuELEC para a qual os nomes das pastas apontam.
+
+O arquivo convertido é gravado ao lado dos jogos ou, se essa pasta não puder ser gravada (um cartão removível no Android), na pasta
+própria do aplicativo. Um `metadata.ponia.txt` escrito por outro programa ou por uma pessoa nunca é sobrescrito; a segunda linha do
+cabeçalho, `# generator:`, diz quem o escreveu.
+
+**Jogos de arcade** recebem o núcleo automaticamente: o que o pacote ou os metadados indicam para o jogo; se não houver, um
+escolhido pelo nome do arquivo; se um núcleo recusar o jogo, tenta-se o próximo. Um conjunto de que o jogo precisa e que está em
+outra pasta (uma BIOS, um pai ou um conjunto de dispositivo como `namcoc76`) é procurado ao lado do jogo, na pasta `BIOS` e nas
+outras pastas da mesma coleção; se não estiver em lugar nenhum, a mensagem diz qual está faltando.
 
 ## Controles
 

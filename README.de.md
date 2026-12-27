@@ -15,8 +15,10 @@ abspielen kann, ohne dass RetroArch oder eine andere Emulator-App installiert we
 - **PoniaFE**: das Emulator-Frontend. Pegasus Frontend, portiert auf Qt 6, mit Ponia-Branding, dem Macaron-Theme und einer Oberfläche in neun Sprachen.
 - **PoniaPlay**: der Emulator-Hub (Core-Scheduler). Ein Libretro-Host (`src/libretro-host`), der die Cores als Shared Libraries lädt
   und ihnen die Spiele zuteilt, mit OpenGL-ES-Rendering, Zero-Copy-Videoausgabe, Gamepad-Hotkeys, Save States und ZIP/7z-ROM-Unterstützung.
-- **Cores**: gewöhnliche Libretro-`.so`-Dateien. Kleine, freizügig lizenzierte Cores sind enthalten; die übrigen werden beim
-  ersten Start eines Spiels heruntergeladen, das sie benötigt.
+- **Cores**: gewöhnliche Libretro-`.so`-Dateien. Die Cores aller Systeme, die eine Plattform anbietet, werden mitgeliefert: Der
+  Android-APK enthält sie in einem Paket, das beim ersten Start entpackt wird, und unter Linux lädt das Installationsskript das
+  Core-Paket zusammen mit dem Programm herunter. Ein Core, der nicht dabei ist (die ganz großen), wird heruntergeladen, wenn ein
+  Spiel ihn zum ersten Mal braucht.
 
 Die Oberfläche gibt es in neun Sprachen: English, 简体中文, 繁體中文, Español, Português, Русский, 日本語, Français und Deutsch.
 
@@ -52,14 +54,18 @@ Hinweise:
 
 - **Es sind keine Spiele und keine BIOS-Dateien enthalten.** Verwende deine eigenen, legal erworbenen ROMs. Manche Systeme
   (zum Beispiel Sega Saturn) benötigen eine BIOS-Datei, die in den Ordner `BIOS` neben deinen ROMs gehört.
-- Cores mit nicht-kommerzieller Lizenz (Snes9x, Genesis Plus GX, FBNeo, MAME 2003-Plus) sind nie im Paket enthalten.
-  PoniaEmu bietet an, sie bei der ersten Verwendung herunterzuladen.
+- Einige Cores haben eine nicht-kommerzielle Lizenz (Snes9x, Genesis Plus GX, FBNeo, MAME 2003-Plus, MAME 2010 und das aktuelle
+  MAME). PoniaEmu ist kostenlos, ohne Werbung, Käufe oder Spenden, deshalb werden sie mitgeliefert. Jeder Core behält seine eigene
+  Lizenz, die Lizenztexte liegen bei.
 - Hotkeys, Tastenbelegung und Pausenmenü verhalten sich auf jedem System gleich, weil sie von PoniaPlay verwaltet werden.
 - **Linux 32-Bit-ARM** bietet nur die Systeme an, die auf einem Board der RK3288-Klasse flüssig laufen. Nintendo 64, Dreamcast, PSP, Saturn und GameCube sind ausgeblendet, ebenso das vollständige MAME (es passt nicht in den 32-Bit-Adressraum).
 - **Android 32 Bit:** GameCube ist ausgeblendet, weil Dolphin keinen 32-Bit-ARM-JIT hat.
 - **Auf keiner Plattform unterstützt:** Ports (PC-/Linux-Spiele, die über einen eigenen Befehl gestartet werden), PS2, PS3, PS Vita, Wii, Wii U, 3DS, Switch, Xbox und Xbox 360.
 - Unter Linux nutzen Nintendo 64, Saturn, PSP, GameCube und PICO-8 (sowie einige Systeme auf 32-Bit-ARM) Cores, die vom Projekt [PoniaCore](https://github.com/ponia2026/PoniaCore) gebaut werden: OpenGL-ES-Builds, die auch auf Mali-GPUs laufen (der x86_64-PSP-Core ist ein Desktop-OpenGL-Build, der die GPU über EGL anspricht und deshalb ohne Desktop läuft). Getestet wurde bisher auf einem 64-Bit-ARM-Board und einem x86_64-PC.
-- Cores werden beim ersten Start eines Spiels dieses Systems heruntergeladen.
+- **Arcade (MAME)** läuft auf 64-Bit-Systemen mit einer kompakten Version des aktuellen MAME (nur Arcade-Automaten, etwa 880
+  Treiber), gebaut vom Projekt [PoniaCore](https://github.com/ponia2026/PoniaCore). Auf 32-Bit-Systemen wird standardmäßig MAME 2003-Plus verwendet.
+- Ein Core, der weder in der App noch im Core-Paket steckt, wird heruntergeladen, wenn ein Spiel dieses Systems zum ersten Mal
+  gestartet wird.
 
 ## Unterstützte Plattformen
 
@@ -67,6 +73,29 @@ Hinweise:
 | --- | --- | --- |
 | Android | ARM 64 Bit (`arm64-v8a`), ARM 32 Bit (`armeabi-v7a`) | Android 6.0 (API 23) oder neuer. Funktioniert mit Touchscreen oder Gamepad. |
 | Linux | x86_64 (64-Bit-PC), ARM 64 Bit (`arm64`), ARM 32 Bit (`armhf`) | Läuft unter X11, Wayland oder direkt auf dem Framebuffer (KMS/DRM). Die ausführbare Datei `poniaplay` wird neben dem Frontend installiert. |
+
+## Spielebibliotheken
+
+PoniaEmu liest die Ordner, die du in den Einstellungen hinzufügst. Drei Aufbauten werden verstanden:
+
+- **Ponia-Metadaten**: `metadata.ponia.txt`-Dateien, eine pro Plattformordner (der Aufbau von `Ponia.Roms`; das Werkzeug PoniaMDM
+  schreibt sie).
+- **Pegasus-Pakete**: Ein Ordner mit einer `metadata.pegasus.txt`, deren Startbefehle auf RetroArch unter Windows oder Android
+  zielen, wird beim Durchsuchen in `metadata.ponia.txt` umgewandelt. Die Originaldatei bleibt unverändert.
+- **EmuELEC- / EmulationStation-Laufwerke**: Ein ROM-Laufwerk mit einem Ordner pro System und einer `gamelist.xml` in jedem wird auf
+  dieselbe Weise umgewandelt. Spielnamen, Beschreibungen, Entwickler, Publisher, Genres, Spielerzahl, Erscheinungsdatum und Wertung
+  kommen aus der Gamelist, ebenso Cover, Screenshot, Logo und Video. Nennt die Gamelist ein Bild oder Video nicht, sucht PoniaEmu
+  nach `images/<Spiel>-image|thumb|marquee.*` und `videos/<Spiel>-video.*`. Der Standard-Core jedes Systems folgt der
+  EmuELEC-Version, auf die die Ordnernamen hindeuten.
+
+Die umgewandelte Datei wird neben die Spiele geschrieben oder, wenn dieser Ordner nicht beschreibbar ist (eine Wechselkarte unter
+Android), in den eigenen Ordner der App. Eine `metadata.ponia.txt`, die ein anderes Programm oder ein Mensch geschrieben hat, wird
+nie überschrieben; ihre zweite Kopfzeile, `# generator:`, nennt den Autor.
+
+**Arcade-Spiele** bekommen ihren Core automatisch: den Core, den das Paket oder die Metadaten für das Spiel nennen, sonst einen,
+der anhand des Dateinamens gewählt wird; lehnt ein Core das Spiel ab, wird der nächste versucht. Ein Set, das ein Spiel braucht und
+das in einem anderen Ordner liegt (ein BIOS, ein Parent oder ein Geräte-Set wie `namcoc76`), wird neben dem Spiel, im Ordner `BIOS`
+und in den anderen Ordnern derselben Sammlung gesucht; ist es nirgends, sagt die Meldung, welches fehlt.
 
 ## Steuerung
 

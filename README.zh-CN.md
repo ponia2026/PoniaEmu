@@ -13,8 +13,9 @@ PoniaEmu 是一个全能模拟器，由两部分组成：**PoniaFE**（模拟器
 - **PoniaFE**：模拟器前端。移植到 Qt 6 的 Pegasus Frontend，换上 Ponia 品牌、Macaron 主题，界面支持九种语言。
 - **PoniaPlay**：内核调度器（emulator hub）。这是一个 Libretro 宿主（`src/libretro-host`），以共享库的方式加载内核，并把游戏交给它们运行，
   支持 OpenGL ES 绘制、零拷贝视频输出、手柄热键、即时存档，以及 ZIP/7z 压缩的 ROM。
-- **内核**：普通的 Libretro `.so` 文件。体积小、授权宽松的内核直接附在安装包里，其余的内核会在你第一次启动
-  需要它的游戏时才下载。
+- **内核**：普通的 Libretro `.so` 文件。各平台提供的所有游戏机的内核都会一起附上：Android 的 APK 把它们收在一个压缩包里，
+  第一次启动时自动解开；Linux 的安装程序会把内核包和程序一起下载。没有附上的内核（特别大的那几个），
+  会在你第一次启动需要它的游戏时才下载。
 
 界面支持九种语言：English、简体中文、繁體中文、Español、Português、Русский、日本語、Français、Deutsch。
 
@@ -50,14 +51,16 @@ PoniaEmu 是一个全能模拟器，由两部分组成：**PoniaFE**（模拟器
 
 - **不附带任何游戏或 BIOS 文件。** 请使用你自己合法获得的 ROM。部分游戏机（例如 Sega Saturn）需要 BIOS 文件，
   放在 ROM 旁边的 `BIOS` 文件夹即可。
-- 授权为非商用的内核（Snes9x、Genesis Plus GX、FBNeo、MAME 2003-Plus）不会放进安装包，
-  第一次使用时 PoniaEmu 会询问是否下载。
+- 有些内核的授权是非商用（Snes9x、Genesis Plus GX、FBNeo、MAME 2003-Plus、MAME 2010 和新版 MAME）。PoniaEmu 免费，
+  没有广告、购买或捐款，所以这些内核也一并附上。每个内核保留各自的授权，授权文字也一并附上。
 - 热键、按键配置和暂停菜单由 PoniaPlay 统一处理，所以每个游戏机的操作方式都一样。
 - **Linux 32 位 ARM** 只提供在 RK3288 级别开发板上能流畅运行的游戏机。Nintendo 64、Dreamcast、PSP、Saturn 和 GameCube 都会隐藏，完整版 MAME 也一样（它装不进 32 位地址空间）。
 - **Android 32 位：** 隐藏 GameCube，因为 Dolphin 没有 32 位 ARM 的 JIT。
 - **所有平台都不支持：** Ports（用各自命令启动的 PC/Linux 游戏）、PS2、PS3、PS Vita、Wii、Wii U、3DS、Switch、Xbox 和 Xbox 360。
 - 在 Linux 上，Nintendo 64、Saturn、PSP、GameCube 和 PICO-8（以及 32 位 ARM 上的少数游戏机）使用 [PoniaCore](https://github.com/ponia2026/PoniaCore) 项目编译的内核：OpenGL ES 版本，在 Mali GPU 上也能用（x86_64 的 PSP 内核是桌面 OpenGL 版本，通过 EGL 访问 GPU，所以没有桌面环境也能运行）。目前的实机测试涵盖一块 64 位 ARM 开发板和一台 x86_64 电脑。
-- 内核会在第一次启动该游戏机的游戏时下载。
+- **街机（MAME）**在 64 位系统上使用 [PoniaCore](https://github.com/ponia2026/PoniaCore) 项目编译的新版 MAME 精简版（只含街机，约 880 个驱动）；
+  32 位系统默认使用 MAME 2003-Plus。
+- 没有放进 App 和内核包里的内核，会在第一次启动该游戏机的游戏时下载。
 
 ## 支持的平台
 
@@ -65,6 +68,25 @@ PoniaEmu 是一个全能模拟器，由两部分组成：**PoniaFE**（模拟器
 | --- | --- | --- |
 | Android | ARM 64 位（`arm64-v8a`）、ARM 32 位（`armeabi-v7a`） | Android 6.0（API 23）以上。可用触控屏或手柄操作。 |
 | Linux | x86_64（64 位电脑）、ARM 64 位（`arm64`）、ARM 32 位（`armhf`） | 可在 X11、Wayland 下运行，也能直接跑在 framebuffer（KMS/DRM）上。`poniaplay` 可执行文件会安装在前端旁边。 |
+
+## 游戏库
+
+PoniaEmu 会读取你在设置里加入的文件夹，看得懂三种结构：
+
+- **Ponia metadata**：每个平台文件夹一个 `metadata.ponia.txt`（`Ponia.Roms` 的结构；由 PoniaMDM 工具写出）。
+- **Pegasus 游戏包**：文件夹里有 `metadata.pegasus.txt`，而且启动命令是给 Windows 或 Android 的 RetroArch 用的，
+  扫描时会自动转成 `metadata.ponia.txt`。原来的文件不会被修改。
+- **EmuELEC / EmulationStation 的 ROM 卡**：每个游戏机一个文件夹、每个文件夹里有 `gamelist.xml` 的 ROM 卡，也会用同样方式转换。
+  游戏名称、简介、开发商、发行商、类型、人数、发行日期和评分，以及封面、截图、标志和视频，都从 gamelist 带入；
+  gamelist 没写图片或视频时，PoniaEmu 会按文件名去找 `images/<游戏>-image|thumb|marquee.*` 和 `videos/<游戏>-video.*`。
+  每个游戏机默认的内核，按文件夹名称所对应的 EmuELEC 版本决定。
+
+转换出来的文件会写在游戏旁边；如果那个文件夹不能写入（例如 Android 的外接存储卡），就存到 App 自己的文件夹。
+别的程序或人写的 `metadata.ponia.txt` 绝不会被覆盖，它的第二行 `# generator:` 会标明是谁写的。
+
+**街机游戏**会自动选内核：先看游戏包或 metadata 为这款游戏指定的内核，没有的话按文件名挑选；某个内核不收这款游戏，就换下一个。
+游戏需要的另一个游戏文件放在别的文件夹（BIOS、母版，或 `namcoc76` 这类设备文件）时，会依次在游戏旁边、`BIOS` 文件夹和
+同一个收藏的其他文件夹里找；真的都找不到，提示会说缺哪一个。
 
 ## 手柄操作
 
