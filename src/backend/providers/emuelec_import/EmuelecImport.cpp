@@ -172,6 +172,8 @@ QString players_of(const QString& value)
 // A multi-line description: each line trimmed, blank lines kept as "." (an empty line inside a value in the Pegasus format)
 QString description_of(const QString& value)
 {
+    if (value.trimmed().isEmpty())
+        return QString();   // no description: nothing is written, not a lone "."
     QStringList lines = value.trimmed().split(QLatin1Char('\n'));
     for (QString& line : lines) {
         line = line.trimmed();
