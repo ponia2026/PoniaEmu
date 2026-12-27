@@ -11,5 +11,5 @@
 - Fixed: in the Macaron theme, the system cards no longer matched their games after the ROM folder was changed.
 - Fixed: the app could crash on 32-bit ARM Linux when the system's Qt differed from the one it was built with.
 - Fixed: when a game fails to start or stops at a core error, a plain explanation is now shown (the Macaron theme has its own dialog).
-- Fixed: on a device whose graphics chip only supports OpenGL ES 2, Nintendo 64 and Saturn are no longer offered (like GameCube on 32-bit ARM), and DOS games now run there instead of stopping at a screen error.
+- 修正：グラフィックチップが OpenGL ES 2.0 までしか対応していないデバイスで、それ以上が必要なゲームを自動的に非表示にするようにしました。
 - The messages shown when a game cannot start are now available in all nine languages, and the one for a game the emulator refuses explains the likely causes.
