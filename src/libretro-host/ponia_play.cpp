@@ -212,6 +212,7 @@ struct Frontend {
     double fps_now = 0, speed_now = -1; Uint32 fps_t0 = 0; unsigned fps_n = 0;   // speed_now: emulation speed (1 = real time), measured from the audio the core produces; -1 = unknown
     // ---- hardware (OpenGL / GLES) rendering cores: they draw into our offscreen FBO, we read it back every frame ----
     bool hw_req = false;                 // the core asked for SET_HW_RENDER
+    bool hw_refused_gles3 = false;       // a request for OpenGL ES 3 was refused because the GPU offers ES 2 only (see gles_major_available)
     retro_hw_render_callback hw{};       // our copy (callbacks filled in)
     SDL_GLContext hw_ctx = nullptr;      // the core own GL context (SDL renderer keeps a separate one)
     unsigned hw_fbo = 0, hw_tex = 0, hw_rb = 0, hw_w = 0, hw_h = 0;
@@ -815,6 +816,15 @@ bool env_cb(unsigned cmd, void* data) {
         if (!gles_only())
             ok = ok || cb->context_type == RETRO_HW_CONTEXT_OPENGL || cb->context_type == RETRO_HW_CONTEXT_OPENGL_CORE;
         if (!ok) { plog("poniaplay: unsupported HW context type %d\n", (int)cb->context_type); return false; }
+        // A GPU that offers OpenGL ES 2 only (Mali-450) cannot make an ES 3 context: say no now, so the core can go on to ES 2 or to its
+        // software renderer, instead of finding out after the window is made, when there is no way back
+        const bool wants_es3 = cb->context_type == RETRO_HW_CONTEXT_OPENGLES3
+            || (cb->context_type == RETRO_HW_CONTEXT_OPENGLES_VERSION && cb->version_major >= 3);
+        if (wants_es3 && gles_only() && ponia::gles_major_available() == 2) {
+            plog("poniaplay: this GPU offers OpenGL ES 2 only, the core's request for ES 3 is refused\n");
+            F.hw_refused_gles3 = true;
+            return false;
+        }
         cb->get_current_framebuffer = hw_get_fbo;
         cb->get_proc_address = hw_get_proc;
         F.hw = *cb; F.hw_req = true;
@@ -2012,7 +2022,8 @@ int ponia_play(int argc, char** argv) {
                     plog("poniaplay: giving up, the romset does not match the installed cores\n");
                     return 42;
                 }
-                return 5;
+                // 6: the core needs OpenGL ES 3, which this GPU does not have, and it had no other way to draw
+                return F.hw_refused_gles3 ? 6 : 5;
             }
             plog("poniaplay: fallback to %s\n", np.c_str());
             core.deinit();                      // leave the old library mapped (some cores crash on dlclose)

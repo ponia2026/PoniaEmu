@@ -6,6 +6,8 @@
 #include <cstring>
 #include <string>
 
+#include "gles_caps.h"
+
 namespace ponia {
 
 struct CoreInfo {
@@ -219,7 +221,15 @@ inline bool from_poniacore_on(Target t, const char* id) {
 
 // The same questions for the target this binary was built for.
 inline std::string core_id_for_system(const std::string& key) { return core_for_system_on(current_target(), key); }
-inline bool system_hidden(const std::string& key) { return system_hidden_on(current_target(), key); }
+// The systems whose core cannot run without OpenGL ES 3 (Nintendo 64 and Saturn: their cores draw with it and have no other way).
+inline bool system_needs_gles3(const std::string& key) { return key == "n64" || key == "saturn"; }
+
+// Hidden on this build, and on this device: a system that needs OpenGL ES 3 is hidden on a GPU that offers ES 2 only (a Mali-450 box),
+// the same way a system the target cannot play is.
+inline bool system_hidden(const std::string& key)
+{
+    return system_hidden_on(current_target(), key) || (system_needs_gles3(key) && gles_major_available() == 2);
+}
 inline bool from_poniacore(const char* id) { return from_poniacore_on(current_target(), id); }
 
 // Target name used in PoniaCore asset names; empty for Android (not served by PoniaCore).

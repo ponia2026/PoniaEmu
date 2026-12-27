@@ -798,12 +798,16 @@ in the following directories:</source>
         <translation>無法為遊戲準備畫面或聲音。請關閉其他占用螢幕或音訊的程式後再試一次。</translation>
     </message>
     <message>
+        <source>This system needs a graphics chip with OpenGL ES 3, which this device does not have, so its games cannot run here.</source>
+        <translation>這個機種需要支援 OpenGL ES 3 的顯示晶片，這台裝置沒有，所以它的遊戲無法在這裡執行。</translation>
+    </message>
+    <message>
         <source>The game file could not be opened. It may be damaged, made for another system, or stored where PoniaEmu cannot read it. Check the file, then try again.</source>
         <translation>遊戲檔案打不開，可能已損壞、不是這個系統的遊戲，或放在 PoniaEmu 讀不到的位置。請檢查這個檔案後再試。</translation>
     </message>
     <message>
-        <source>This game's files do not match the version PoniaEmu can run (some files are missing, or they come from a different version). Replace them with a complete, matching copy, then try again.</source>
-        <translation>這款遊戲的檔案和 PoniaEmu 能執行的版本對不上（缺了部分檔案，或來自不同版本）。請換成完整且版本相符的遊戲檔後再試。</translation>
+        <source>This game could not be started: some of its files are missing or do not match, or the emulator does not support this version of the game. Try another, complete copy of the game.</source>
+        <translation>這款遊戲無法啟動：它的部分檔案可能缺少或不相符，或是模擬器不支援這個版本的遊戲。請換一份完整的遊戲檔再試。</translation>
     </message>
     <message>
         <source>This game also needs %1, which was not found. Put %1 (.zip or .7z) next to the game or into the Ponia.Roms/BIOS folder, then try again.</source>

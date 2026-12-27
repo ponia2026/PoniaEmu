@@ -143,9 +143,12 @@ QString player_exit_message(int exitcode, const QStringList& missing_romsets = {
         case 5:
             return QCoreApplication::translate("ProcessLauncher",
                 "The game file could not be opened. It may be damaged, made for another system, or stored where PoniaEmu cannot read it. Check the file, then try again.");
+        case 6:
+            return QCoreApplication::translate("ProcessLauncher",
+                "This system needs a graphics chip with OpenGL ES 3, which this device does not have, so its games cannot run here.");
         case 42:
             return QCoreApplication::translate("ProcessLauncher",
-                "This game's files do not match the version PoniaEmu can run (some files are missing, or they come from a different version). Replace them with a complete, matching copy, then try again.");
+                "This game could not be started: some of its files are missing or do not match, or the emulator does not support this version of the game. Try another, complete copy of the game.");
         default:
             return QString();
     }
