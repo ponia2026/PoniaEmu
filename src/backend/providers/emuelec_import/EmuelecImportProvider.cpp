@@ -61,6 +61,13 @@ bool is_infrastructure(const QString& folder)
 #endif
 }
 
+// The first bytes of a file (its header lines), empty when it cannot be read
+QString head_of(const QString& path)
+{
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.read(512)) : QString();
+}
+
 // The text of a file, empty when it cannot be read
 QString read_text(const QString& path)
 {
@@ -191,7 +198,9 @@ EmuelecImportProvider::EmuelecImportProvider(QObject* parent)
 void EmuelecImportProvider::prepare(SearchContext& sctx)
 {
     // The second header line of what this provider writes (PoniaIdent METADATA.md)
-    static const QString generator = QStringLiteral("PoniaEmu " PONIA_VERSION " emuelec-import");
+    // The revision after the mode is raised whenever what this provider writes changes, so a file written by an earlier revision is
+    // converted again even when the folder itself has not changed
+    static const QString generator = QStringLiteral("PoniaEmu " PONIA_VERSION " emuelec-import r2");
     int converted = 0;
     QSet<QString> done;
     for (const QString& root : sctx.root_game_dirs()) {
@@ -220,9 +229,10 @@ void EmuelecImportProvider::prepare(SearchContext& sctx)
             if (own_file && !::pegasus_import::may_rewrite(old_text))
                 continue;
 
-            // Converted before and nothing changed since: the file stays as it is
+            // Converted before by this revision and nothing changed since: the file stays as it is
             const QFileInfo last_written(own_file ? dst_path : copy_path);
-            if (last_written.exists() && last_written.lastModified() >= newest_change(dir_path))
+            if (last_written.exists() && last_written.lastModified() >= newest_change(dir_path)
+                && head_of(last_written.absoluteFilePath()).contains(generator))
                 continue;
 
             QString gamelist;

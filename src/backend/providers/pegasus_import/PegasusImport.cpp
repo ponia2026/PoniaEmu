@@ -345,7 +345,7 @@ QString declared_core(const QString& launch)
 #ifdef PONIA_WITH_IDENT
     core = QString::fromStdString(poniaident::core_from_launch(launch.toUtf8().toStdString()).core);
 #else
-    static const QRegularExpression rx(QStringLiteral("([A-Za-z0-9_\-]+)_libretro"), QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression rx(QStringLiteral(R"(([A-Za-z0-9_\-]+)_libretro)"), QRegularExpression::CaseInsensitiveOption);
     core = rx.match(launch).captured(1).toLower();
     if (core == QLatin1String("mame"))
         core = QStringLiteral("mamearcade");

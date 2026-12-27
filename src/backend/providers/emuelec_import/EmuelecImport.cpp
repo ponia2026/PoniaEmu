@@ -191,6 +191,39 @@ struct Entry {
     ::pegasus_import::Pairs assets;  // assets.* -> path relative to the system folder
 };
 
+// The media files of a system folder named by the convention of EmuELEC drives: images/<game>-image.png, -thumb, -marquee
+// and videos/<game>-video.mp4, where <game> is the base name of the game's file. They are listed once per folder (by lower-case file
+// name), not looked for one by one: a collection has thousands of games and the card is slow.
+class ConventionMedia {
+public:
+    explicit ConventionMedia(const QDir& dir)
+    {
+        for (const char* folder : { "images", "videos" }) {
+            const QDir sub(dir.filePath(QString::fromLatin1(folder)));
+            for (const QString& name : sub.entryList(QDir::Files))
+                m_files.insert(name.toLower(), QString::fromLatin1(folder) + QLatin1Char('/') + name);
+        }
+    }
+
+    // The path of the `kind` file ("image", "thumb", "marquee", "video") of the game with this base name, relative to the system
+    // folder, or an empty string
+    QString find(const QString& stem, const char* kind) const
+    {
+        static const QStringList picture { QStringLiteral("png"), QStringLiteral("jpg"), QStringLiteral("jpeg"), QStringLiteral("webp") };
+        static const QStringList movie { QStringLiteral("mp4"), QStringLiteral("mkv"), QStringLiteral("avi"), QStringLiteral("webm"), QStringLiteral("mov") };
+        const QString base = stem.toLower() + QLatin1Char('-') + QString::fromLatin1(kind) + QLatin1Char('.');
+        for (const QString& ext : (QLatin1String(kind) == QLatin1String("video") ? movie : picture)) {
+            const auto it = m_files.constFind(base + ext);
+            if (it != m_files.cend())
+                return it.value();
+        }
+        return QString();
+    }
+
+private:
+    QHash<QString, QString> m_files;   // lower-case file name -> path relative to the system folder
+};
+
 // The text of an XML element as written in a gamelist.xml, decoded the way PoniaIdent decodes it (the five named entities, numeric
 // references and CDATA; anything else is kept as written), so the paths and cores of both sides name the same games
 QString xml_text(const QString& raw)
@@ -199,13 +232,29 @@ QString xml_text(const QString& raw)
     return QString::fromUtf8(poniaident::xml_text(raw.toUtf8().toStdString()).c_str());
 #else
     QString text = raw;
-    static const QRegularExpression rx_cdata(QStringLiteral("<!\[CDATA\[(.*?)\]\]>"), QRegularExpression::DotMatchesEverythingOption);
-    text.replace(rx_cdata, QStringLiteral("\1"));
+    static const QRegularExpression rx_cdata(QStringLiteral(R"(<!\[CDATA\[(.*?)\]\]>)"), QRegularExpression::DotMatchesEverythingOption);
+    text.replace(rx_cdata, QStringLiteral("\\1"));
     text.replace(QLatin1String("&lt;"), QLatin1String("<")).replace(QLatin1String("&gt;"), QLatin1String(">"))
         .replace(QLatin1String("&quot;"), QLatin1String("\"")).replace(QLatin1String("&apos;"), QLatin1String("'"))
         .replace(QLatin1String("&amp;"), QLatin1String("&"));
     return text;
 #endif
+}
+
+// A thumbnail is the box, the image is the screenshot (or the box when there is no thumbnail); the marquee is the logo, the video
+// as it is. The same four as PoniaMDM writes.
+void set_assets(Entry& e, const QString& thumb, const QString& image, const QString& marquee, const QString& video)
+{
+    const std::pair<const char*, QString> assets[] = {
+        {"assets.box_front", thumb.isEmpty() ? image : thumb},
+        {"assets.screenshot", thumb.isEmpty() ? QString() : image},
+        {"assets.logo", marquee},
+        {"assets.video", video},
+    };
+    for (const auto& kv : assets) {
+        if (!kv.second.isEmpty())
+            e.assets.emplace_back(QString::fromLatin1(kv.first), kv.second);
+    }
 }
 
 // One <game> of a gamelist.xml: the child elements by tag name
@@ -215,8 +264,8 @@ using GameTags = QHash<QString, QString>;
 // which a strict parser stops at, losing every game after it. PoniaIdent reads it the same way.
 std::vector<GameTags> read_gamelist(const QString& text)
 {
-    static const QRegularExpression rx_game(QStringLiteral("<game(?:\s[^>]*)?>(.*?)</game>"), QRegularExpression::DotMatchesEverythingOption);
-    static const QRegularExpression rx_tag(QStringLiteral("<([A-Za-z_][\w.\-]*)(?:\s[^>]*)?>(.*?)</\1>"), QRegularExpression::DotMatchesEverythingOption);
+    static const QRegularExpression rx_game(QStringLiteral(R"(<game(?:\s[^>]*)?>(.*?)</game>)"), QRegularExpression::DotMatchesEverythingOption);
+    static const QRegularExpression rx_tag(QStringLiteral(R"(<([A-Za-z_][\w.\-]*)(?:\s[^>]*)?>(.*?)</\1>)"), QRegularExpression::DotMatchesEverythingOption);
     std::vector<GameTags> games;
     auto games_it = rx_game.globalMatch(text);
     while (games_it.hasNext()) {
@@ -290,6 +339,7 @@ QString convert_system(const QString& system_dir, const QString& gamelist, const
     const bool arcade = platform == QLatin1String("MAME") || platform == QLatin1String("FBNeo");
     static const QSet<QString> hack_dirs { QStringLiteral("ips"), QStringLiteral("hack"), QStringLiteral("hacks") };
 
+    const ConventionMedia conventional(dir);
     std::vector<Entry> entries;
     QSet<QString> listed;   // lower-case paths relative to the folder
     int missing = 0;
@@ -347,18 +397,13 @@ QString convert_system(const QString& system_dir, const QString& gamelist, const
             const QString clean = QDir::cleanPath(dir.filePath(t));
             return QFileInfo(clean).isFile() ? dir.relativeFilePath(clean) : QString();
         };
-        const QString thumb = media("thumbnail");
-        const QString image = media("image");
-        const std::pair<const char*, QString> assets[] = {
-            {"assets.box_front", thumb.isEmpty() ? image : thumb},
-            {"assets.screenshot", thumb.isEmpty() ? QString() : image},
-            {"assets.logo", media("marquee")},
-            {"assets.video", media("video")},
+        // What the gamelist names, when the file is there; else the file the naming convention gives
+        const QString stem = stem_of(base);
+        const auto pick = [&](const char* tag, const char* kind) {
+            const QString named = media(tag);
+            return named.isEmpty() ? conventional.find(stem, kind) : named;
         };
-        for (const auto& kv : assets) {
-            if (!kv.second.isEmpty())
-                e.assets.emplace_back(QString::fromLatin1(kv.first), kv.second);
-        }
+        set_assets(e, pick("thumbnail", "thumb"), pick("image", "image"), pick("marquee", "marquee"), pick("video", "video"));
         entries.push_back(std::move(e));
     }
     if (missing > 0 && warnings)
@@ -378,6 +423,9 @@ QString convert_system(const QString& system_dir, const QString& gamelist, const
             e.hack = hack_system || is_hack(stem_of(name));
             e.title = title_from(name);
             e.file = name;
+            const QString stem = stem_of(name);
+            set_assets(e, conventional.find(stem, "thumb"), conventional.find(stem, "image"), conventional.find(stem, "marquee"),
+                       conventional.find(stem, "video"));
             entries.push_back(std::move(e));
         }
     }
