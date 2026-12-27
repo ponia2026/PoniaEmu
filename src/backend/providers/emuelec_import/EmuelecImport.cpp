@@ -329,7 +329,7 @@ QString core_id(const QString& emuelec_core)
 }
 
 QString convert_system(const QString& system_dir, const QString& gamelist, const QString& system_default,
-                       const QHash<QString, QString>& game_cores, QStringList* warnings)
+                       const QHash<QString, QString>& game_cores, QStringList* warnings, QStringList* notes)
 {
     const QDir dir(system_dir);
     const QString folder = dir.dirName();
@@ -408,8 +408,9 @@ QString convert_system(const QString& system_dir, const QString& gamelist, const
         set_assets(e, pick("thumbnail", "thumb"), pick("image", "image"), pick("marquee", "marquee"), pick("video", "video"));
         entries.push_back(std::move(e));
     }
-    if (missing > 0 && warnings)
-        *warnings << QStringLiteral("%1/gamelist.xml: %2 listed files are not in the folder").arg(folder).arg(missing);
+    // A gamelist often lists far more games than the card holds (a scraped list of a whole collection): a note, not a problem
+    if (missing > 0 && notes)
+        *notes << QStringLiteral("%1/gamelist.xml: %2 listed files are not in the folder").arg(folder).arg(missing);
 
     // Files the gamelist does not name: taken when the platform is known and the extension is one of its own
     if (plat) {

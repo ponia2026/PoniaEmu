@@ -31,8 +31,9 @@ QString core_id(const QString& emuelec_core);
 // core the system's definition makes the default (PoniaIdent L0) and where that comes from ("emuelec@v4.8"), written as the collection's
 // `x-core-default`. `game_cores` holds the games' own <core> of the gamelist as PoniaIdent's declare_emuelec reads it, by the path
 // relative to the system folder; each is written as that game's `x-core` (PoniaIdent METADATA.md).
-// Returns the file content, or an empty string when the folder holds no game. `warnings` receives one line per entry left out.
+// Returns the file content, or an empty string when the folder holds no game. `warnings` receives one line per entry left out,
+// `notes` what is only worth knowing (how many games the gamelist lists that are not in the folder).
 QString convert_system(const QString& system_dir, const QString& gamelist, const QString& system_default,
-                       const QHash<QString, QString>& game_cores, QStringList* warnings = nullptr);
+                       const QHash<QString, QString>& game_cores, QStringList* warnings = nullptr, QStringList* notes = nullptr);
 
 } // namespace emuelec_import

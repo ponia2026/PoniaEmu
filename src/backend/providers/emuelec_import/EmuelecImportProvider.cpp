@@ -249,11 +249,14 @@ void EmuelecImportProvider::prepare(SearchContext& sctx)
                 have_declared = true;
             }
             QStringList warnings;
+            QStringList notes;
             const QString converted_text = ::emuelec_import::convert_system(dir_path, gamelist,
                 declared.defaults.value(QFileInfo(dir_path).fileName().toLower()),
-                declared.games.value(QFileInfo(dir_path).fileName().toLower()), &warnings);
+                declared.games.value(QFileInfo(dir_path).fileName().toLower()), &warnings, &notes);
             for (const QString& w : warnings)
                 Log::warning(display_name(), w);
+            for (const QString& n : notes)
+                Log::info(display_name(), n);
             if (converted_text.isEmpty())
                 continue;
             QString content = ::pegasus_import::with_generator(converted_text, generator);

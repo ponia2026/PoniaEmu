@@ -254,6 +254,15 @@ struct Frontend {
 bool g_core_reported_missing_files = false;
 bool g_core_named_romset = false;   // set when FBNeo names the romset it is loading (see the load loop)
 
+// A core can print tens of thousands of DEBUG lines in a few seconds (the trace of an emulated CPU's interrupts), and Android's log
+// then folds the lines that matter, such as which core was used. DEBUG lines of a core are left out unless asked for with
+// --core-debug or PONIAPLAY_CORE_DEBUG=1; INFO, WARN and ERROR always go through.
+bool g_core_debug_log = false;
+
+// The folder the player stages a game and the sets it needs in, for the cores that read them from the game's own folder. MAME takes the
+// name of that folder for the name of a system.
+const char kStageDir[] = ".biosroms";
+
 bool looks_like_missing_files(const char* msg) {
     // Only the arcade cores word this in a way that cannot mean anything else: other cores print "... is required"
     // for optional files (a BIOS) and carry on, and must not be stopped for it.
@@ -270,8 +279,15 @@ bool looks_like_missing_files(const char* msg) {
 
 void log_cb(enum retro_log_level lvl, const char* fmt, ...) {
     static const char* n[] = {"DEBUG", "INFO", "WARN", "ERROR"};
+    if (lvl == RETRO_LOG_DEBUG && !g_core_debug_log)
+        return;
     char msg[1024];
     va_list a; va_start(a, fmt); std::vsnprintf(msg, sizeof msg, fmt, a); va_end(a);
+    // A game that has no driver in MAME also gets "System not found: <staging folder>", because MAME tries the folder's name as a system.
+    // That says nothing about the game, and next to "Driver not found: <game>" it reads like the cause, so it is left out.
+    static const std::string stage_not_found = std::string("System not found: ") + kStageDir;
+    if (std::strncmp(msg, stage_not_found.c_str(), stage_not_found.size()) == 0)
+        return;
     if (looks_like_missing_files(msg))
         g_core_reported_missing_files = true;
     if (std::strstr(msg, "Romset name:"))   // FBNeo: "[FBNeo] Romset name: primglex", printed only for a romset it knows
@@ -1689,6 +1705,8 @@ std::string find_core_file(const std::string& file, const std::vector<std::strin
 } // namespace
 
 int ponia_play(int argc, char** argv) {
+    if (const char* env = std::getenv("PONIAPLAY_CORE_DEBUG"))
+        g_core_debug_log = env[0] == '1';
     std::string core_path, system_name;
     std::vector<std::string> cores_dirs;
     std::string bios_arg;
@@ -1716,6 +1734,7 @@ int ponia_play(int argc, char** argv) {
         else if (a == "--bios-dir") bios_arg = next();
         else if (a == "--dep") dep_paths.push_back(next());   // repeatable: an archive of another romset the game needs (found by the frontend)
         else if (a == "--debug-input") F.debug_input = true;
+        else if (a == "--core-debug") g_core_debug_log = true;   // keep the DEBUG lines of the core in the log (see log_cb)
         else if (a == "--no-zerocopy") F.zc_off = true;   // A/B test: force the old read-back present path
         else if (a == "--sharpen") F.sharpen = (float)std::atof(next().c_str());   // 0=off, try 0.3~0.8
         else if (a == "--frames") F.max_frames = (unsigned)std::atoi(next().c_str());
@@ -1768,7 +1787,7 @@ int ponia_play(int argc, char** argv) {
                 plog("poniaplay: needed romset %s linked\n", dep.c_str());
         }
         if (core_path.find("mame") != std::string::npos) {   // mame2003_plus / mamearcade: the BIOS must be in the same directory as the game
-            const std::string staged = ponia::stage_mame_content(F.content_path, bios, F.save_dir + "/.biosroms", dep_paths);
+            const std::string staged = ponia::stage_mame_content(F.content_path, bios, F.save_dir + "/" + kStageDir, dep_paths);
             if (!staged.empty()) { plog("poniaplay: MAME content staged at %s\n", staged.c_str()); F.content_path = staged; }
         }
     }
@@ -2003,9 +2022,9 @@ int ponia_play(int argc, char** argv) {
             // the core looks for the driver by a substring of the path), so a folder such as "FBNEO STG hack" makes it
             // look for a driver that does not exist. Staging links the game and the BIOS into a scratch folder without
             // spaces: the same thing the earlier block does, which only ran for the first core.
-            if (np.find("mame") != std::string::npos && F.content_path.find("/.biosroms/") == std::string::npos) {
+            if (np.find("mame") != std::string::npos && F.content_path.find(std::string("/") + kStageDir + "/") == std::string::npos) {
                 const std::string bios = ponia::find_bios_dir(F.content_path, bios_arg);
-                staged_content = ponia::stage_mame_content(F.content_path, bios, F.save_dir + "/.biosroms", dep_paths);
+                staged_content = ponia::stage_mame_content(F.content_path, bios, F.save_dir + "/" + kStageDir, dep_paths);
                 if (!staged_content.empty()) {
                     plog("poniaplay: MAME content staged at %s\n", staged_content.c_str());
                     F.content_path = staged_content;
