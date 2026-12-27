@@ -856,4 +856,67 @@ in the following directories:</source>
         <translation>Обновление установлено. Запустите PoniaEmu снова.</translation>
     </message>
 </context>
+<context>
+    <name>ProcessLauncher</name>
+    <message>
+        <source>This game needs an emulator that is missing, so it cannot start. Update or reinstall PoniaEmu, then try again.</source>
+        <translation>Для этой игры нужен эмулятор, которого нет, поэтому она не может запуститься. Обновите или переустановите PoniaEmu и повторите попытку.</translation>
+    </message>
+    <message>
+        <source>This game's emulator could not be loaded; its file may be damaged. Reinstalling PoniaEmu usually fixes this.</source>
+        <translation>Не удалось загрузить эмулятор этой игры; возможно, его файл повреждён. Обычно помогает переустановка PoniaEmu.</translation>
+    </message>
+    <message>
+        <source>The screen or sound could not be prepared for the game. Close other apps that use the display or audio, then try again.</source>
+        <translation>Не удалось подготовить экран или звук для игры. Закройте другие приложения, использующие экран или аудио, и повторите попытку.</translation>
+    </message>
+    <message>
+        <source>This system needs a graphics chip with OpenGL ES 3, which this device does not have, so its games cannot run here.</source>
+        <translation>Для этой системы нужен графический чип с поддержкой OpenGL ES 3, которого на этом устройстве нет, поэтому её игры здесь не запустятся.</translation>
+    </message>
+    <message>
+        <source>The game file could not be opened. It may be damaged, made for another system, or stored where PoniaEmu cannot read it. Check the file, then try again.</source>
+        <translation>Не удалось открыть файл игры. Возможно, он повреждён, предназначен для другой системы или находится там, где PoniaEmu не может его прочитать. Проверьте файл и повторите попытку.</translation>
+    </message>
+    <message>
+        <source>This game could not be started: some of its files are missing or do not match, or the emulator does not support this version of the game. Try another, complete copy of the game.</source>
+        <translation>Не удалось запустить эту игру: некоторые её файлы отсутствуют или не совпадают, либо эмулятор не поддерживает эту версию игры. Попробуйте другую, полную копию игры.</translation>
+    </message>
+    <message>
+        <source>This game also needs %1, which was not found. Put %1 (.zip or .7z) next to the game or into the BIOS folder of your ROM folder, then try again.</source>
+        <translation>Для этой игры также нужен %1, но он не найден. Положите %1 (.zip или .7z) рядом с игрой или в папку BIOS вашей папки с ROM и повторите попытку.</translation>
+    </message>
+    <message>
+        <source>The game could not be started: PoniaEmu could not find or run the program that runs it. Reinstall PoniaEmu, then try again.</source>
+        <translation>Не удалось запустить игру: PoniaEmu не нашёл или не смог запустить программу, которая её выполняет. Переустановите PoniaEmu и повторите попытку.</translation>
+    </message>
+    <message>
+        <source>The game did not start in a reasonable time. Please try again.</source>
+        <translation>Игра не запустилась за разумное время. Повторите попытку.</translation>
+    </message>
+    <message>
+        <source>The game could not be started because of an unknown problem. Please try again.</source>
+        <translation>Не удалось запустить игру из-за неизвестной проблемы. Повторите попытку.</translation>
+    </message>
+    <message>
+        <source>This game cannot be started: its collection does not say which emulator to run it with.</source>
+        <translation>Эту игру нельзя запустить: в её коллекции не указано, каким эмулятором её запускать.</translation>
+    </message>
+    <message>
+        <source>The app that should run this game is not installed on this device.</source>
+        <translation>Приложение, которое должно запускать эту игру, не установлено на этом устройстве.</translation>
+    </message>
+    <message>
+        <source>Android did not allow this game to be started. Games with their own launch command may not run on Android 10 or newer.</source>
+        <translation>Android не разрешил запустить эту игру. Игры с собственной командой запуска могут не работать на Android 10 и новее.</translation>
+    </message>
+    <message>
+        <source>The game could not be started. Please try again. (The technical details are written to the log.)</source>
+        <translation>Не удалось запустить игру. Повторите попытку. (Технические подробности записаны в журнал.)</translation>
+    </message>
+    <message>
+        <source>This game's launch command is not supported on Android.</source>
+        <translation>Команда запуска этой игры не поддерживается в Android.</translation>
+    </message>
+</context>
 </TS>

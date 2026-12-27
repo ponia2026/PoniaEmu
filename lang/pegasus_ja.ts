@@ -883,4 +883,67 @@ in the following directories:</source>
         <translation>アップデートをインストールしました。PoniaEmu をもう一度起動してください。</translation>
     </message>
 </context>
+<context>
+    <name>ProcessLauncher</name>
+    <message>
+        <source>This game needs an emulator that is missing, so it cannot start. Update or reinstall PoniaEmu, then try again.</source>
+        <translation>このゲームに必要なエミュレーターが見つからないため、起動できません。PoniaEmu を更新するか再インストールしてから、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>This game's emulator could not be loaded; its file may be damaged. Reinstalling PoniaEmu usually fixes this.</source>
+        <translation>このゲームのエミュレーターを読み込めませんでした。ファイルが壊れている可能性があります。PoniaEmu を再インストールすると直ることが多いです。</translation>
+    </message>
+    <message>
+        <source>The screen or sound could not be prepared for the game. Close other apps that use the display or audio, then try again.</source>
+        <translation>ゲーム用の画面または音声を準備できませんでした。画面や音声を使っている他のアプリを閉じてから、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>This system needs a graphics chip with OpenGL ES 3, which this device does not have, so its games cannot run here.</source>
+        <translation>この機種には OpenGL ES 3 対応のグラフィックチップが必要ですが、このデバイスにはないため、ここではこの機種のゲームを実行できません。</translation>
+    </message>
+    <message>
+        <source>The game file could not be opened. It may be damaged, made for another system, or stored where PoniaEmu cannot read it. Check the file, then try again.</source>
+        <translation>ゲームファイルを開けませんでした。ファイルが壊れている、別の機種用である、または PoniaEmu が読めない場所にある可能性があります。ファイルを確認してから、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>This game could not be started: some of its files are missing or do not match, or the emulator does not support this version of the game. Try another, complete copy of the game.</source>
+        <translation>このゲームを起動できませんでした。ファイルの一部が足りないか一致していない、またはエミュレーターがこのバージョンのゲームに対応していない可能性があります。別の、完全なゲームファイルをお試しください。</translation>
+    </message>
+    <message>
+        <source>This game also needs %1, which was not found. Put %1 (.zip or .7z) next to the game or into the BIOS folder of your ROM folder, then try again.</source>
+        <translation>このゲームには %1 も必要ですが、見つかりませんでした。%1（.zip または .7z）をゲームと同じ場所、または ROM フォルダーの BIOS フォルダーに置いてから、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>The game could not be started: PoniaEmu could not find or run the program that runs it. Reinstall PoniaEmu, then try again.</source>
+        <translation>ゲームを起動できませんでした。PoniaEmu が実行用のプログラムを見つけられないか、実行できませんでした。PoniaEmu を再インストールしてから、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>The game did not start in a reasonable time. Please try again.</source>
+        <translation>ゲームが適切な時間内に起動しませんでした。もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>The game could not be started because of an unknown problem. Please try again.</source>
+        <translation>原因不明の問題でゲームを起動できませんでした。もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>This game cannot be started: its collection does not say which emulator to run it with.</source>
+        <translation>このゲームは起動できません。所属するコレクションに、実行に使うエミュレーターが指定されていません。</translation>
+    </message>
+    <message>
+        <source>The app that should run this game is not installed on this device.</source>
+        <translation>このゲームを実行するはずのアプリが、このデバイスにインストールされていません。</translation>
+    </message>
+    <message>
+        <source>Android did not allow this game to be started. Games with their own launch command may not run on Android 10 or newer.</source>
+        <translation>Android がこのゲームの起動を許可しませんでした。独自の起動コマンドを持つゲームは、Android 10 以降では動作しない場合があります。</translation>
+    </message>
+    <message>
+        <source>The game could not be started. Please try again. (The technical details are written to the log.)</source>
+        <translation>ゲームを起動できませんでした。もう一度お試しください。（技術的な詳細はログに書き込まれます。）</translation>
+    </message>
+    <message>
+        <source>This game's launch command is not supported on Android.</source>
+        <translation>このゲームの起動コマンドは Android ではサポートされていません。</translation>
+    </message>
+</context>
 </TS>

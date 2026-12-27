@@ -884,4 +884,67 @@ en los siguientes directorios:</translation>
         <translation>La actualización está instalada. Vuelve a iniciar PoniaEmu.</translation>
     </message>
 </context>
+<context>
+    <name>ProcessLauncher</name>
+    <message>
+        <source>This game needs an emulator that is missing, so it cannot start. Update or reinstall PoniaEmu, then try again.</source>
+        <translation>Este juego necesita un emulador que falta, así que no puede iniciarse. Actualiza o reinstala PoniaEmu e inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <source>This game's emulator could not be loaded; its file may be damaged. Reinstalling PoniaEmu usually fixes this.</source>
+        <translation>No se pudo cargar el emulador de este juego; su archivo podría estar dañado. Reinstalar PoniaEmu suele solucionarlo.</translation>
+    </message>
+    <message>
+        <source>The screen or sound could not be prepared for the game. Close other apps that use the display or audio, then try again.</source>
+        <translation>No se pudo preparar la imagen o el sonido para el juego. Cierra otras aplicaciones que usen la pantalla o el audio e inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <source>This system needs a graphics chip with OpenGL ES 3, which this device does not have, so its games cannot run here.</source>
+        <translation>Este sistema necesita un chip gráfico con OpenGL ES 3, que este dispositivo no tiene, por lo que sus juegos no pueden ejecutarse aquí.</translation>
+    </message>
+    <message>
+        <source>The game file could not be opened. It may be damaged, made for another system, or stored where PoniaEmu cannot read it. Check the file, then try again.</source>
+        <translation>No se pudo abrir el archivo del juego. Puede estar dañado, ser de otro sistema o estar en un lugar que PoniaEmu no puede leer. Revisa el archivo e inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <source>This game could not be started: some of its files are missing or do not match, or the emulator does not support this version of the game. Try another, complete copy of the game.</source>
+        <translation>No se pudo iniciar este juego: faltan algunos de sus archivos o no coinciden, o el emulador no admite esta versión del juego. Prueba con otra copia completa del juego.</translation>
+    </message>
+    <message>
+        <source>This game also needs %1, which was not found. Put %1 (.zip or .7z) next to the game or into the BIOS folder of your ROM folder, then try again.</source>
+        <translation>Este juego también necesita %1, que no se encontró. Coloca %1 (.zip o .7z) junto al juego o en la carpeta BIOS de tu carpeta de ROM e inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <source>The game could not be started: PoniaEmu could not find or run the program that runs it. Reinstall PoniaEmu, then try again.</source>
+        <translation>No se pudo iniciar el juego: PoniaEmu no encontró o no pudo ejecutar el programa que lo ejecuta. Reinstala PoniaEmu e inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <source>The game did not start in a reasonable time. Please try again.</source>
+        <translation>El juego no se inició en un tiempo razonable. Inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <source>The game could not be started because of an unknown problem. Please try again.</source>
+        <translation>No se pudo iniciar el juego por un problema desconocido. Inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <source>This game cannot be started: its collection does not say which emulator to run it with.</source>
+        <translation>No se puede iniciar este juego: su colección no indica con qué emulador debe ejecutarse.</translation>
+    </message>
+    <message>
+        <source>The app that should run this game is not installed on this device.</source>
+        <translation>La aplicación que debe ejecutar este juego no está instalada en este dispositivo.</translation>
+    </message>
+    <message>
+        <source>Android did not allow this game to be started. Games with their own launch command may not run on Android 10 or newer.</source>
+        <translation>Android no permitió iniciar este juego. Los juegos con su propio comando de inicio pueden no funcionar en Android 10 o posterior.</translation>
+    </message>
+    <message>
+        <source>The game could not be started. Please try again. (The technical details are written to the log.)</source>
+        <translation>No se pudo iniciar el juego. Inténtalo de nuevo. (Los detalles técnicos se escriben en el registro.)</translation>
+    </message>
+    <message>
+        <source>This game's launch command is not supported on Android.</source>
+        <translation>El comando de inicio de este juego no es compatible con Android.</translation>
+    </message>
+</context>
 </TS>

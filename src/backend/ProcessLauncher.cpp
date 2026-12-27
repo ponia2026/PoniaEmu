@@ -125,7 +125,7 @@ QString player_exit_message(int exitcode, const QStringList& missing_romsets = {
     // The game was refused and PoniaIdent knows what it needs that is not there: name it instead of the general text
     if (exitcode == 42 && !missing_romsets.isEmpty()) {
         return QCoreApplication::translate("ProcessLauncher",
-            "This game also needs %1, which was not found. Put %1 (.zip or .7z) next to the game or into the Ponia.Roms/BIOS folder, then try again.")
+            "This game also needs %1, which was not found. Put %1 (.zip or .7z) next to the game or into the BIOS folder of your ROM folder, then try again.")
             .arg(missing_romsets.join(QStringLiteral(", ")));
     }
     switch (exitcode) {

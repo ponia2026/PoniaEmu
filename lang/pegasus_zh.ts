@@ -810,8 +810,8 @@ in the following directories:</source>
         <translation>这款游戏无法启动：它的部分文件可能缺少或不相符，或是模拟器不支持这个版本的游戏。请换一份完整的游戏文件再试。</translation>
     </message>
     <message>
-        <source>This game also needs %1, which was not found. Put %1 (.zip or .7z) next to the game or into the Ponia.Roms/BIOS folder, then try again.</source>
-        <translation>这款游戏还需要 %1，但找不到。请把 %1（.zip 或 .7z）放到游戏旁边或 Ponia.Roms/BIOS 文件夹，然后再试。</translation>
+        <source>This game also needs %1, which was not found. Put %1 (.zip or .7z) next to the game or into the BIOS folder of your ROM folder, then try again.</source>
+        <translation>这款游戏还需要 %1，但找不到。请把 %1（.zip 或 .7z）放到游戏旁边，或放进你的 ROM 文件夹里的 BIOS 文件夹，然后再试。</translation>
     </message>
     <message>
         <source>The game could not be started: PoniaEmu could not find or run the program that runs it. Reinstall PoniaEmu, then try again.</source>
