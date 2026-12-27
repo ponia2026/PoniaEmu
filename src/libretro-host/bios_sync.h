@@ -80,8 +80,10 @@ inline int link_tree(const std::string& src, const std::string& dst, int depth) 
 
 } // namespace bios_detail
 
-// Find the BIOS folder: an explicit --bios-dir wins; otherwise go up at most 6 levels from the directory of the game file and look for the level named Ponia.Roms,
-// then use its BIOS subdirectory (Ponia.Roms/BIOS). Returns an empty string when not found.
+// Find the BIOS folder: an explicit --bios-dir wins; otherwise go up at most 6 levels from the directory of the game file and, at each
+// level, look for Ponia.Roms/BIOS (the level itself named Ponia.Roms, or one next to the game folders), and for a folder named bios
+// above the game's own folder: that is where an EmuELEC / EmulationStation drive keeps its BIOS, beside the system folders, laid out
+// like Libretro's system directory. The nearest one wins. Returns an empty string when not found.
 inline std::string find_bios_dir(const std::string& content_path, const std::string& explicit_dir) {
     using namespace bios_detail;
     if (!explicit_dir.empty() && is_dir(explicit_dir)) return explicit_dir;
@@ -91,6 +93,11 @@ inline std::string find_bios_dir(const std::string& content_path, const std::str
         if (cur.substr(s == std::string::npos ? 0 : s + 1) == "Ponia.Roms" && is_dir(cur + "/BIOS")) return cur + "/BIOS";
         // Libraries that keep the BIOS next to the game folders instead of above them (Roms.PC + Ponia.Roms side by side)
         if (is_dir(cur + "/Ponia.Roms/BIOS")) return cur + "/Ponia.Roms/BIOS";
+        // Not in the game's own folder (a system may have a folder of that name for its own files)
+        if (i >= 1) {
+            for (const char* name : { "/bios", "/BIOS", "/Bios" })
+                if (is_dir(cur + name)) return cur + name;
+        }
     }
     return std::string();
 }
@@ -114,6 +121,7 @@ inline int sync_bios(const std::string& bios_dir, const std::string& system_dir)
 
 // The BIOS of mame2003_plus must be in the same directory as the game zip (rompath = the directory of the game). Games are often on a read-only SD card where nothing can be added,
 // so stage_dir gets "a link to the game + links to all BIOS archives", and the path of the game link is returned for the core. Returns an empty string on failure (the original path is used).
+// A BIOS set in the game's own folder wins over one with the same name in the BIOS folder.
 // `deps`: archives of other romsets the game needs that the frontend found elsewhere in the collection (a device set kept in another folder).
 inline bool is_romset_archive(const std::string& name) { return bios_detail::ends_with_ci(name, ".zip") || bios_detail::ends_with_ci(name, ".7z"); }
 
@@ -124,22 +132,28 @@ inline std::string stage_mame_content(const std::string& content, const std::str
     mkdir_p(stage_dir);
     for (const std::string& name : list_dir(stage_dir)) ::unlink((stage_dir + "/" + name).c_str());   // rebuilt every time, so nothing of the previous game stays
     int n = 0;
-    // First put in all archives of the directory of the game (clones of a merged romset need their parent in the same directory), then the
-    // dependencies found elsewhere, then the BIOS (on a name clash the later one wins)
-    for (const std::string& name : list_dir(parent_of(content))) {
-        const std::string s = parent_of(content) + "/" + name;
-        if (is_romset_archive(name) && !is_dir(s)) n += link_one(s, stage_dir + "/" + name) ? 1 : 0;
-    }
-    for (const std::string& s : deps) {
-        const size_t sl = s.find_last_of('/');
-        if (is_romset_archive(s) && !is_dir(s)) n += link_one(s, stage_dir + "/" + s.substr(sl == std::string::npos ? 0 : sl + 1)) ? 1 : 0;
-    }
+    // On a name clash the one put in later wins (a link or a copy of the earlier one is removed first). The order is: the BIOS folder, the
+    // dependencies found elsewhere in the collection, and last the archives of the game's own folder (clones of a merged romset need their
+    // parent in the same directory). So a BIOS set kept next to the game (neogeo.zip, stvbios.zip) is used before the one in the BIOS folder.
+    const auto put = [&](const std::string& src, const std::string& name) {
+        const std::string dst = stage_dir + "/" + name;
+        ::unlink(dst.c_str());
+        n += link_one(src, dst) ? 1 : 0;
+    };
     if (!bios_dir.empty())
         for (const std::string& sub : {std::string(), std::string("/mame2003-plus"), std::string("/fbneo")})
             for (const std::string& name : list_dir(bios_dir + sub)) {
                 const std::string s = bios_dir + sub + "/" + name;
-                if (is_romset_archive(name) && !is_dir(s)) n += link_one(s, stage_dir + "/" + name) ? 1 : 0;
+                if (is_romset_archive(name) && !is_dir(s)) put(s, name);
             }
+    for (const std::string& s : deps) {
+        const size_t sl = s.find_last_of('/');
+        if (is_romset_archive(s) && !is_dir(s)) put(s, s.substr(sl == std::string::npos ? 0 : sl + 1));
+    }
+    for (const std::string& name : list_dir(parent_of(content))) {
+        const std::string s = parent_of(content) + "/" + name;
+        if (is_romset_archive(name) && !is_dir(s)) put(s, name);
+    }
     const size_t sl = content.find_last_of('/');
     const std::string dst = stage_dir + "/" + content.substr(sl == std::string::npos ? 0 : sl + 1);
     return link_one(content, dst) ? dst : std::string();

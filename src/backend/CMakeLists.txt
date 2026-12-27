@@ -9,6 +9,8 @@ add_library(pegasus-backend
     AppSettings.h
     Backend.cpp
     Backend.h
+    BiosFolder.cpp
+    BiosFolder.h
     CliArgs.h
     FrontendLayer.cpp
     FrontendLayer.h

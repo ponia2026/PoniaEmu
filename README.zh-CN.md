@@ -50,7 +50,8 @@ PoniaEmu 是一个全能模拟器，由两部分组成：**PoniaFE**（模拟器
 注意事项：
 
 - **不附带任何游戏或 BIOS 文件。** 请使用你自己合法获得的 ROM。部分游戏机（例如 Sega Saturn）需要 BIOS 文件，
-  放在 ROM 旁边的 `BIOS` 文件夹即可。
+  放在你添加的 ROM 文件夹里的 `BIOS`（或 `bios`）文件夹（EmuELEC 的 ROM 卡上，它和各游戏机文件夹放在同一层），或放在 `Ponia.Roms/BIOS`。
+  街机游戏如果在游戏自己的文件夹里就有 `neogeo.zip`、`stvbios.zip` 这类 BIOS，会优先使用。
 - 有些内核的授权是非商用（Snes9x、Genesis Plus GX、FBNeo、MAME 2003-Plus、MAME 2010 和新版 MAME）。PoniaEmu 免费，
   没有广告、购买或捐款，所以这些内核也一并附上。每个内核保留各自的授权，授权文字也一并附上。
 - 热键、按键配置和暂停菜单由 PoniaPlay 统一处理，所以每个游戏机的操作方式都一样。

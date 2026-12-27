@@ -25,6 +25,7 @@ class test_BiosSync : public QObject {
     Q_OBJECT
 private slots:
     void find_roms_bios_folder();
+    void find_emuelec_bios_folder();
     void find_explicit_wins();
     void find_none();
     void sync_tree_and_root_zips();
@@ -38,6 +39,29 @@ void test_BiosSync::find_roms_bios_folder()
     touch(t.path() + "/Ponia.Roms/FBNeo/kof95.zip");
     QDir().mkpath(t.path() + "/Ponia.Roms/BIOS");
     QCOMPARE(QString::fromStdString(ponia::find_bios_dir(s(t.path() + "/Ponia.Roms/FBNeo/kof95.zip"), "")), t.path() + "/Ponia.Roms/BIOS");
+}
+
+void test_BiosSync::find_emuelec_bios_folder()
+{
+    // An EmuELEC / EmulationStation drive: bios next to the system folders, not inside Ponia.Roms
+    QTemporaryDir t;
+    touch(t.path() + "/EEROMS/fbneo/kof95.zip");
+    touch(t.path() + "/EEROMS/bios/neogeo.zip");
+    QCOMPARE(QString::fromStdString(ponia::find_bios_dir(s(t.path() + "/EEROMS/fbneo/kof95.zip"), "")), t.path() + "/EEROMS/bios");
+    // A game in a folder below the system folder finds it too
+    touch(t.path() + "/EEROMS/fbneo/hack/a.zip");
+    QCOMPARE(QString::fromStdString(ponia::find_bios_dir(s(t.path() + "/EEROMS/fbneo/hack/a.zip"), "")), t.path() + "/EEROMS/bios");
+    // A folder named bios inside the game's own folder is not the BIOS folder: a system may keep its own files there
+    QTemporaryDir u;
+    touch(u.path() + "/Roms/fbneo/a.zip");
+    QDir().mkpath(u.path() + "/Roms/fbneo/bios");
+    QVERIFY(ponia::find_bios_dir(s(u.path() + "/Roms/fbneo/a.zip"), "").empty());
+    // The nearest wins: an EmuELEC bios folder before a Ponia.Roms folder further up
+    QTemporaryDir v;
+    touch(v.path() + "/EEROMS/mame/a.zip");
+    QDir().mkpath(v.path() + "/EEROMS/bios");
+    QDir().mkpath(v.path() + "/Ponia.Roms/BIOS");
+    QCOMPARE(QString::fromStdString(ponia::find_bios_dir(s(v.path() + "/EEROMS/mame/a.zip"), "")), v.path() + "/EEROMS/bios");
 }
 
 void test_BiosSync::find_explicit_wins()
@@ -97,6 +121,16 @@ void test_BiosSync::mame_stage()
     QVERIFY(QFile::exists(t.path() + "/stage/sf2m4.zip"));
     QVERIFY(QFile::exists(t.path() + "/stage/sf2.zip"));       // parent is carried along
     QVERIFY(QFile::exists(t.path() + "/stage/neogeo.zip"));    // BIOS is present too
+    // A BIOS set next to the game is used before the one of the same name in the BIOS folder; the other BIOS sets still come from the folder
+    touch(t.path() + "/own/neogeo.zip", "own");
+    touch(t.path() + "/own/kof95.zip", "game");
+    touch(t.path() + "/bios/stvbios.zip", "stv");
+    const std::string own = ponia::stage_mame_content(s(t.path() + "/own/kof95.zip"), s(t.path() + "/bios"), s(t.path() + "/stage_own"));
+    QCOMPARE(QString::fromStdString(own), t.path() + "/stage_own/kof95.zip");
+    QFile staged(t.path() + "/stage_own/neogeo.zip");
+    QVERIFY(staged.open(QIODevice::ReadOnly));
+    QCOMPARE(staged.readAll(), QByteArray("own"));
+    QVERIFY(QFile::exists(t.path() + "/stage_own/stvbios.zip"));
     // staging another game: links of the previous one must be removed
     touch(t.path() + "/roms2/other.zip", "o");
     ponia::stage_mame_content(s(t.path() + "/roms2/other.zip"), s(t.path() + "/bios"), s(t.path() + "/stage"));

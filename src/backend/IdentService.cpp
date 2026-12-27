@@ -3,6 +3,7 @@
 
 #include "IdentService.h"
 
+#include "BiosFolder.h"
 #include "Log.h"
 
 #ifdef PONIA_WITH_IDENT
@@ -60,20 +61,6 @@ QString archive_in(const QString& dir, const QString& name)
     return QString();
 }
 
-// The Ponia.Roms/BIOS folder the player uses for this game (the same search as find_bios_dir in the player), or an empty string
-QString bios_dir_for(const QString& game_dir)
-{
-    QDir dir(game_dir);
-    for (int i = 0; i < 6; ++i) {
-        if (dir.dirName() == QLatin1String("Ponia.Roms") && QFileInfo(dir.filePath(QStringLiteral("BIOS"))).isDir())
-            return dir.filePath(QStringLiteral("BIOS"));
-        if (QFileInfo(dir.filePath(QStringLiteral("Ponia.Roms/BIOS"))).isDir())
-            return dir.filePath(QStringLiteral("Ponia.Roms/BIOS"));
-        if (!dir.cdUp())
-            break;
-    }
-    return QString();
-}
 } // namespace
 
 
@@ -278,7 +265,7 @@ bool IdentService::needs(const QString& archive_path, Needs& out)
 
     const QFileInfo game(archive_path);
     const QString game_dir = game.absolutePath();
-    const QString bios = bios_dir_for(game_dir);
+    const QString bios = bios_folder::find(archive_path);   // the folder the player is told to use, see ProcessLauncher
     QDir root(game_dir);
     const bool has_root = root.cdUp();
 

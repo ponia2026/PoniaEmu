@@ -17,6 +17,7 @@
 
 #include "ProcessLauncher.h"
 
+#include "BiosFolder.h"
 #include "IdentService.h"
 #include "Log.h"
 #include "ponia_systems.h"
@@ -242,6 +243,15 @@ QString needed_romsets_option(const model::GameFile& file, const std::string& sy
     return option;
 }
 
+// The BIOS folder of the game as a player option (" --bios-dir \"path\""), empty when there is none: the BIOS folder of the tree the
+// game lives in (the folder the person added holds the game), with Ponia.Roms/BIOS as the fallback (see BiosFolder.h). The player
+// then does not have to guess it from the game's path.
+QString bios_dir_option(const model::GameFile& file)
+{
+    const QString dir = bios_folder::find(file.fileinfo().absoluteFilePath());
+    return dir.isEmpty() ? QString() : QStringLiteral(" --bios-dir \"") + dir + QLatin1Char('"');
+}
+
 #ifdef Q_OS_ANDROID
 QString pretty_android_exception(const QString& error)
 {
@@ -353,7 +363,8 @@ void ProcessLauncher::onLaunchRequested(const model::GameFile* q_gamefile)
                 launch_cmd_str = QStringLiteral("poniaplay --system ") + QString::fromStdString(key)
                                + QStringLiteral(" --content \"{file.path}\"")
                                + try_cores_option(gamefile, key)
-                               + needed_romsets_option(gamefile, key, m_missing_romsets);
+                               + needed_romsets_option(gamefile, key, m_missing_romsets)
+                               + bios_dir_option(gamefile);
         }
     }
 

@@ -53,7 +53,9 @@ Die Oberfläche gibt es in neun Sprachen: English, 简体中文, 繁體中文, E
 Hinweise:
 
 - **Es sind keine Spiele und keine BIOS-Dateien enthalten.** Verwende deine eigenen, legal erworbenen ROMs. Manche Systeme
-  (zum Beispiel Sega Saturn) benötigen eine BIOS-Datei, die in den Ordner `BIOS` neben deinen ROMs gehört.
+  (zum Beispiel Sega Saturn) benötigen eine BIOS-Datei; sie gehört in den Ordner `BIOS` (oder `bios`) des hinzugefügten ROM-Ordners
+  (bei einem EmuELEC-Laufwerk liegt er neben den Systemordnern) oder nach `Ponia.Roms/BIOS`. Bei Arcade-Spielen hat ein BIOS-Set wie
+  `neogeo.zip` oder `stvbios.zip` im Ordner des Spiels selbst Vorrang.
 - Einige Cores haben eine nicht-kommerzielle Lizenz (Snes9x, Genesis Plus GX, FBNeo, MAME 2003-Plus, MAME 2010 und das aktuelle
   MAME). PoniaEmu ist kostenlos, ohne Werbung, Käufe oder Spenden, deshalb werden sie mitgeliefert. Jeder Core behält seine eigene
   Lizenz, die Lizenztexte liegen bei.
