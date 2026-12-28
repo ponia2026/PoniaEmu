@@ -104,11 +104,13 @@ mkdir -p "$MP"
 have_fs() { grep -qw "$1" /proc/filesystems; }
 case "$TYPE" in
     ntfs)
-        if have_fs ntfs3; then T=ntfs3; else T=ntfs-3g; fi
-        OPTS="rw,noatime,uid=0,gid=0,umask=022" ;;
+        # The kernel drivers need the character set of file names spelled out: without it a name that is not plain ASCII (a Chinese
+        # game name, say) shows up with underscores in place of its characters, and the game file is then not found
+        if have_fs ntfs3; then T=ntfs3; OPTS="rw,noatime,uid=0,gid=0,umask=022,iocharset=utf8"
+        else T=ntfs-3g; OPTS="rw,noatime,uid=0,gid=0,umask=022"; fi ;;
     exfat)
         if have_fs exfat; then T=exfat; else T=exfat-fuse; fi
-        OPTS="rw,noatime,uid=0,gid=0,umask=022" ;;
+        OPTS="rw,noatime,uid=0,gid=0,umask=022,iocharset=utf8" ;;
     vfat)
         T=vfat; OPTS="rw,noatime,uid=0,gid=0,umask=022,iocharset=utf8,flush" ;;
     iso9660|udf)
