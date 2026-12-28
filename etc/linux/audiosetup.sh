@@ -29,6 +29,9 @@ ASOUND=/etc/asound.conf
 PULSE_SYSTEM=/etc/pulse/system.pa
 MARK_BEGIN="# >>> poniaemu audiosetup >>>"
 MARK_END="# <<< poniaemu audiosetup <<<"
+# On 32-bit ARM boards the output delivered its sound in bursts the length of the whole device buffer (about a fifth of the sound was
+# silence) with the sound server driven by the device interrupts (tsched=0); with its own timer (tsched=1) the stream is continuous.
+case "$(uname -m)" in arm*) TSCHED=1 ;; *) TSCHED=0 ;; esac
 
 if [ "$(id -u)" = 0 ]; then SUDO=""; else SUDO="sudo"; fi
 say() { printf '%s\n' "$*"; }
@@ -291,7 +294,7 @@ boot_route() {
 pulse_wait() {
     n=0
     while [ "$n" -lt 15 ]; do
-        pactl list short sinks 2>/dev/null | grep -q 'ponia_hdmi' || pactl load-module module-alsa-sink device=ponia_hdmi sink_name=ponia_hdmi tsched=0 >/dev/null 2>&1
+        pactl list short sinks 2>/dev/null | grep -q 'ponia_hdmi' || pactl load-module module-alsa-sink device=ponia_hdmi sink_name=ponia_hdmi tsched=$TSCHED >/dev/null 2>&1
         if pactl list short sinks 2>/dev/null | grep -q 'ponia_hdmi'; then pactl set-default-sink ponia_hdmi >/dev/null 2>&1; return 0; fi
         n=$((n + 1)); sleep 1
     done
@@ -389,7 +392,7 @@ EOF
         strip_block "$PULSE_SYSTEM"
         {
             printf '%s\n' "$MARK_BEGIN"
-            printf '%s\n' "load-module module-alsa-sink device=ponia_hdmi sink_name=ponia_hdmi tsched=0"
+            printf '%s\n' "load-module module-alsa-sink device=ponia_hdmi sink_name=ponia_hdmi tsched=$TSCHED"
             printf '%s\n' "set-default-sink ponia_hdmi"
             printf '%s\n' "$MARK_END"
         } | $SUDO tee -a "$PULSE_SYSTEM" >/dev/null
