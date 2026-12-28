@@ -203,10 +203,18 @@ std::unique_ptr<QTemporaryFile> prepare_eglfs_output()
     }
 
     // Low-end GPUs cannot drive a 4K desktop-sized scene smoothly, so use 1080p when the display offers it.
+    // 32-bit ARM boards (Mali-4xx class GPUs and little display memory) manage 30 frames at best in 1080p and run out of display
+    // memory, so there 1280x720 is used when the display offers it; the games are shown in the same mode.
     // PONIAEMU_KMS_MODE overrides it, for example "3840x2160" or "preferred".
     QString mode = qEnvironmentVariable("PONIAEMU_KMS_MODE");
-    if (mode.isEmpty())
+    if (mode.isEmpty()) {
+#if defined(__arm__)
+        if (chosen->modes.contains(QLatin1String("1280x720")))
+            mode = QStringLiteral("1280x720");
+        else
+#endif
         mode = chosen->modes.contains(QLatin1String("1920x1080")) ? QStringLiteral("1920x1080") : QStringLiteral("preferred");
+    }
 
     QJsonArray outputs;
     for (const DrmConnector& connector : connectors) {

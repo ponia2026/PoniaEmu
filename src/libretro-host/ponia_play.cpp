@@ -2149,25 +2149,13 @@ int ponia_play(int argc, char** argv) {
 
     const bool want_sw_gl = !F.hw_req && use_sw_gl();
     int win_w = F.width * 3, win_h = F.height * 3; Uint32 win_fs = SDL_WINDOW_FULLSCREEN_DESKTOP;
-    // PONIA_PLAY_MODE=WxH switches the display to that mode while playing, PONIA_PLAY_MODE=native keeps the desktop mode.
-    // 32-bit ARM boards (the GPUs there are Mali-4xx class) cannot draw a 1080p picture at 60 frames: the swap alone takes two to three
-    // frame times. Without the variable they play in 1280x720 when the screen is bigger and has that mode; the frontend sets its own mode again afterwards.
-    const char* mode_env = std::getenv("PONIA_PLAY_MODE");
-#if defined(__arm__) && !defined(__ANDROID__)
-    if (!mode_env || !*mode_env) mode_env = "auto720";
-#endif
-    if (mode_env && *mode_env && std::strcmp(mode_env, "native") != 0) {
+    // Normally the game is shown in the mode the screen is in. PONIA_PLAY_MODE=WxH switches the display to that mode while playing
+    // (diagnostics); PONIA_PLAY_MODE=native keeps the current mode.
+    if (const char* mode_env = std::getenv("PONIA_PLAY_MODE")) {
         int mw = 0, mh = 0;
-        if (std::strcmp(mode_env, "auto720") == 0) {
-            SDL_DisplayMode cur{};
-            if (SDL_GetDesktopDisplayMode(0, &cur) == 0 && cur.h > 720) {
-                for (int i = 0, n = SDL_GetNumDisplayModes(0); i < n; ++i) {
-                    SDL_DisplayMode m{};
-                    if (SDL_GetDisplayMode(0, i, &m) == 0 && m.w == 1280 && m.h == 720) { mw = 1280; mh = 720; break; }
-                }
-            }
-        } else if (std::sscanf(mode_env, "%dx%d", &mw, &mh) != 2 || mw < 320 || mh < 240) { mw = mh = 0; }
-        if (mw && mh) { win_w = mw; win_h = mh; win_fs = SDL_WINDOW_FULLSCREEN; }
+        if (std::strcmp(mode_env, "native") != 0 && std::sscanf(mode_env, "%dx%d", &mw, &mh) == 2 && mw >= 320 && mh >= 240) {
+            win_w = mw; win_h = mh; win_fs = SDL_WINDOW_FULLSCREEN;
+        }
     }
     F.win = SDL_CreateWindow("Ponia", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, win_w, win_h,
                              win_fs | SDL_WINDOW_ALLOW_HIGHDPI | ((F.hw_req || want_sw_gl) ? SDL_WINDOW_OPENGL : 0));
@@ -2200,7 +2188,7 @@ int ponia_play(int argc, char** argv) {
     // Keep ~60 ms queued. With a sound server (PulseAudio) taking big chunks from the queue, a small target makes the game wait on the audio
     // and run at a fraction of its speed on slow 32-bit ARM boards, so there the queue is kept longer. PONIA_AUDIO_TARGET_MS overrides.
 #if defined(__arm__) && !defined(__ANDROID__)
-    double target_ms = 120;
+    double target_ms = 160;
 #else
     double target_ms = 60;
 #endif
