@@ -79,7 +79,7 @@ if(PONIA_ENABLE_IDENT)
     include(FetchContent)
     FetchContent_Declare(poniaident
         GIT_REPOSITORY https://github.com/ponia2026/PoniaIdent.git
-        GIT_TAG        v1.0.0-rc9   # e1c512a; L0 + L1 through resolve_core, the metadata core fields (METADATA.md), dependency_needs, may_rewrite
+        GIT_TAG        v1.0.0-rc12   # 0a05b88; L0 + L1 through resolve_core, the metadata core fields (METADATA.md), dependency_needs, may_rewrite, the L3 results table
         SOURCE_SUBDIR  prototype)
     # The library has install rules of its own: `cmake --install` also puts libponiaident.a and its headers under the prefix. They do
     # not belong in this program's package; etc/release/build_linux.sh removes them after the install. (CMAKE_SKIP_INSTALL_RULES does
@@ -100,6 +100,11 @@ if(PONIA_ENABLE_IDENT)
         set(PONIA_IDENT_QRC_FILES "    <file alias=\"romset_to_sourcefile.tsv\">${PONIA_IDENT_INDEX}</file>\n")
         if(EXISTS "${PONIA_IDENT_DEPS}")
             string(APPEND PONIA_IDENT_QRC_FILES "    <file alias=\"romset_dependencies.tsv\">${PONIA_IDENT_DEPS}</file>\n")
+        endif()
+        # The real runs of romsets on cores, per build (L3, about 220 kB, grows as more platforms are tested)
+        set(PONIA_IDENT_L3 "${poniaident_SOURCE_DIR}/dat/l3/l3_results.tsv")
+        if(EXISTS "${PONIA_IDENT_L3}")
+            string(APPEND PONIA_IDENT_QRC_FILES "    <file alias=\"l3_results.tsv\">${PONIA_IDENT_L3}</file>\n")
         endif()
         if(EXISTS "${PONIA_IDENT_EMUELEC}")
             string(APPEND PONIA_IDENT_QRC_FILES "    <file alias=\"emuelec_systems.tsv\">${PONIA_IDENT_EMUELEC}</file>\n")
