@@ -4,6 +4,7 @@
 #include "BiosFolder.h"
 
 #include "AppSettings.h"
+#include "bios_locate.h"
 
 #include <QDir>
 #include <QFileInfo>
@@ -11,36 +12,20 @@
 
 namespace {
 
-QString bios_in(const QString& dir)
+bool is_dir(const std::string& path)
 {
-    for (const QString& name : { QStringLiteral("BIOS"), QStringLiteral("bios"), QStringLiteral("Bios") }) {
-        const QString path = dir + QLatin1Char('/') + name;
-        if (QFileInfo(path).isDir())
-            return path;
-    }
-    return QString();
+    return QFileInfo(QString::fromStdString(path)).isDir();
 }
 
-// What the player finds by itself (src/libretro-host/bios_sync.h, find_bios_dir; that header is for POSIX only and is not included
-// here, so change both together): going up from the game's folder, at most 6 levels, Ponia.Roms/BIOS, and a folder named bios above
-// the game's own folder
+QString bios_in(const QString& dir)
+{
+    return QString::fromStdString(ponia::bios_named_in(dir.toStdString(), is_dir));
+}
+
+// The search the player makes by itself; the code is shared with it (src/libretro-host/bios_locate.h)
 QString search_upwards(const QString& game_dir)
 {
-    QDir dir(game_dir);
-    for (int i = 0; i < 6; ++i) {
-        if (dir.dirName() == QLatin1String("Ponia.Roms") && QFileInfo(dir.filePath(QStringLiteral("BIOS"))).isDir())
-            return dir.filePath(QStringLiteral("BIOS"));
-        if (QFileInfo(dir.filePath(QStringLiteral("Ponia.Roms/BIOS"))).isDir())
-            return dir.filePath(QStringLiteral("Ponia.Roms/BIOS"));
-        if (i >= 1) {
-            const QString found = bios_in(dir.path());
-            if (!found.isEmpty())
-                return found;
-        }
-        if (!dir.cdUp())
-            break;
-    }
-    return QString();
+    return QString::fromStdString(ponia::find_bios_upwards(game_dir.toStdString(), is_dir));
 }
 
 } // namespace

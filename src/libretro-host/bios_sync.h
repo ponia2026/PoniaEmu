@@ -5,6 +5,8 @@
 // when the player starts it "links" them into the system directory of the core (copying only if linking fails); what a core writes (saves, caches) stays in the app's own directory,
 // so the BIOS can live on a read-only SD card. Top-level *.zip files (arcade BIOS such as neogeo.zip) are also linked into fbneo/ and mame2003-plus/.
 #pragma once
+#include "bios_locate.h"
+
 #include <dirent.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -80,26 +82,11 @@ inline int link_tree(const std::string& src, const std::string& dst, int depth) 
 
 } // namespace bios_detail
 
-// Find the BIOS folder: an explicit --bios-dir wins; otherwise go up at most 6 levels from the directory of the game file and, at each
-// level, look for Ponia.Roms/BIOS (the level itself named Ponia.Roms, or one next to the game folders), and for a folder named bios
-// above the game's own folder: that is where an EmuELEC / EmulationStation drive keeps its BIOS, beside the system folders, laid out
-// like Libretro's system directory. The nearest one wins. Returns an empty string when not found.
+// Find the BIOS folder: an explicit --bios-dir wins; otherwise the search in bios_locate.h, starting at the folder of the game file.
 inline std::string find_bios_dir(const std::string& content_path, const std::string& explicit_dir) {
     using namespace bios_detail;
     if (!explicit_dir.empty() && is_dir(explicit_dir)) return explicit_dir;
-    std::string cur = parent_of(content_path);
-    for (int i = 0; i < 6 && !cur.empty(); ++i, cur = parent_of(cur)) {
-        const size_t s = cur.find_last_of('/');
-        if (cur.substr(s == std::string::npos ? 0 : s + 1) == "Ponia.Roms" && is_dir(cur + "/BIOS")) return cur + "/BIOS";
-        // Libraries that keep the BIOS next to the game folders instead of above them (Roms.PC + Ponia.Roms side by side)
-        if (is_dir(cur + "/Ponia.Roms/BIOS")) return cur + "/Ponia.Roms/BIOS";
-        // Not in the game's own folder (a system may have a folder of that name for its own files)
-        if (i >= 1) {
-            for (const char* name : { "/bios", "/BIOS", "/Bios" })
-                if (is_dir(cur + name)) return cur + name;
-        }
-    }
-    return std::string();
+    return find_bios_upwards(parent_of(content_path), [](const std::string& p) { return is_dir(p); });
 }
 
 // Link the whole bios_dir tree into system_dir; returns the number of files handled.
