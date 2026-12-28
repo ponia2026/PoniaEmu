@@ -9,7 +9,6 @@
 #ifdef PONIA_WITH_IDENT
 #include <poniaident/core_choice.h>
 #include <poniaident/dependencies.h>
-#include <poniaident/l3.h>
 #include <poniaident/metadata.h>
 #include <poniaident/platform.h>
 #include <poniaident/resolve.h>
@@ -69,7 +68,6 @@ struct IdentService::Impl {
     std::mutex mutex;   // guards everything below
 #ifdef PONIA_WITH_IDENT
     poniaident::PlatformIndex index;
-    poniaident::L3Results l3;   // real runs per build; empty when the build has no table
 #endif
     bool loaded = false;
     bool loading = false;
@@ -122,12 +120,6 @@ struct IdentService::Impl {
                     const QByteArray text = deps.readAll();
                     const std::size_t lines = index.load_dependencies_text(std::string(text.constData(), std::size_t(text.size())));
                     pending_log += ", " + std::to_string(lines) + " dependencies";
-                }
-                QFile runs(QStringLiteral(":/poniaident/l3_results.tsv"));
-                if (runs.open(QIODevice::ReadOnly)) {
-                    const QByteArray text = runs.readAll();
-                    const std::size_t lines = l3.load_text(std::string(text.constData(), std::size_t(text.size())));
-                    pending_log += ", " + std::to_string(lines) + " real run lines";
                 }
             }
         }
@@ -218,11 +210,8 @@ bool IdentService::advise(const QString& archive_path, const std::string& system
     poniaident::ResolveInput in;
     in.path = archive_path.toUtf8().toStdString();
     in.target = poniaident::build_target();
-    // L3: the game's own runs, and the table of real runs. The table is read for this build; runs on another build only count as a
-    // hint there (PoniaIdent caps them), so results of more platforms can be added to the table without changing this code.
-    in.max_layer = (cores.tested.empty() && m->l3.empty()) ? poniaident::Layer::L1 : poniaident::Layer::L3;
-    if (!m->l3.empty())
-        in.l3 = &m->l3;
+    // The game's own runs are L3: only then is the answer allowed to go that far (no results file is loaded)
+    in.max_layer = cores.tested.empty() ? poniaident::Layer::L1 : poniaident::Layer::L3;
     in.allow_full_mame = true;   // every build of this program ships mamearcade
     if (cores.declared)
         in.declaration = &cores.declaration;

@@ -6,8 +6,7 @@
 //
 // The answer is PoniaIdent's resolve_core: L0 is what the game's metadata says (its core fields, read by metadata_cores() as
 // PoniaIdent's METADATA.md defines them), L1 the archive's file name against a small index (romset -> MAME driver file) built into
-// the program, and L3: the game's own runs (x-core-tested) and the table of real runs per build that PoniaIdent keeps (built in, read
-// for the build this program runs on; runs on other builds only count as a hint). No archive is opened. The order is
+// the program, and, when the game carries its own runs (x-core-tested), L3 for this game alone. No archive is opened. The order is
 // a starting order, not a verification; the player moves on to the next core when one refuses the game.
 // In a build without PoniaIdent, or without the index, the declared core alone is used and the launch stays what it was.
 #pragma once
