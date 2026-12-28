@@ -1172,8 +1172,12 @@ void present_zc() {
     const bool pixel_art = ((F.sw_gl && !F.hw_req) || (F.hw_req && F.pixel_art_hw)) && rw > (int)F.zc_w && filt_mode != 0;
     // nearest is what the texture unit does by itself with a NEAREST filter: no per-pixel snapping in the shader (a texture read at a computed
     // coordinate cannot be prefetched on Mali-4xx, which made 1080p output several times slower)
+#if defined(__arm__) && !defined(__ANDROID__)
     const bool nearest_hw = pixel_art && filt_mode == 2;
-    z.Uniform4f(F.zc_loc_sb, (float)F.hw_w, (float)F.hw_h, 2.f * (float)rw / (float)F.zc_w, (pixel_art && !nearest_hw) ? 1.f : 0.f);
+#else
+    const bool nearest_hw = false;   // other platforms keep the snapping in the shader
+#endif
+    z.Uniform4f(F.zc_loc_sb, (float)F.hw_w, (float)F.hw_h, 2.f * (float)rw / (float)F.zc_w, (pixel_art && !nearest_hw) ? (filt_mode == 2 ? 2.f : 1.f) : 0.f);
     z.Uniform2f(F.zc_loc_texel, 1.f / (float)F.hw_w, 1.f / (float)F.hw_h);
     z.Uniform4f(F.zc_loc_win, std::min(u0, u1), std::min(vlo, vhi), std::max(u0, u1), std::max(vlo, vhi));
     z.ActiveTexture(gl::TEXTURE0);
