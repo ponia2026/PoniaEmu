@@ -180,6 +180,7 @@ namespace {
 struct QtMessageFilter {
     bool flip_reported = false;
     int flips_dropped = 0;
+    bool no_hw_decoder_reported = false;
 };
 
 QtMessageFilter& qt_message_filter()
@@ -206,6 +207,14 @@ void on_qt_message(QtMsgType type, const QMessageLogContext& context, const QStr
                 Log::warning(QLatin1String("Still cannot update the display (1000 more warnings left out)"));
             return;
         }
+    }
+
+    // Qt Multimedia says "No HW decoder found" for every video it opens, which is several times a second while video previews play
+    // on a device without hardware decoding. It is the normal case there, so it is said once.
+    if (type == QtMsgType::QtInfoMsg && msg.contains(QLatin1String("No HW decoder found"))) {
+        if (filter.no_hw_decoder_reported)
+            return;
+        filter.no_hw_decoder_reported = true;
     }
 
     const QString prepared_msg = qFormatLogMessage(type, context, msg);
