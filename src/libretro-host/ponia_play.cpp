@@ -281,7 +281,10 @@ struct Frontend {
     std::string hud_key; int hud_x = 0, hud_wpx = 0, hud_hpx = 0; long long menu_key = -1;
     // ---- software cores drawn through the same GLES quad as the hardware cores (no SDL renderer, see use_sw_gl) ----
     bool sw_gl = false;
-    std::vector<uint8_t> sw_rgba;   // the frame converted to RGBA bytes for glTexSubImage2D
+    std::vector<uint8_t> sw_rgba;   // the frame converted to RGBA bytes for glTexSubImage2D (or repacked 565 rows when the pitch has padding)
+    unsigned sw_tex[3] = {0, 0, 0}; // software frames rotate through these, so an upload never touches the texture the GPU is still drawing from
+    unsigned sw_tex_cur = 0;
+    bool sw_tex_565 = false;        // layout of the textures above: RGB565 as delivered, or RGBA after conversion
     Uint32 tex_pf = 0;                   // pixel format of F.tex
     bool last_hw = false;
     int16_t axis[4] = {0, 0, 0, 0};   // left X/Y, right X/Y (libretro analog, -32768..32767)
@@ -784,14 +787,36 @@ bool sw_gl_setup() {
 // Convert one software frame to RGBA bytes and put it into the texture that present_zc() draws (grown when the frame gets bigger).
 void sw_gl_upload(const void* data, unsigned w, unsigned h, size_t pitch) {
     hw_enter();
-    if (!F.hw_tex || w > F.hw_w || h > F.hw_h) {
-        if (F.hw_tex) gl::fn.DeleteTextures(1, &F.hw_tex);
+    const double t_up = now_ms();
+    const bool direct565 = (F.fmt == RETRO_PIXEL_FORMAT_RGB565);   // uploaded as it is: a quarter of the bytes of RGBA and no conversion on the CPU
+    if (!F.sw_tex[0] || w > F.hw_w || h > F.hw_h || direct565 != F.sw_tex_565) {
+        for (unsigned& t : F.sw_tex) if (t) { gl::fn.DeleteTextures(1, &t); t = 0; }
         const unsigned tw = std::max(w, F.hw_w), th = std::max(h, F.hw_h);
-        gl::fn.GenTextures(1, &F.hw_tex); gl::fn.BindTexture(gl::TEXTURE_2D, F.hw_tex);
-        gl::fn.TexImage2D(gl::TEXTURE_2D, 0, (int)gl::RGBA, (int)tw, (int)th, 0, gl::RGBA, gl::UNSIGNED_BYTE, nullptr);
-        gl::fn.TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_MIN_FILTER, (int)gl::LINEAR); gl::fn.TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_MAG_FILTER, (int)gl::LINEAR);
-        gl::fn.TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_WRAP_S, (int)gl::CLAMP_TO_EDGE); gl::fn.TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_WRAP_T, (int)gl::CLAMP_TO_EDGE);
-        F.hw_w = tw; F.hw_h = th;
+        for (unsigned& t : F.sw_tex) {
+            gl::fn.GenTextures(1, &t); gl::fn.BindTexture(gl::TEXTURE_2D, t);
+            if (direct565) gl::fn.TexImage2D(gl::TEXTURE_2D, 0, 0x1907 /*RGB*/, (int)tw, (int)th, 0, 0x1907, 0x8363 /*UNSIGNED_SHORT_5_6_5*/, nullptr);
+            else gl::fn.TexImage2D(gl::TEXTURE_2D, 0, (int)gl::RGBA, (int)tw, (int)th, 0, gl::RGBA, gl::UNSIGNED_BYTE, nullptr);
+            gl::fn.TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_MIN_FILTER, (int)gl::LINEAR); gl::fn.TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_MAG_FILTER, (int)gl::LINEAR);
+            gl::fn.TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_WRAP_S, (int)gl::CLAMP_TO_EDGE); gl::fn.TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_WRAP_T, (int)gl::CLAMP_TO_EDGE);
+        }
+        F.hw_w = tw; F.hw_h = th; F.sw_tex_565 = direct565;
+    }
+    F.sw_tex_cur = (F.sw_tex_cur + 1) % 3;
+    F.hw_tex = F.sw_tex[F.sw_tex_cur];
+    if (direct565) {
+        const void* px = data;
+        if (pitch != (size_t)w * 2) {   // rows with padding: ES 2.0 has no row length setting, pack them
+            F.sw_rgba.resize((size_t)w * h * 2);
+            for (unsigned y = 0; y < h; ++y) std::memcpy(&F.sw_rgba[(size_t)y * w * 2], (const uint8_t*)data + (size_t)y * pitch, (size_t)w * 2);
+            px = F.sw_rgba.data();
+        }
+        gl::fn.PixelStorei(0x0CF5 /*UNPACK_ALIGNMENT*/, 1);
+        gl::fn.BindTexture(gl::TEXTURE_2D, F.hw_tex);
+        gl::zc.TexSubImage2D(gl::TEXTURE_2D, 0, 0, 0, (int)w, (int)h, 0x1907, 0x8363, px);
+        gl::fn.PixelStorei(0x0CF5, 4);
+        F.zc_w = w; F.zc_h = h;
+        P.upload += now_ms() - t_up;
+        return;
     }
     F.sw_rgba.resize((size_t)w * h * 4);
     uint8_t* o = F.sw_rgba.data();
@@ -817,6 +842,7 @@ void sw_gl_upload(const void* data, unsigned w, unsigned h, size_t pitch) {
     gl::fn.BindTexture(gl::TEXTURE_2D, F.hw_tex);
     gl::zc.TexSubImage2D(gl::TEXTURE_2D, 0, 0, 0, (int)w, (int)h, gl::RGBA, gl::UNSIGNED_BYTE, F.sw_rgba.data());
     F.zc_w = w; F.zc_h = h;
+    P.upload += now_ms() - t_up;
 }
 
 // ---------- environment ----------
@@ -1144,14 +1170,18 @@ void present_zc() {
         return !e ? 2 : (std::strcmp(e, "sharp") == 0 ? 1 : (std::strcmp(e, "bilinear") == 0 ? 0 : 2));
     }();
     const bool pixel_art = ((F.sw_gl && !F.hw_req) || (F.hw_req && F.pixel_art_hw)) && rw > (int)F.zc_w && filt_mode != 0;
-    z.Uniform4f(F.zc_loc_sb, (float)F.hw_w, (float)F.hw_h, 2.f * (float)rw / (float)F.zc_w, pixel_art ? (filt_mode == 2 ? 2.f : 1.f) : 0.f);
+    // nearest is what the texture unit does by itself with a NEAREST filter: no per-pixel snapping in the shader (a texture read at a computed
+    // coordinate cannot be prefetched on Mali-4xx, which made 1080p output several times slower)
+    const bool nearest_hw = pixel_art && filt_mode == 2;
+    z.Uniform4f(F.zc_loc_sb, (float)F.hw_w, (float)F.hw_h, 2.f * (float)rw / (float)F.zc_w, (pixel_art && !nearest_hw) ? 1.f : 0.f);
     z.Uniform2f(F.zc_loc_texel, 1.f / (float)F.hw_w, 1.f / (float)F.hw_h);
     z.Uniform4f(F.zc_loc_win, std::min(u0, u1), std::min(vlo, vhi), std::max(u0, u1), std::max(vlo, vhi));
     z.ActiveTexture(gl::TEXTURE0);
     if (z.BindSampler) z.BindSampler(0, 0);   // Dolphin leaves a sampler object (mipmap filter) bound on unit 0 → our non-mipmapped texture becomes "incomplete" = black
     if (z.BindVertexArray) z.BindVertexArray(F.zc_vao);
     g.BindTexture(gl::TEXTURE_2D, F.hw_tex);
-    g.TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_MIN_FILTER, (int)gl::LINEAR); g.TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_MAG_FILTER, (int)gl::LINEAR);   // a core may have changed them
+    const int tex_filter = nearest_hw ? (int)gl::NEAREST : (int)gl::LINEAR;
+    g.TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_MIN_FILTER, tex_filter); g.TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_MAG_FILTER, tex_filter);   // a core may have changed them
     z.ColorMask(1, 1, 1, 0);   // the picture must not touch the alpha channel: the window was just cleared to alpha 1, and a core texture can carry alpha 0 (PSP), which a display plane that honours alpha shows as black
     zc_draw(quad);
     z.ColorMask(1, 1, 1, 1);
@@ -2118,8 +2148,29 @@ int ponia_play(int argc, char** argv) {
     F.fps = av.timing.fps > 1 ? av.timing.fps : 60; F.sample_rate = av.timing.sample_rate;
 
     const bool want_sw_gl = !F.hw_req && use_sw_gl();
-    F.win = SDL_CreateWindow("Ponia", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, F.width * 3, F.height * 3,
-                             SDL_WINDOW_FULLSCREEN_DESKTOP | SDL_WINDOW_ALLOW_HIGHDPI | ((F.hw_req || want_sw_gl) ? SDL_WINDOW_OPENGL : 0));
+    int win_w = F.width * 3, win_h = F.height * 3; Uint32 win_fs = SDL_WINDOW_FULLSCREEN_DESKTOP;
+    // PONIA_PLAY_MODE=WxH switches the display to that mode while playing, PONIA_PLAY_MODE=native keeps the desktop mode.
+    // 32-bit ARM boards (the GPUs there are Mali-4xx class) cannot draw a 1080p picture at 60 frames: the swap alone takes two to three
+    // frame times. Without the variable they play in 1280x720 when the screen is bigger and has that mode; the frontend sets its own mode again afterwards.
+    const char* mode_env = std::getenv("PONIA_PLAY_MODE");
+#if defined(__arm__) && !defined(__ANDROID__)
+    if (!mode_env || !*mode_env) mode_env = "auto720";
+#endif
+    if (mode_env && *mode_env && std::strcmp(mode_env, "native") != 0) {
+        int mw = 0, mh = 0;
+        if (std::strcmp(mode_env, "auto720") == 0) {
+            SDL_DisplayMode cur{};
+            if (SDL_GetDesktopDisplayMode(0, &cur) == 0 && cur.h > 720) {
+                for (int i = 0, n = SDL_GetNumDisplayModes(0); i < n; ++i) {
+                    SDL_DisplayMode m{};
+                    if (SDL_GetDisplayMode(0, i, &m) == 0 && m.w == 1280 && m.h == 720) { mw = 1280; mh = 720; break; }
+                }
+            }
+        } else if (std::sscanf(mode_env, "%dx%d", &mw, &mh) != 2 || mw < 320 || mh < 240) { mw = mh = 0; }
+        if (mw && mh) { win_w = mw; win_h = mh; win_fs = SDL_WINDOW_FULLSCREEN; }
+    }
+    F.win = SDL_CreateWindow("Ponia", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, win_w, win_h,
+                             win_fs | SDL_WINDOW_ALLOW_HIGHDPI | ((F.hw_req || want_sw_gl) ? SDL_WINDOW_OPENGL : 0));
     if (!F.win) { plog("SDL window: %s\n", SDL_GetError()); return 4; }
     SDL_ShowCursor(SDL_DISABLE);
     if (F.hw_req) gpu_boost_on();   // only the 3D (hardware-rendered) cores need the GPU clock; 2D cores leave it alone
@@ -2137,6 +2188,7 @@ int ponia_play(int argc, char** argv) {
 
     SDL_AudioSpec want{}, have{};
     want.freq = (int)(F.sample_rate + 0.5); want.format = AUDIO_S16SYS; want.channels = 2; want.samples = 1024;
+    if (const char* e = std::getenv("PONIA_AUDIO_SAMPLES")) { const int v = std::atoi(e); if (v >= 128 && v <= 16384) want.samples = (Uint16)v; }   // buffer size of the audio device, in frames (diagnostics)
     F.audio = SDL_OpenAudioDevice(nullptr, 0, &want, &have, SDL_AUDIO_ALLOW_FREQUENCY_CHANGE);
     if (F.audio) SDL_PauseAudioDevice(F.audio, 0);
     else plog("poniaplay: no audio (%s); using timer pacing\n", SDL_GetError());
@@ -2145,7 +2197,16 @@ int ponia_play(int argc, char** argv) {
     load_sram();
     F.fps_t0 = SDL_GetTicks();
 
-    const Uint32 target_bytes = F.audio ? (Uint32)(have.freq * 4 * 0.06) : 0;   // keep ~60 ms queued
+    // Keep ~60 ms queued. With a sound server (PulseAudio) taking big chunks from the queue, a small target makes the game wait on the audio
+    // and run at a fraction of its speed on slow 32-bit ARM boards, so there the queue is kept longer. PONIA_AUDIO_TARGET_MS overrides.
+#if defined(__arm__) && !defined(__ANDROID__)
+    double target_ms = 120;
+#else
+    double target_ms = 60;
+#endif
+    if (const char* e = std::getenv("PONIA_AUDIO_TARGET_MS")) { const double v = std::atof(e); if (v >= 10 && v <= 1000) target_ms = v; }
+    const Uint32 target_bytes = F.audio ? (Uint32)(have.freq * 4 * target_ms / 1000.0) : 0;
+    if (F.debug_input && F.audio) plog("poniaplay: audio device %d Hz, %u frames per buffer, queue target %.0f ms\n", have.freq, (unsigned)have.samples, target_ms);
     Uint32 next_tick = SDL_GetTicks();
     while (!F.quit) {
         if (F.menu) { poll_input(); present(); next_tick = SDL_GetTicks(); SDL_Delay(16); continue; }
@@ -2183,7 +2244,7 @@ int ponia_play(int argc, char** argv) {
         ++F.frames_done; ++F.fps_n;
         Uint32 t = SDL_GetTicks();
         if (t - F.fps_t0 >= 1000) { F.fps_now = F.fps_n * 1000.0 / (t - F.fps_t0); if (F.audio) F.speed_now = P.audio * 1000.0 / (t - F.fps_t0) / (F.sample_rate > 0 ? F.sample_rate : 44100); if (F.debug_input) {
-                plog("fps: %.1f\n", F.fps_now);
+                plog("fps: %.1f%s\n", F.fps_now, F.audio ? (std::string(", queued audio ") + std::to_string(SDL_GetQueuedAudioSize(F.audio) / 4 * 1000 / (F.sample_rate > 0 ? (int)F.sample_rate : 44100)) + " ms").c_str() : "");
                 if (P.n) {   // average milliseconds per frame this second; core = run - vcb (vcb = our video callback, which contains read/upload/draw/swap)
                     const double k = 1.0 / P.n;
                     plog("perf: run %.1f ms = core %.1f + video_cb %.1f [read %.1f, upload %.1f, draw %.1f, swap/vsync %.1f] (%s)\n",
