@@ -19,6 +19,8 @@
 #ifdef __ANDROID__
 #include <link.h>
 #include <sys/mman.h>
+#else
+#include <elf.h>
 #endif
 
 #include <algorithm>
@@ -146,8 +148,57 @@ void patch_core_tmpfile(const char* path) {
 }
 #endif
 
+#if defined(__linux__) && !defined(__ANDROID__)
+// Newer glibc (2.41) refuses to load a library whose stack header asks for an executable stack, which a core built from sources with
+// assembly files that lack the no-exec-stack note gets. The request is not needed by these cores: clear it in the file's program header.
+template <class Ehdr, class Phdr>
+bool clear_exec_stack_in(FILE* f) {
+    Ehdr eh;
+    std::rewind(f);
+    if (std::fread(&eh, sizeof eh, 1, f) != 1) return false;
+    bool changed = false;
+    for (unsigned i = 0; i < eh.e_phnum; ++i) {
+        const long at = long(eh.e_phoff) + long(i) * long(eh.e_phentsize);
+        Phdr ph;
+        if (std::fseek(f, at, SEEK_SET) != 0 || std::fread(&ph, sizeof ph, 1, f) != 1) return changed;
+        if (ph.p_type == PT_GNU_STACK && (ph.p_flags & PF_X)) {
+            ph.p_flags &= ~Elf32_Word(PF_X);
+            if (std::fseek(f, at, SEEK_SET) != 0 || std::fwrite(&ph, sizeof ph, 1, f) != 1) return changed;
+            changed = true;
+        }
+    }
+    return changed;
+}
+
+bool clear_exec_stack(const char* path) {
+    FILE* f = std::fopen(path, "r+b");
+    if (!f) return false;
+    unsigned char id[EI_NIDENT];
+    bool changed = false;
+    if (std::fread(id, 1, sizeof id, f) == sizeof id && std::memcmp(id, ELFMAG, SELFMAG) == 0) {
+        if (id[EI_CLASS] == ELFCLASS32) changed = clear_exec_stack_in<Elf32_Ehdr, Elf32_Phdr>(f);
+        else if (id[EI_CLASS] == ELFCLASS64) changed = clear_exec_stack_in<Elf64_Ehdr, Elf64_Phdr>(f);
+    }
+    std::fclose(f);
+    return changed;
+}
+#endif
+
 bool load_core(const char* path) {
     core.h = dlopen(path, RTLD_LAZY | RTLD_LOCAL);
+#if defined(__linux__) && !defined(__ANDROID__)
+    if (!core.h) {
+        const char* why = dlerror();
+        if (why && std::strstr(why, "executable stack") && clear_exec_stack(path)) {
+            plog("poniaplay: %s asked for an executable stack; cleared it in the file\n", path);
+            core.h = dlopen(path, RTLD_LAZY | RTLD_LOCAL);
+        }
+        else if (why) {
+            plog("poniaplay: dlopen: %s\n", why);
+            return false;
+        }
+    }
+#endif
     if (!core.h) { plog("poniaplay: dlopen: %s\n", dlerror()); return false; }
 #ifdef __ANDROID__
     patch_core_tmpfile(path);
@@ -1917,7 +1968,17 @@ int ponia_play(int argc, char** argv) {
       // GameCube (Dolphin): fast-forward/rewind are always off (it freezes on some devices, and the state is large, so rewinding makes no sense anyway). Saving/loading is not affected
       F.no_ffrew = F.core_name.find("dolphin") != std::string::npos; }
     plog("poniaplay: using core %s\n", F.core_name.c_str());   // the first core; a fallback logs "fallback to <path>" (the core test reads both lines)
-    if (!load_core(core_path.c_str())) return 3;
+    bool core_loaded = load_core(core_path.c_str());
+    // A core that cannot be loaded at all (no handle) gives way to the next one of the frontend's list
+    while (!core_loaded && !core.h && try_next < try_cores.size()) {
+        const std::string next_path = find_core_file(ponia::core_file(try_cores[try_next++]), cores_dirs, system_name);
+        if (next_path.empty()) continue;
+        core_path = next_path;
+        size_t q = core_path.find_last_of("/\\"); F.core_name = core_path.substr(q == std::string::npos ? 0 : q + 1);
+        plog("poniaplay: using core %s\n", F.core_name.c_str());
+        core_loaded = load_core(core_path.c_str());
+    }
+    if (!core_loaded) return 3;
     if (core.api_version() != RETRO_API_VERSION) { plog("poniaplay: API version mismatch\n"); return 3; }
 
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER) != 0) { plog("SDL: %s\n", SDL_GetError()); return 4; }
