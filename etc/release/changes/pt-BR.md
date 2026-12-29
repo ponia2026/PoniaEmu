@@ -12,4 +12,3 @@
 - Fixed: the app could crash on 32-bit ARM Linux when the system's Qt differed from the one it was built with.
 - Fixed: when a game fails to start or stops at a core error, a plain explanation is now shown (the Macaron theme has its own dialog).
 - Corrigido: em dispositivos cujo chip gráfico só oferece suporte a OpenGL ES 2.0, os jogos que exigem mais agora são ocultados automaticamente.
-- The messages shown when a game cannot start are now available in all nine languages, and the one for a game the emulator refuses explains the likely causes.
