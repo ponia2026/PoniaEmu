@@ -288,6 +288,39 @@ void VideoPosterCache::allow_prefetch()
 #endif
 }
 
+bool VideoPosterCache::videoPlayable(const QString& video_url) const
+{
+#if defined(__arm__) && defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+    const QUrl url(video_url);
+    const QString path = url.isLocalFile() ? url.toLocalFile() : video_url;
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly))
+        return true;
+    // The sample description sits in the movie header, at the start or at the end of the file
+    const qint64 chunk = 512 * 1024;
+    for (int part = 0; part < 2; ++part) {
+        if (part == 1) {
+            if (f.size() <= chunk)
+                break;
+            f.seek(f.size() - chunk);
+        }
+        const QByteArray d = f.read(chunk);
+        for (int i = d.indexOf("avc1"); i >= 0; i = d.indexOf("avc1", i + 4)) {
+            if (i + 32 > d.size())
+                break;
+            const auto* p = reinterpret_cast<const uchar*>(d.constData()) + i + 28;
+            const int w = (p[0] << 8) | p[1];
+            const int h = (p[2] << 8) | p[3];
+            if (w > 16 && w < 4096 && h > 16 && h < 4096)
+                return (w % 8) == 0;
+        }
+    }
+#else
+    Q_UNUSED(video_url)
+#endif
+    return true;
+}
+
 void VideoPosterCache::prefetchOne(const QString& video_path)
 {
 #ifdef Q_OS_ANDROID

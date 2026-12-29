@@ -46,6 +46,9 @@ public:
     static void allow_prefetch();
     // Hold the queue while a game runs or the app is off the screen (the thread sleeps, nothing is thrown away)
     static void pause_prefetch(bool paused);
+    // False for a video this device would draw with broken lines: on 32-bit ARM Linux (OpenGL ES 2 only) an H.264 picture
+    // whose width is not a multiple of 8 comes out sheared. Always true elsewhere and for anything that cannot be read.
+    Q_INVOKABLE bool videoPlayable(const QString& video_url) const;
     // A preview video is playing: the stills wait until it stops (where the player takes them; no effect on Android)
     Q_INVOKABLE void setPreviewPlaying(bool playing);
 

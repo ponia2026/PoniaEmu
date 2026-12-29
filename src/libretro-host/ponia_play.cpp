@@ -348,6 +348,8 @@ void log_cb(enum retro_log_level lvl, const char* fmt, ...) {
         g_core_reported_missing_files = true;
     if (std::strstr(msg, "Romset name:"))   // FBNeo: "[FBNeo] Romset name: primglex", printed only for a romset it knows
         g_core_named_romset = true;
+    if (std::strstr(msg, "was successfully started"))   // newer FBNeo builds print this instead
+        g_core_named_romset = true;
     plog("[core %s] %s", n[lvl & 3], msg);   // go through plog: only then does it reach logcat on Android
 }
 
@@ -393,7 +395,15 @@ void rewind_capture() {
     if (n == (size_t)-1) { n = core.serialize_size(); if (n > (4u << 20)) n = 0; }
     if (!n || (++F.rcount % 3)) return;
     std::vector<uint8_t> b(n);
+#if defined(__arm__) && !defined(__ANDROID__)
+    // On 32-bit ARM a core that cannot save its state, or needs more than a few milliseconds for it, would be asked again every
+    // third frame and slow the game down: give up rewinding for this run
+    const Uint32 t0 = SDL_GetTicks();
+    const bool saved = core.serialize(b.data(), n);
+    if (!saved || SDL_GetTicks() - t0 > 8) { n = 0; return; }
+#else
     if (!core.serialize(b.data(), n)) return;
+#endif
     F.rbytes += b.size(); F.rbuf.emplace_back(std::move(b));
     while (F.rbuf.size() > 600 || F.rbytes > (64u << 20)) { F.rbytes -= F.rbuf.front().size(); F.rbuf.pop_front(); }
 }

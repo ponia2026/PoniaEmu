@@ -36,7 +36,9 @@ Item {
     // read there (the original Pegasus has no such setting: it keeps playing, as before).
     readonly property bool autoplayAllowed: { try { return api.autoplayVideoPreviews !== false } catch (e) { return true } }
     // What should be playing right now: nothing while a game starts, nothing when autoplay is turned off
-    function desiredUrl() { return (suspended || !autoplayAllowed) ? "" : videoUrl }
+    // A video the device would draw with broken lines is left out; the still or screenshot stays on the screen
+    readonly property bool videoOk: { try { return !cache || !cache.videoPlayable || videoUrl === "" || cache.videoPlayable(videoUrl) } catch (e) { return true } }
+    function desiredUrl() { return (suspended || !autoplayAllowed || !videoOk) ? "" : videoUrl }
 
     // ---- what is on the screen before the video runs ----
     property string storedStill: ""     // image:// URL of this video's stored still ("" = this video has none yet)
