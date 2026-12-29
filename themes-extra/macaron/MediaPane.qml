@@ -47,7 +47,7 @@ Item {
     // What is on the screen while the video is not running yet: the still, or the game's screenshot. The cover is
     // never put here — it has its own box next to this frame — so a game that only ships box art gets the
     // placeholder card (`bare`) instead.
-    readonly property string artUrl: stillUrl
+    readonly property string artUrl: videoOk ? stillUrl : ""   // a game whose video cannot be drawn correctly shows only the system icon
     readonly property bool bare: artUrl === ""
 
     clip: true

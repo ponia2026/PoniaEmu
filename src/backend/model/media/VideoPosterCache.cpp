@@ -322,8 +322,18 @@ static bool playable_uncached(const QString& video_url)
             const auto* p = reinterpret_cast<const uchar*>(d.constData()) + i + 28;
             const int w = (p[0] << 8) | p[1];
             const int h = (p[2] << 8) | p[3];
-            if (w > 16 && w < 4096 && h > 16 && h < 4096)
-                return (w % 8) == 0;
+            if (w > 16 && w < 4096 && h > 16 && h < 4096) {
+                // A picture wider than square pixels make it (pixel aspect ratio above 1) is rescaled by the player and comes out broken
+                const int pa = d.indexOf("pasp", i);
+                if (pa > 0 && pa < i + 400 && pa + 12 <= d.size()) {
+                    const auto* q = reinterpret_cast<const uchar*>(d.constData()) + pa + 4;
+                    const quint32 hs = (quint32(q[0]) << 24) | (quint32(q[1]) << 16) | (quint32(q[2]) << 8) | q[3];
+                    const quint32 vs = (quint32(q[4]) << 24) | (quint32(q[5]) << 16) | (quint32(q[6]) << 8) | q[7];
+                    if (hs > vs && vs > 0)
+                        return false;
+                }
+                return (w % 32) == 0;
+            }
         }
     }
 #else
