@@ -9,6 +9,7 @@
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
+#include <QHash>
 #include <QFile>
 #include <QFileInfo>
 #include <QSet>
@@ -230,10 +231,12 @@ QString VideoPosterCache::keyFor(const QString& video_path)
     return QString::fromLatin1(QCryptographicHash::hash(ident.toUtf8(), QCryptographicHash::Sha1).toHex());
 }
 
+static bool playable(const QString& video_url);
+
 QString VideoPosterCache::posterSource(const QString& video_path) const
 {
     const QString key = keyFor(video_path);
-    if (key.isEmpty())
+    if (key.isEmpty() || !playable(video_path))   // a still taken from a video that draws broken is broken as well
         return {};
 
     const QFileInfo file(cacheDir() % QLatin1Char('/') % key % SUFFIX);
@@ -264,7 +267,11 @@ void VideoPosterCache::prefetch(const QStringList& video_paths)
     if (start)
         std::thread(prefetch_loop).detach();
 #else
-    StillGrabber::instance().enqueue(video_paths);
+    QStringList usable;
+    for (const QString& p : video_paths)
+        if (playable(p))
+            usable.append(p);
+    StillGrabber::instance().enqueue(usable);
 #endif
 }
 
@@ -288,11 +295,15 @@ void VideoPosterCache::allow_prefetch()
 #endif
 }
 
-bool VideoPosterCache::videoPlayable(const QString& video_url) const
+static bool playable_uncached(const QString& video_url)
 {
 #if defined(__arm__) && defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
-    const QUrl url(video_url);
-    const QString path = url.isLocalFile() ? url.toLocalFile() : video_url;
+    QString path = video_url;
+    if (path.startsWith(QLatin1String("file://"))) {
+        path = QUrl::fromPercentEncoding(path.mid(7).toUtf8());
+        if (path.size() > 2 && path[0] == QLatin1Char('/') && path[2] == QLatin1Char(':'))   // file:///C:/...
+            path.remove(0, 1);
+    }
     QFile f(path);
     if (!f.open(QIODevice::ReadOnly))
         return true;
@@ -321,6 +332,27 @@ bool VideoPosterCache::videoPlayable(const QString& video_url) const
     return true;
 }
 
+static bool playable(const QString& video_url)
+{
+    static std::mutex m;
+    static QHash<QString, bool> known;
+    {
+        std::lock_guard<std::mutex> lock(m);
+        const auto it = known.constFind(video_url);
+        if (it != known.constEnd())
+            return it.value();
+    }
+    const bool ok = playable_uncached(video_url);
+    std::lock_guard<std::mutex> lock(m);
+    known.insert(video_url, ok);
+    return ok;
+}
+
+bool VideoPosterCache::videoPlayable(const QString& video_url) const
+{
+    return playable(video_url);
+}
+
 void VideoPosterCache::prefetchOne(const QString& video_path)
 {
 #ifdef Q_OS_ANDROID
@@ -341,7 +373,7 @@ void VideoPosterCache::prefetchOne(const QString& video_path)
     if (start)
         std::thread(prefetch_loop).detach();
 #else
-    if (!video_path.isEmpty() && posterSource(video_path).isEmpty())
+    if (!video_path.isEmpty() && playable(video_path) && posterSource(video_path).isEmpty())
         StillGrabber::instance().enqueueFirst(video_path);
 #endif
 }
